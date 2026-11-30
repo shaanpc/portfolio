@@ -1,5 +1,21 @@
+import type { CSSProperties } from "react";
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import seedWorks from "@/data/works.json";
+import { getSupabaseClient, isSupabaseConfigured } from "./supabase";
+
+export interface CoverPosition {
+  x: number;
+  y: number;
+  zoom: number;
+  fit: "cover" | "contain";
+}
+
+export const DEFAULT_COVER_POSITION: CoverPosition = {
+  x: 50,
+  y: 50,
+  zoom: 1,
+  fit: "cover",
+};
 
 export interface Work {
   id: string;
@@ -12,13 +28,42 @@ export interface Work {
   description?: string;
   story?: string;
   imageSrc: string;
+  coverPosition?: CoverPosition;
+  previewImages?: string[];
   gallery?: string[];
   behanceUrl?: string;
   contraUrl?: string;
   featured?: boolean;
+  status?: "published" | "draft";
+  sortOrder?: number;
+  projectNumber?: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export type WorkInput = Omit<Work, "id"> & { id?: string };
+
+export interface SiteSettings {
+  ownerName: string;
+  ownerRole: string;
+  location: string;
+  availability: string;
+  defaultCategory: string;
+  defaultCoverPosition: CoverPosition;
+  autoNumbering: boolean;
+  showFeaturedOnly: boolean;
+}
+
+export const DEFAULT_SITE_SETTINGS: SiteSettings = {
+  ownerName: "Shan pc",
+  ownerRole: "Graphic Designer & Visual Storyteller",
+  location: "Kozhikode, India",
+  availability: "Available for select commissions",
+  defaultCategory: "Branding & Identity",
+  defaultCoverPosition: { ...DEFAULT_COVER_POSITION },
+  autoNumbering: true,
+  showFeaturedOnly: false,
+};
 
 export const DEFAULT_CATEGORIES = [
   "Illustration",
@@ -32,12 +77,35 @@ export const DEFAULT_CATEGORIES = [
 
 export const ARCHIVE_CATEGORIES = ["All", ...DEFAULT_CATEGORIES] as const;
 
-const STORAGE_KEY = "shan_pc_portfolio_works_v2";
+export function normalizeCoverPosition(pos?: Partial<CoverPosition> | null): CoverPosition {
+  const x = typeof pos?.x === "number" && Number.isFinite(pos.x) ? Math.min(100, Math.max(0, pos.x)) : 50;
+  const y = typeof pos?.y === "number" && Number.isFinite(pos.y) ? Math.min(100, Math.max(0, pos.y)) : 50;
+  const zoom =
+    typeof pos?.zoom === "number" && Number.isFinite(pos.zoom)
+      ? Math.min(3, Math.max(0.25, pos.zoom))
+      : 1;
+  const fit = pos?.fit === "contain" ? "contain" : "cover";
+  return { x, y, zoom, fit };
+}
 
-function normalizeWork(raw: Partial<Work>, fallbackIndex = 0): Work {
+export function getCoverImageStyle(pos?: Partial<CoverPosition> | null): CSSProperties {
+  const p = normalizeCoverPosition(pos);
+  const effectiveScale = p.fit === "cover" ? Math.max(1, p.zoom) : p.zoom;
+  return {
+    objectFit: p.fit,
+    objectPosition: `${p.x}% ${p.y}%`,
+    transform: effectiveScale !== 1 ? `scale(${effectiveScale})` : undefined,
+    transformOrigin: `${p.x}% ${p.y}%`,
+  };
+}
+
+export function normalizeWork(raw: Partial<Work>, fallbackIndex = 0): Work {
   const title = (raw.title ?? "Untitled Work").trim() || "Untitled Work";
   const gallery = Array.isArray(raw.gallery)
     ? raw.gallery.map((item) => String(item).trim()).filter(Boolean)
+    : undefined;
+  const previewImages = Array.isArray(raw.previewImages)
+    ? raw.previewImages.map((item) => String(item).trim()).filter(Boolean)
     : undefined;
 
   return {
@@ -52,82 +120,92 @@ function normalizeWork(raw: Partial<Work>, fallbackIndex = 0): Work {
     client: raw.client?.trim() || undefined,
     description: raw.description?.trim() || undefined,
     story: raw.story?.trim() || undefined,
-    imageSrc: raw.imageSrc?.trim() || "/projects/covers/traces-illustration-story.png",
+    imageSrc: raw.imageSrc?.trim() || "/projects/covers/traces-illustration-story.jpg",
+    coverPosition: raw.coverPosition ? normalizeCoverPosition(raw.coverPosition) : undefined,
+    previewImages: previewImages && previewImages.length > 0 ? previewImages : undefined,
     gallery: gallery && gallery.length > 0 ? gallery : undefined,
     behanceUrl: raw.behanceUrl?.trim() || undefined,
     contraUrl: raw.contraUrl?.trim() || undefined,
     featured: Boolean(raw.featured),
+    status: raw.status === "draft" ? "draft" : "published",
+    sortOrder: typeof raw.sortOrder === "number" ? raw.sortOrder : fallbackIndex,
+    projectNumber: raw.projectNumber?.trim() || undefined,
+    createdAt: raw.createdAt,
+    updatedAt: raw.updatedAt,
   };
 }
 
-function readLocalWorks(): Work[] | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed) || parsed.length === 0) return null;
-    return parsed.map((item, idx) => normalizeWork(item, idx));
-  } catch {
-    return null;
-  }
-}
-
-function writeLocalWorks(works: Work[]) {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(works));
-  } catch {
-    // Ignore quota errors if localStorage is full
-  }
+export function mapSupabaseRowToWork(row: Record<string, unknown>, idx = 0): Work {
+  return normalizeWork(
+    {
+      id: String(row.id ?? ""),
+      title: String(row.title ?? ""),
+      subtitle: row.subtitle ? String(row.subtitle) : undefined,
+      category: String(row.category ?? "Branding & Identity"),
+      year: row.year ? String(row.year) : undefined,
+      medium: row.medium ? String(row.medium) : undefined,
+      client: row.client ? String(row.client) : undefined,
+      description: row.description ? String(row.description) : undefined,
+      story: row.story ? String(row.story) : undefined,
+      imageSrc: String(row.image_src ?? ""),
+      coverPosition: row.cover_position
+        ? normalizeCoverPosition(row.cover_position as Partial<CoverPosition>)
+        : undefined,
+      previewImages: Array.isArray(row.preview_images)
+        ? row.preview_images.map(String)
+        : undefined,
+      gallery: Array.isArray(row.gallery) ? row.gallery.map(String) : undefined,
+      behanceUrl: row.behance_url ? String(row.behance_url) : undefined,
+      contraUrl: row.contra_url ? String(row.contra_url) : undefined,
+      featured: Boolean(row.featured),
+      status: row.status === "draft" ? "draft" : "published",
+      sortOrder: typeof row.sort_order === "number" ? row.sort_order : idx,
+      projectNumber: row.project_number ? String(row.project_number) : undefined,
+      createdAt: row.created_at ? String(row.created_at) : undefined,
+      updatedAt: row.updated_at ? String(row.updated_at) : undefined,
+    },
+    idx,
+  );
 }
 
 export async function fetchWorks(): Promise<Work[]> {
+  if (isSupabaseConfigured) {
+    const sb = getSupabaseClient();
+    if (sb) {
+      try {
+        const { data, error } = await sb
+          .from("projects")
+          .select("*")
+          .eq("status", "published")
+          .order("sort_order", { ascending: true })
+          .order("created_at", { ascending: true });
+        if (!error && Array.isArray(data) && data.length > 0) {
+          return data.map((row, idx) => mapSupabaseRowToWork(row as Record<string, unknown>, idx));
+        }
+      } catch {
+        // Fallback to seed JSON if Supabase is unreachable
+      }
+    }
+  }
+
   try {
     const res = await fetch("/api/works", { cache: "no-store" });
     const contentType = res.headers.get("content-type") ?? "";
     if (res.ok && contentType.includes("application/json")) {
       const data = (await res.json()) as Partial<Work>[];
-      if (Array.isArray(data) && data.length > 0) {
-        const normalized = data.map((item, idx) => normalizeWork(item, idx));
-        writeLocalWorks(normalized);
-        return normalized;
+      if (Array.isArray(data)) {
+        return data
+          .map((item, idx) => normalizeWork(item, idx))
+          .filter((w) => w.status !== "draft");
       }
     }
   } catch {
-    // Fallback to localStorage / bundled JSON when running static build
+    // Fallback to bundled JSON on static build without backend
   }
 
-  const local = readLocalWorks();
-  if (local) return local;
-
-  return (seedWorks as Partial<Work>[]).map((item, idx) => normalizeWork(item, idx));
-}
-
-export interface SaveResult {
-  works: Work[];
-  mode: "disk" | "browser";
-}
-
-export async function saveWorks(works: Work[]): Promise<SaveResult> {
-  const normalized = works.map((item, idx) => normalizeWork(item, idx));
-  writeLocalWorks(normalized);
-
-  try {
-    const res = await fetch("/api/works", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(normalized),
-    });
-    const contentType = res.headers.get("content-type") ?? "";
-    if (res.ok && contentType.includes("application/json")) {
-      return { works: normalized, mode: "disk" };
-    }
-  } catch {
-    // Static build fallback
-  }
-
-  return { works: normalized, mode: "browser" };
+  return (seedWorks as Partial<Work>[])
+    .map((item, idx) => normalizeWork(item, idx))
+    .filter((w) => w.status !== "draft");
 }
 
 export function createWorkSlug(title: string, existingIds: Set<string>): string {
@@ -142,7 +220,61 @@ export function createWorkSlug(title: string, existingIds: Set<string>): string 
   return `${base}-${counter}`;
 }
 
-export async function uploadArtworkFile(file: File): Promise<{ url: string; storedOnDisk: boolean }> {
+export const worksQueryOptions = () =>
+  queryOptions({
+    queryKey: ["works"],
+    queryFn: fetchWorks,
+    staleTime: 1000 * 30,
+  });
+
+export async function ensureWorksData(queryClient: QueryClient): Promise<Work[]> {
+  return queryClient.ensureQueryData(worksQueryOptions());
+}
+
+export function filterWorks(works: Work[], category: string): Work[] {
+  if (!category || category === "All") return works;
+  return works.filter((w) => w.category === category);
+}
+
+export function categoriesInUse(works: Work[]): string[] {
+  const seen = new Set<string>(DEFAULT_CATEGORIES);
+  for (const w of works) {
+    if (w.category) seen.add(w.category);
+  }
+  return ["All", ...Array.from(seen)];
+}
+
+export function getSeedWorks(): Work[] {
+  return (seedWorks as Partial<Work>[]).map((item, idx) => normalizeWork(item, idx));
+}
+
+export interface SaveResult {
+  works: Work[];
+  mode: "disk" | "browser";
+}
+
+export async function saveWorks(works: Work[]): Promise<SaveResult> {
+  const normalized = works.map((item, idx) => normalizeWork(item, idx));
+  try {
+    const res = await fetch("/api/works", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
+      body: JSON.stringify(normalized),
+    });
+    const contentType = res.headers.get("content-type") ?? "";
+    if (res.ok && contentType.includes("application/json")) {
+      return { works: normalized, mode: "disk" };
+    }
+  } catch {
+    // Fallback
+  }
+  return { works: normalized, mode: "browser" };
+}
+
+export async function uploadArtworkFile(
+  file: File,
+): Promise<{ url: string; storedOnDisk: boolean }> {
   const dataUrl = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result ?? ""));
@@ -154,57 +286,17 @@ export async function uploadArtworkFile(file: File): Promise<{ url: string; stor
     const res = await fetch("/api/upload", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      credentials: "same-origin",
       body: JSON.stringify({ filename: file.name, dataUrl }),
     });
     const contentType = res.headers.get("content-type") ?? "";
     if (res.ok && contentType.includes("application/json")) {
-      const payload = (await res.json()) as { url?: string };
-      if (payload.url) {
-        return { url: payload.url, storedOnDisk: true };
-      }
+      const body = (await res.json()) as { url: string };
+      return { url: body.url, storedOnDisk: true };
     }
   } catch {
-    // Static hosting fallback: embed dataUrl directly
+    // Fallback
   }
 
   return { url: dataUrl, storedOnDisk: false };
-}
-
-export function worksQueryOptions() {
-  return queryOptions({
-    queryKey: ["works"],
-    queryFn: fetchWorks,
-    staleTime: 1000 * 30,
-  });
-}
-
-export function ensureWorksData(queryClient: QueryClient): Promise<Work[]> {
-  return queryClient.query({
-    ...worksQueryOptions(),
-    staleTime: "static",
-  });
-}
-
-export function categoriesInUse(works: Work[]): string[] {
-  const present = new Set(works.map((w) => w.category).filter(Boolean));
-  const ordered: string[] = [];
-  for (const cat of DEFAULT_CATEGORIES) {
-    if (present.has(cat)) {
-      ordered.push(cat);
-      present.delete(cat);
-    }
-  }
-  for (const extra of present) {
-    ordered.push(extra);
-  }
-  return ["All", ...ordered];
-}
-
-export function filterWorks(works: Work[], category: string): Work[] {
-  if (!category || category === "All") return works;
-  return works.filter((w) => w.category === category);
-}
-
-export function getSeedWorks(): Work[] {
-  return (seedWorks as Partial<Work>[]).map((item, idx) => normalizeWork(item, idx));
 }

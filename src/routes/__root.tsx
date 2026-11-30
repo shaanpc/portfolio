@@ -15,16 +15,17 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 
 function RootLayout() {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const isPrivateCms = pathname.startsWith("/pcsha");
 
   return (
     <div id="top" className="flex min-h-screen flex-col bg-background text-foreground">
       <HeadContent />
-      <SiteNav />
+      {!isPrivateCms && <SiteNav />}
       <div key={pathname} className="page-enter flex-1">
         <Outlet />
       </div>
-      <SiteFooter />
-      <FloatingDock />
+      {!isPrivateCms && <SiteFooter />}
+      {!isPrivateCms && <FloatingDock />}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
-import type { Work } from "@/lib/works";
+import { getCoverImageStyle, type Work } from "@/lib/works";
 import { cn } from "@/lib/utils";
 import { Reveal } from "./scroll-reveal";
 
@@ -49,6 +49,7 @@ export function ProjectCard({
             src={work.imageSrc}
             alt={`${work.title}${work.subtitle ? ` — ${work.subtitle}` : ""}`}
             loading="lazy"
+            style={getCoverImageStyle(work.coverPosition)}
             className={cn("block w-full object-cover", ASPECT_CLASSES[variant])}
           />
         </Link>

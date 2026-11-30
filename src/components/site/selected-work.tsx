@@ -9,7 +9,7 @@ import {
 } from "framer-motion";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
-import { type Work } from "@/lib/works";
+import { getCoverImageStyle, type Work } from "@/lib/works";
 import { Reveal } from "./scroll-reveal";
 
 interface SelectedWorkProps {
@@ -30,6 +30,9 @@ function getWorkTags(work: Work): string[] {
 }
 
 function getPreviewThumbs(work: Work, pos: number): string[] {
+  if (Array.isArray(work.previewImages) && work.previewImages.length > 0) {
+    return work.previewImages.slice(0, 3);
+  }
   const thumbs: string[] = [];
   for (const src of work.gallery ?? []) {
     if (src && src !== work.imageSrc && !thumbs.includes(src)) {
@@ -67,6 +70,7 @@ function ProjectCardContent({ work, num, tags, thumbs, eager }: ProjectCardConte
             src={work.imageSrc}
             alt={`${work.title}${work.subtitle ? ` — ${work.subtitle}` : ""}`}
             loading={eager ? "eager" : "lazy"}
+            style={getCoverImageStyle(work.coverPosition)}
             className="h-full w-full object-cover"
           />
         </Link>

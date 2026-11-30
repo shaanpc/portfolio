@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as PcshaRouteImport } from './routes/pcsha'
 import { Route as StackingCardsRouteImport } from './routes/stacking-cards'
 import { Route as StudioRouteImport } from './routes/studio'
 import { Route as WorkIndexRouteImport } from './routes/work/index'
@@ -19,6 +20,11 @@ import { Route as WorksWorkIdRouteImport } from './routes/works.$workId'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PcshaRoute = PcshaRouteImport.update({
+  id: '/pcsha',
+  path: '/pcsha',
   getParentRoute: () => rootRouteImport,
 } as any)
 const StackingCardsRoute = StackingCardsRouteImport.update({
@@ -49,6 +55,7 @@ const WorksWorkIdRoute = WorksWorkIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/pcsha': typeof PcshaRoute
   '/stacking-cards': typeof StackingCardsRoute
   '/studio': typeof StudioRoute
   '/work/$projectSlug': typeof WorkProjectSlugRoute
@@ -57,6 +64,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/pcsha': typeof PcshaRoute
   '/stacking-cards': typeof StackingCardsRoute
   '/studio': typeof StudioRoute
   '/work/$projectSlug': typeof WorkProjectSlugRoute
@@ -66,6 +74,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/pcsha': typeof PcshaRoute
   '/stacking-cards': typeof StackingCardsRoute
   '/studio': typeof StudioRoute
   '/work/$projectSlug': typeof WorkProjectSlugRoute
@@ -76,6 +85,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/pcsha'
     | '/stacking-cards'
     | '/studio'
     | '/work/$projectSlug'
@@ -84,6 +94,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/pcsha'
     | '/stacking-cards'
     | '/studio'
     | '/work/$projectSlug'
@@ -92,6 +103,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/pcsha'
     | '/stacking-cards'
     | '/studio'
     | '/work/$projectSlug'
@@ -101,6 +113,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  PcshaRoute: typeof PcshaRoute
   StackingCardsRoute: typeof StackingCardsRoute
   StudioRoute: typeof StudioRoute
   WorkProjectSlugRoute: typeof WorkProjectSlugRoute
@@ -115,6 +128,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pcsha': {
+      id: '/pcsha'
+      path: '/pcsha'
+      fullPath: '/pcsha'
+      preLoaderRoute: typeof PcshaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/stacking-cards': {
@@ -157,6 +177,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  PcshaRoute: PcshaRoute,
   StackingCardsRoute: StackingCardsRoute,
   StudioRoute: StudioRoute,
   WorkProjectSlugRoute: WorkProjectSlugRoute,
