@@ -132,13 +132,12 @@ function Index() {
               </Reveal>
               <Reveal delay={60}>
                 <h2 className="mt-3 font-heading text-3xl font-medium text-foreground sm:text-4xl">
-                  Disciplines &amp; visual craft
+                  Services
                 </h2>
               </Reveal>
               <Reveal delay={120}>
                 <p className="mt-4 max-w-xs text-sm leading-relaxed text-muted-foreground">
-                  Capabilities grounded in published identity systems, packaging concepts,
-                  illustrated storytelling, and campaign direction.
+                  Helping startups, brands and creators look the way they deserve to look.
                 </p>
               </Reveal>
             </div>
