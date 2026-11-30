@@ -4,7 +4,12 @@ import { AboutSection } from "@/components/site/about-section";
 import { Reveal } from "@/components/site/scroll-reveal";
 import { SelectedWork } from "@/components/site/selected-work";
 import { DESIGNER_PROFILE } from "@/data/profile";
-import { ensureWorksData, worksQueryOptions } from "@/lib/works";
+import {
+  ensureHomepageWorksData,
+  ensureWorksData,
+  homepageWorksQueryOptions,
+  worksQueryOptions,
+} from "@/lib/works";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -25,12 +30,18 @@ export const Route = createFileRoute("/")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
-  loader: ({ context }) => ensureWorksData(context.queryClient),
+  loader: async ({ context }) => {
+    await Promise.all([
+      ensureHomepageWorksData(context.queryClient),
+      ensureWorksData(context.queryClient),
+    ]);
+  },
   component: Index,
 });
 
 function Index() {
-  const { data: works } = useSuspenseQuery(worksQueryOptions());
+  const { data: featuredWorks } = useSuspenseQuery(homepageWorksQueryOptions());
+  const { data: allWorks } = useSuspenseQuery(worksQueryOptions());
 
   return (
     <main>
@@ -109,7 +120,7 @@ function Index() {
       <AboutSection />
 
       {/* Selected Work Gallery */}
-      <SelectedWork works={works} />
+      <SelectedWork works={featuredWorks} archiveCount={allWorks.length} />
 
       {/* Skills & Expertise Section */}
       <section id="skills" className="scroll-mt-20 border-t border-rule">

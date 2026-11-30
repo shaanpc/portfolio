@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, ArrowUpRight, ChevronLeft, ChevronRight, PenSquare, X } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { Work } from "@/lib/works";
 import { ProjectNavigation } from "./project-navigation";
@@ -100,14 +100,6 @@ export function ProjectDetail({ works, projectSlug }: ProjectDetailProps) {
               <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
             </a>
           )}
-          <Link
-            to="/studio"
-            search={{ edit: work.id }}
-            className="inline-flex items-center gap-1.5 border border-rule px-3 py-1 font-label text-[10px] text-muted-foreground transition-colors hover:border-foreground hover:text-foreground"
-          >
-            <PenSquare className="h-3 w-3" aria-hidden="true" />
-            <span>Edit</span>
-          </Link>
         </div>
       </div>
 

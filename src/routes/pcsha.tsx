@@ -302,6 +302,23 @@ function PcshaCmsPage() {
     }
   }
 
+  async function handleToggleFeatured(work: Work) {
+    const nextFeatured = !work.featured;
+    try {
+      const nextList = await upsertProjectAdmin({ ...work, featured: nextFeatured }, projects);
+      setProjects(nextList);
+      await queryClient.invalidateQueries({ queryKey: ["works"] });
+      showToast(
+        "success",
+        nextFeatured
+          ? `Added "${work.title}" to Homepage.`
+          : `Removed "${work.title}" from Homepage.`,
+      );
+    } catch (err) {
+      showToast("error", err instanceof Error ? err.message : "Failed to update homepage visibility");
+    }
+  }
+
   async function handleDuplicateProject(work: Work) {
     const existingIds = new Set(projects.map((p) => p.id));
     const copyId = createWorkSlug(`${work.title} copy`, existingIds);
@@ -883,6 +900,12 @@ function PcshaCmsPage() {
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2">
+                          {p.featured && (
+                            <span className="rounded-full bg-neutral-950 px-2.5 py-0.5 text-[11px] font-medium text-white">
+                              Featured
+                            </span>
+                          )}
+
                           <span
                             className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
                               p.status === "draft"
@@ -892,6 +915,18 @@ function PcshaCmsPage() {
                           >
                             {p.status === "draft" ? "Draft" : "Published"}
                           </span>
+
+                          <button
+                            type="button"
+                            onClick={() => void handleToggleFeatured(p)}
+                            className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
+                              p.featured
+                                ? "border-neutral-950 bg-neutral-950 text-white hover:bg-neutral-800"
+                                : "border-neutral-200 text-neutral-700 hover:bg-neutral-100"
+                            }`}
+                          >
+                            {p.featured ? "On Homepage" : "Show on Home"}
+                          </button>
 
                           <button
                             type="button"
@@ -1130,6 +1165,21 @@ function PcshaCmsPage() {
                       />
                     </label>
                   </div>
+
+                  <label className="flex cursor-pointer items-center justify-between gap-4 rounded-lg border border-neutral-200 px-3.5 py-3 transition hover:bg-neutral-50">
+                    <div>
+                      <p className="text-xs font-medium text-neutral-900">Show on Homepage</p>
+                      <p className="text-xs text-neutral-500">
+                        Display this project in the homepage featured works section.
+                      </p>
+                    </div>
+                    <input
+                      type="checkbox"
+                      checked={Boolean(draft.featured)}
+                      onChange={(e) => setDraft({ ...draft, featured: e.target.checked })}
+                      className="h-4 w-4 accent-neutral-950"
+                    />
+                  </label>
                 </div>
 
                 {/* A. Main Cover Image & Positioning */}

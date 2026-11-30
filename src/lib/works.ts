@@ -257,6 +257,48 @@ export async function fetchWorks(): Promise<Work[]> {
     .filter((w) => w.status !== "draft");
 }
 
+export async function fetchHomepageWorks(): Promise<Work[]> {
+  if (isSupabaseConfigured) {
+    const sb = getSupabaseClient();
+    if (sb) {
+      try {
+        const { data, error } = await sb
+          .from("projects")
+          .select("*, categories(name), project_images(image_url, image_type, display_order)")
+          .eq("status", "published")
+          .eq("is_featured", true)
+          .order("display_order", { ascending: true })
+          .order("created_at", { ascending: true });
+
+        if (!error && Array.isArray(data)) {
+          return data.map((row, idx) => mapSupabaseRowToWork(row as SupabaseProjectRow, idx));
+        }
+      } catch {
+        // Fallback to local/seed if Supabase is unreachable
+      }
+    }
+  }
+
+  try {
+    const res = await fetch("/api/works", { cache: "no-store" });
+    const contentType = res.headers.get("content-type") ?? "";
+    if (res.ok && contentType.includes("application/json")) {
+      const data = (await res.json()) as Partial<Work>[];
+      if (Array.isArray(data)) {
+        return data
+          .map((item, idx) => normalizeWork(item, idx))
+          .filter((w) => w.status !== "draft" && Boolean(w.featured));
+      }
+    }
+  } catch {
+    // Fallback to bundled JSON on static build without backend
+  }
+
+  return (seedWorks as Partial<Work>[])
+    .map((item, idx) => normalizeWork(item, idx))
+    .filter((w) => w.status !== "draft" && Boolean(w.featured));
+}
+
 export function createWorkSlug(title: string, existingIds: Set<string>): string {
   const base =
     title
@@ -278,6 +320,17 @@ export const worksQueryOptions = () =>
 
 export async function ensureWorksData(queryClient: QueryClient): Promise<Work[]> {
   return queryClient.ensureQueryData(worksQueryOptions());
+}
+
+export const homepageWorksQueryOptions = () =>
+  queryOptions({
+    queryKey: ["works", "homepage"],
+    queryFn: fetchHomepageWorks,
+    staleTime: 1000 * 30,
+  });
+
+export async function ensureHomepageWorksData(queryClient: QueryClient): Promise<Work[]> {
+  return queryClient.ensureQueryData(homepageWorksQueryOptions());
 }
 
 export function filterWorks(works: Work[], category: string): Work[] {

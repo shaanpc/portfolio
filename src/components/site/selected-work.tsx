@@ -14,6 +14,7 @@ import { Reveal } from "./scroll-reveal";
 
 interface SelectedWorkProps {
   works: Work[];
+  archiveCount?: number;
 }
 
 function getWorkTags(work: Work): string[] {
@@ -306,7 +307,7 @@ function ScrollStageCard({
   );
 }
 
-export function SelectedWork({ works }: SelectedWorkProps) {
+export function SelectedWork({ works, archiveCount }: SelectedWorkProps) {
   const prefersReducedMotion = Boolean(useReducedMotion());
   const stageRef = useRef<HTMLDivElement | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -359,7 +360,7 @@ export function SelectedWork({ works }: SelectedWorkProps) {
               to="/work"
               className="group inline-flex items-center gap-2 border-b border-rule-strong pb-1.5 text-sm font-medium text-foreground transition-colors hover:border-primary hover:text-primary"
             >
-              <span>Complete archive ({String(works.length).padStart(2, "0")})</span>
+              <span>Complete archive ({String(archiveCount ?? works.length).padStart(2, "0")})</span>
               <ArrowRight
                 className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5"
                 aria-hidden="true"
@@ -370,7 +371,9 @@ export function SelectedWork({ works }: SelectedWorkProps) {
       </div>
 
       {works.length === 0 ? (
-        <p className="py-20 text-center text-lg text-[#66645e]">No projects published yet.</p>
+        <p className="py-20 text-center text-lg text-[#66645e]">
+          No featured projects selected for homepage yet.
+        </p>
       ) : prefersReducedMotion ? (
         <div className="mx-auto max-w-[1360px] space-y-8 px-6 pb-24 md:px-12 lg:px-16">
           {works.map((work, pos) => {
