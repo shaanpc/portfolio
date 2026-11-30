@@ -93,7 +93,7 @@ function Index() {
                 height={1416}
                 loading="eager"
                 decoding="async"
-                className="hero-portrait-mask hero-portrait-dark pointer-events-none absolute bottom-0 right-0 z-[1] block h-full w-auto max-w-none object-contain object-bottom"
+                className="hero-portrait-mask hero-portrait-dark pointer-events-none absolute bottom-0 right-0 z-[1] block h-[90%] w-auto max-w-none object-contain object-bottom"
               />
               {/* Bottom mist — dissolves lower waist into active page background */}
               <div

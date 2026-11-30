@@ -94,7 +94,7 @@ export function SiteNav() {
   useEffect(() => {
     if (!isHome) return;
 
-    const watchedIds: NavItem["id"][] = ["overview", "work", "about", "skills", "contact"];
+    const watchedIds: NavItem["id"][] = ["overview", "about", "work", "skills", "contact"];
     const sectionEls = watchedIds
       .map((id) => document.getElementById(id))
       .filter((el): el is HTMLElement => Boolean(el));
@@ -120,19 +120,27 @@ export function SiteNav() {
         return;
       }
 
-      const anchor = Math.min(240, viewportH * 0.34);
-      let current: NavItem["id"] = "overview";
+      // Account for sticky navbar (~76-84px) plus comfortable viewport reading offset
+      const headerEl = navRef.current?.closest("header");
+      const navHeight = headerEl ? headerEl.getBoundingClientRect().height : 80;
+      const anchor = Math.max(navHeight + 56, Math.min(260, viewportH * 0.34));
 
-      for (const el of sectionEls) {
+      // Sort by current document top so section detection is always accurate
+      const ordered = [...sectionEls].sort(
+        (a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top,
+      );
+
+      let current: NavItem["id"] = "overview";
+      for (const el of ordered) {
         const rect = el.getBoundingClientRect();
-        if (rect.top <= anchor) {
+        if (rect.top <= anchor && rect.bottom > navHeight + 16) {
           current = el.id as NavItem["id"];
         }
       }
 
       if (visibleSet.size > 0 && current === "overview" && scrollY > 120) {
-        const firstVisible = watchedIds.find((id) => visibleSet.has(id));
-        if (firstVisible) current = firstVisible;
+        const firstVisible = ordered.find((el) => visibleSet.has(el.id));
+        if (firstVisible) current = firstVisible.id as NavItem["id"];
       }
 
       setActiveId(current);

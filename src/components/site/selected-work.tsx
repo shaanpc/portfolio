@@ -50,14 +50,14 @@ interface ProjectCardContentProps {
 
 function ProjectCardContent({ work, num, tags, thumbs, eager }: ProjectCardContentProps) {
   return (
-    <article className="group grid w-full overflow-hidden rounded-[22px] border border-white/[0.08] bg-[#191917] shadow-[0_28px_70px_-24px_rgba(17,17,17,0.34),0_8px_24px_-6px_rgba(17,17,17,0.16)] sm:rounded-[26px] md:grid-cols-12">
+    <article className="group grid w-full overflow-hidden rounded-[22px] border border-white/[0.08] bg-[#191917] shadow-[0_28px_70px_-24px_rgba(17,17,17,0.34),0_8px_24px_-6px_rgba(17,17,17,0.16)] sm:rounded-[26px] md:h-[clamp(500px,70vh,650px)] md:grid-cols-12">
       {/* Left Project Preview Image */}
-      <div className="md:col-span-6">
+      <div className="md:col-span-6 md:h-full md:min-h-0">
         <Link
           to="/work/$projectSlug"
           params={{ projectSlug: work.id }}
           aria-label={`Open project: ${work.title}`}
-          className="relative block h-full min-h-[190px] max-h-[240px] overflow-hidden bg-[#242421] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c4492b] sm:min-h-[240px] sm:max-h-[280px] md:min-h-[390px] md:max-h-none lg:min-h-[430px]"
+          className="relative block h-full min-h-[210px] max-h-[260px] overflow-hidden bg-[#242421] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c4492b] sm:min-h-[260px] sm:max-h-[300px] md:h-full md:min-h-0 md:max-h-none"
         >
           <img
             src={work.imageSrc}
@@ -69,7 +69,7 @@ function ProjectCardContent({ work, num, tags, thumbs, eager }: ProjectCardConte
       </div>
 
       {/* Right Dark Charcoal Information Panel */}
-      <div className="flex flex-col justify-between bg-[#191917] p-5 sm:p-7 md:col-span-6 md:p-8 lg:p-10">
+      <div className="flex flex-col justify-between bg-[#191917] p-6 sm:p-8 md:col-span-6 md:h-full md:min-h-0 md:p-10 lg:p-12">
         <div>
           {/* Number + Category */}
           <div className="flex flex-wrap items-center gap-2 font-label text-[11px] tracking-[0.09em]">
@@ -285,7 +285,7 @@ function ScrollStageCard({
         willChange: "transform, opacity",
         pointerEvents: isInteractive ? "auto" : "none",
       }}
-      className="absolute inset-x-0 mx-auto w-full max-w-[1120px] px-6 md:px-12 lg:px-16"
+      className="absolute inset-x-0 mx-auto w-full max-w-[1360px] px-6 md:px-12 lg:px-16"
     >
       <ProjectCardContent
         work={work}
@@ -364,7 +364,7 @@ export function SelectedWork({ works }: SelectedWorkProps) {
       {works.length === 0 ? (
         <p className="py-20 text-center text-lg text-[#66645e]">No projects published yet.</p>
       ) : prefersReducedMotion ? (
-        <div className="mx-auto max-w-[1120px] space-y-8 px-6 pb-24 md:px-12 lg:px-16">
+        <div className="mx-auto max-w-[1360px] space-y-8 px-6 pb-24 md:px-12 lg:px-16">
           {works.map((work, pos) => {
             const displayIndex = (indexById.get(work.id) ?? pos) + 1;
             const num = String(displayIndex).padStart(2, "0");
@@ -389,7 +389,7 @@ export function SelectedWork({ works }: SelectedWorkProps) {
           {/* Sticky Viewport Stage — clips incoming/outgoing cards cleanly with 3D perspective */}
           <div
             style={{ perspective: "1200px" }}
-            className="sticky top-0 flex h-screen w-full items-center overflow-hidden pb-14 pt-12"
+            className="sticky top-0 flex h-screen w-full items-center overflow-hidden pb-20 pt-16"
           >
             {/* Subtle Stage Counter */}
             <div className="pointer-events-none absolute right-6 top-20 z-20 hidden font-label text-[11px] tracking-[0.12em] text-muted-foreground md:right-12 md:block lg:right-16">
