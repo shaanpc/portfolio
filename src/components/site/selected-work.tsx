@@ -1,6 +1,14 @@
 import { Link } from "@tanstack/react-router";
+import {
+  motion,
+  useMotionValueEvent,
+  useReducedMotion,
+  useScroll,
+  useTransform,
+  type MotionValue,
+} from "framer-motion";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
-import { useEffect, useMemo, useRef } from "react";
+import { useMemo, useRef, useState } from "react";
 import { type Work } from "@/lib/works";
 import { Reveal } from "./scroll-reveal";
 
@@ -18,104 +26,296 @@ function getWorkTags(work: Work): string[] {
       }
     }
   }
-  return tags.slice(0, 4);
+  return tags.slice(0, 3);
 }
 
-function clamp(value: number, min: number, max: number) {
-  return Math.max(min, Math.min(max, value));
+function getPreviewThumbs(work: Work): string[] {
+  const thumbs: string[] = [];
+  for (const src of work.gallery ?? []) {
+    if (src && src !== work.imageSrc && !thumbs.includes(src)) {
+      thumbs.push(src);
+    }
+    if (thumbs.length >= 3) break;
+  }
+  return thumbs;
+}
+
+interface ProjectCardContentProps {
+  work: Work;
+  num: string;
+  tags: string[];
+  thumbs: string[];
+  eager?: boolean;
+}
+
+function ProjectCardContent({ work, num, tags, thumbs, eager }: ProjectCardContentProps) {
+  return (
+    <article className="group grid w-full overflow-hidden rounded-[22px] border border-white/[0.08] bg-[#191917] shadow-[0_28px_70px_-24px_rgba(17,17,17,0.34),0_8px_24px_-6px_rgba(17,17,17,0.16)] sm:rounded-[26px] md:grid-cols-12">
+      {/* Left Project Preview Image */}
+      <div className="md:col-span-6">
+        <Link
+          to="/work/$projectSlug"
+          params={{ projectSlug: work.id }}
+          aria-label={`Open project: ${work.title}`}
+          className="relative block h-full min-h-[190px] max-h-[240px] overflow-hidden bg-[#242421] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c4492b] sm:min-h-[240px] sm:max-h-[280px] md:min-h-[390px] md:max-h-none lg:min-h-[430px]"
+        >
+          <img
+            src={work.imageSrc}
+            alt={`${work.title}${work.subtitle ? ` — ${work.subtitle}` : ""}`}
+            loading={eager ? "eager" : "lazy"}
+            className="h-full w-full object-cover"
+          />
+        </Link>
+      </div>
+
+      {/* Right Dark Charcoal Information Panel */}
+      <div className="flex flex-col justify-between bg-[#191917] p-5 sm:p-7 md:col-span-6 md:p-8 lg:p-10">
+        <div>
+          {/* Number + Category */}
+          <div className="flex flex-wrap items-center gap-2 font-label text-[11px] tracking-[0.09em]">
+            <span className="text-[#d96243]">{num}</span>
+            <span aria-hidden="true" className="text-white/25">
+              /
+            </span>
+            <span className="text-[#a4a29a]">{work.category}</span>
+            {work.year && (
+              <>
+                <span aria-hidden="true" className="text-white/25">
+                  ·
+                </span>
+                <span className="text-[#7f7d76]">{work.year}</span>
+              </>
+            )}
+          </div>
+
+          {/* Title + Subtitle */}
+          <Link
+            to="/work/$projectSlug"
+            params={{ projectSlug: work.id }}
+            className="mt-2.5 block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#c4492b] md:mt-3"
+          >
+            <h3 className="font-heading text-xl font-medium leading-[1.16] tracking-[-0.02em] text-[#f7f5f0] transition-colors duration-200 hover:text-white sm:text-2xl lg:text-[1.9rem]">
+              {work.title}
+            </h3>
+            {work.subtitle && (
+              <p className="mt-1 text-xs text-[#a4a29a] sm:text-sm">{work.subtitle}</p>
+            )}
+          </Link>
+
+          {/* Description */}
+          {work.description && (
+            <p className="mt-3 line-clamp-2 text-[13px] leading-[1.58] text-[#c7c5be] sm:line-clamp-3 sm:text-[14px] md:mt-3.5">
+              {work.description}
+            </p>
+          )}
+
+          {/* Multiple Visual Previews Strip */}
+          {thumbs.length > 0 && (
+            <div className="mt-3.5 grid grid-cols-3 gap-2 md:mt-4">
+              {thumbs.map((src, thumbIdx) => (
+                <Link
+                  key={src}
+                  to="/work/$projectSlug"
+                  params={{ projectSlug: work.id }}
+                  aria-label={`${work.title} preview ${thumbIdx + 1}`}
+                  className="block aspect-[16/10] overflow-hidden rounded-lg border border-white/10 bg-[#242421]"
+                >
+                  <img
+                    src={src}
+                    alt={`${work.title} preview ${thumbIdx + 1}`}
+                    loading="lazy"
+                    className="h-full w-full object-cover"
+                  />
+                </Link>
+              ))}
+            </div>
+          )}
+
+          {/* Discipline Tags */}
+          {tags.length > 0 && (
+            <ul
+              aria-label="Project services and disciplines"
+              className="mt-3.5 hidden flex-wrap gap-1.5 sm:flex md:mt-4"
+            >
+              {tags.map((tag) => (
+                <li
+                  key={tag}
+                  className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 font-label text-[10px] tracking-[0.06em] text-[#b5b3ac]"
+                >
+                  {tag}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        {/* Card Footer Links */}
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-3.5 md:mt-5 md:pt-4">
+          <Link
+            to="/work/$projectSlug"
+            params={{ projectSlug: work.id }}
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-[#e06a4b] transition-colors duration-200 hover:text-[#f1886b] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#c4492b]"
+          >
+            <span>View Project</span>
+            <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+
+          {work.behanceUrl && (
+            <a
+              href={work.behanceUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 text-xs text-[#9b9991] transition-colors hover:text-[#f7f5f0]"
+            >
+              <span>Behance</span>
+              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </a>
+          )}
+        </div>
+      </div>
+    </article>
+  );
+}
+
+interface ScrollStageCardProps {
+  work: Work;
+  pos: number;
+  total: number;
+  num: string;
+  tags: string[];
+  thumbs: string[];
+  scrollYProgress: MotionValue<number>;
+}
+
+function ScrollStageCard({
+  work,
+  pos,
+  total,
+  num,
+  tags,
+  thumbs,
+  scrollYProgress,
+}: ScrollStageCardProps) {
+  const isFirst = pos === 0;
+  const isLast = pos === total - 1;
+  const step = 1 / total;
+
+  // Each project dwells at y=0 during [pos * step, (pos + 0.42) * step],
+  // then transitions upward [0% -> -115%] while the next project enters from [115% -> 0%].
+  const enterStart = Math.max(0, (pos - 0.58) * step);
+  const settleAt = pos * step;
+  const exitStart = (pos + 0.42) * step;
+  const exitEnd = Math.min(1, (pos + 1) * step);
+
+  const y = useTransform(
+    scrollYProgress,
+    isFirst
+      ? [0, exitStart, exitEnd]
+      : isLast
+        ? [enterStart, settleAt, 1]
+        : [enterStart, settleAt, exitStart, exitEnd],
+    isFirst
+      ? ["0%", "0%", "-62%"]
+      : isLast
+        ? ["110%", "0%", "0%"]
+        : ["110%", "0%", "0%", "-62%"],
+  );
+
+  // Subtle 3D backward tilt only while exiting upward; flat (0deg) while settled or entering
+  const rotateX = useTransform(
+    scrollYProgress,
+    isFirst
+      ? [0, exitStart, exitEnd]
+      : isLast
+        ? [enterStart, settleAt, 1]
+        : [enterStart, settleAt, exitStart, exitEnd],
+    isFirst
+      ? [0, 0, 14]
+      : isLast
+        ? [0, 0, 0]
+        : [0, 0, 0, 14],
+  );
+
+  const scale = useTransform(
+    scrollYProgress,
+    isFirst
+      ? [0, exitStart, exitEnd]
+      : isLast
+        ? [enterStart, settleAt, 1]
+        : [enterStart, settleAt, exitStart, exitEnd],
+    isFirst
+      ? [1, 1, 0.92]
+      : isLast
+        ? [0.97, 1, 1]
+        : [0.97, 1, 1, 0.92],
+  );
+
+  const opacity = useTransform(
+    scrollYProgress,
+    isFirst
+      ? [0, exitStart, exitEnd - step * 0.14, exitEnd]
+      : isLast
+        ? [enterStart, enterStart + step * 0.08, settleAt, 1]
+        : [enterStart, enterStart + step * 0.08, settleAt, exitStart, exitEnd - step * 0.14, exitEnd],
+    isFirst
+      ? [1, 1, 0.55, 0]
+      : isLast
+        ? [0, 1, 1, 1]
+        : [0, 1, 1, 1, 0.55, 0],
+  );
+
+  const [isInteractive, setIsInteractive] = useState(isFirst);
+
+  useMotionValueEvent(scrollYProgress, "change", (latest) => {
+    const activeStart = isFirst ? -0.1 : enterStart + step * 0.15;
+    const activeEnd = isLast ? 1.1 : exitEnd - step * 0.15;
+    const next = latest >= activeStart && latest <= activeEnd;
+    setIsInteractive((prev) => (prev === next ? prev : next));
+  });
+
+  return (
+    <motion.div
+      style={{
+        y,
+        rotateX,
+        scale,
+        opacity,
+        transformOrigin: "top center",
+        zIndex: pos + 1,
+        willChange: "transform, opacity",
+        pointerEvents: isInteractive ? "auto" : "none",
+      }}
+      className="absolute inset-x-0 mx-auto w-full max-w-[1120px] px-6 md:px-12 lg:px-16"
+    >
+      <ProjectCardContent
+        work={work}
+        num={num}
+        tags={tags}
+        thumbs={thumbs}
+        eager={pos < 2}
+      />
+    </motion.div>
+  );
 }
 
 export function SelectedWork({ works }: SelectedWorkProps) {
-  const slotRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const cardRefs = useRef<(HTMLElement | null)[]>([]);
-
-  const visibleWorks = works;
+  const prefersReducedMotion = Boolean(useReducedMotion());
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const [activeIndex, setActiveIndex] = useState(0);
 
   const indexById = useMemo(() => new Map(works.map((w, i) => [w.id, i])), [works]);
 
-  // Sticky stacking card depth animation driven by scroll position
-  useEffect(() => {
-    const count = visibleWorks.length;
-    const slots = slotRefs.current.slice(0, count);
-    const cards = cardRefs.current.slice(0, count);
+  const { scrollYProgress } = useScroll({
+    target: stageRef,
+    offset: ["start start", "end end"],
+  });
 
-    const resetStyles = () => {
-      for (const card of cards) {
-        if (!card) continue;
-        card.style.transform = "";
-        card.style.filter = "";
-        card.style.opacity = "";
-      }
-    };
-
-    if (typeof window === "undefined" || count === 0) return;
-
-    const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const desktopQuery = window.matchMedia("(min-width: 768px)");
-
-    let rafId = 0;
-
-    const updateStack = () => {
-      rafId = 0;
-      if (motionQuery.matches || !desktopQuery.matches) {
-        resetStyles();
-        return;
-      }
-
-      const stickyTop = 96; // matches md:top-24 (6rem)
-      const tops = slots.map((el) => (el ? el.getBoundingClientRect().top : Infinity));
-      const heights = cards.map((el) => (el ? el.offsetHeight : 440));
-
-      for (let i = 0; i < count; i += 1) {
-        const card = cards[i];
-        if (!card) continue;
-
-        const nextTop = i + 1 < count ? tops[i + 1] : Infinity;
-        const cardH = Math.max(heights[i], 280);
-        const primaryCover = clamp((stickyTop + cardH - nextTop) / cardH, 0, 1);
-
-        const nextTwoTop = i + 2 < count ? tops[i + 2] : Infinity;
-        const secondaryCover = clamp((stickyTop + cardH - nextTwoTop) / cardH, 0, 1);
-
-        const depth = primaryCover + secondaryCover * 0.45;
-
-        if (depth <= 0.001) {
-          card.style.transform = "translate3d(0, 0, 0) scale(1)";
-          card.style.filter = "brightness(1)";
-          card.style.opacity = "1";
-          continue;
-        }
-
-        const scale = 1 - Math.min(depth * 0.048, 0.09);
-        const translateY = -Math.min(depth * 18, 28);
-        const brightness = 1 - Math.min(depth * 0.14, 0.22);
-
-        card.style.transform = `translate3d(0, ${translateY.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
-        card.style.filter = `brightness(${brightness.toFixed(3)})`;
-        card.style.opacity = "1";
-      }
-    };
-
-    const scheduleUpdate = () => {
-      if (rafId) return;
-      rafId = window.requestAnimationFrame(updateStack);
-    };
-
-    updateStack();
-    window.addEventListener("scroll", scheduleUpdate, { passive: true });
-    window.addEventListener("resize", scheduleUpdate, { passive: true });
-    motionQuery.addEventListener("change", scheduleUpdate);
-    desktopQuery.addEventListener("change", scheduleUpdate);
-
-    return () => {
-      if (rafId) window.cancelAnimationFrame(rafId);
-      window.removeEventListener("scroll", scheduleUpdate);
-      window.removeEventListener("resize", scheduleUpdate);
-      motionQuery.removeEventListener("change", scheduleUpdate);
-      desktopQuery.removeEventListener("change", scheduleUpdate);
-      resetStyles();
-    };
-  }, [visibleWorks]);
+  useMotionValueEvent(scrollYProgress, "change", (latest) => {
+    if (works.length === 0) return;
+    const step = 1 / works.length;
+    const idx = Math.min(works.length - 1, Math.max(0, Math.floor((latest + step * 0.28) / step)));
+    setActiveIndex(idx);
+  });
 
   return (
     <section
@@ -123,8 +323,8 @@ export function SelectedWork({ works }: SelectedWorkProps) {
       aria-labelledby="selected-works-heading"
       className="scroll-mt-20 border-t border-rule bg-[var(--color-section-alt)]"
     >
-      <div className="mx-auto max-w-[1360px] px-6 py-20 md:px-12 md:py-28 lg:px-16">
-        {/* Section Header */}
+      {/* Section Header */}
+      <div className="mx-auto max-w-[1360px] px-6 pb-8 pt-20 md:px-12 md:pb-10 md:pt-28 lg:px-16">
         <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <div className="max-w-2xl">
             <Reveal variant="fade">
@@ -159,164 +359,62 @@ export function SelectedWork({ works }: SelectedWorkProps) {
             </Link>
           </Reveal>
         </div>
+      </div>
 
-        {visibleWorks.length === 0 ? (
-          <p className="py-20 text-center text-lg text-[#66645e]">
-            No projects published yet.
-          </p>
-        ) : (
-          <div className="mt-12 space-y-8 md:mt-16 md:space-y-24 lg:space-y-28">
-            {visibleWorks.map((work, pos) => {
+      {works.length === 0 ? (
+        <p className="py-20 text-center text-lg text-[#66645e]">No projects published yet.</p>
+      ) : prefersReducedMotion ? (
+        <div className="mx-auto max-w-[1120px] space-y-8 px-6 pb-24 md:px-12 lg:px-16">
+          {works.map((work, pos) => {
+            const displayIndex = (indexById.get(work.id) ?? pos) + 1;
+            const num = String(displayIndex).padStart(2, "0");
+            return (
+              <ProjectCardContent
+                key={work.id}
+                work={work}
+                num={num}
+                tags={getWorkTags(work)}
+                thumbs={getPreviewThumbs(work)}
+                eager={pos < 2}
+              />
+            );
+          })}
+        </div>
+      ) : (
+        <div
+          ref={stageRef}
+          className="relative"
+          style={{ height: `${works.length * 85 + 35}vh` }}
+        >
+          {/* Sticky Viewport Stage — clips incoming/outgoing cards cleanly with 3D perspective */}
+          <div
+            style={{ perspective: "1200px" }}
+            className="sticky top-0 flex h-screen w-full items-center overflow-hidden pb-14 pt-12"
+          >
+            {/* Subtle Stage Counter */}
+            <div className="pointer-events-none absolute right-6 top-20 z-20 hidden font-label text-[11px] tracking-[0.12em] text-muted-foreground md:right-12 md:block lg:right-16">
+              {String(activeIndex + 1).padStart(2, "0")} / {String(works.length).padStart(2, "0")}
+            </div>
+
+            {works.map((work, pos) => {
               const displayIndex = (indexById.get(work.id) ?? pos) + 1;
               const num = String(displayIndex).padStart(2, "0");
-              const tags = getWorkTags(work);
-              const isLast = pos === visibleWorks.length - 1;
-
-              const cardNode = (
-                <div
-                  key={work.id}
-                  ref={(el) => {
-                    slotRefs.current[pos] = el;
-                  }}
-                  style={isLast ? undefined : { zIndex: pos + 1 }}
-                  className={
-                    isLast
-                      ? "md:sticky md:top-[max(6rem,calc(50vh-250px))] motion-reduce:md:static"
-                      : "md:sticky md:top-24 motion-reduce:md:static"
-                  }
-                >
-                  <article
-                    ref={(el) => {
-                      cardRefs.current[pos] = el;
-                    }}
-                    className="group grid origin-top overflow-hidden rounded-[22px] bg-[#191917] shadow-[0_28px_70px_-24px_rgba(21,21,19,0.26),0_8px_24px_-6px_rgba(21,21,19,0.12)] will-change-[transform,filter] transition-shadow duration-300 hover:shadow-[0_36px_80px_-24px_rgba(21,21,19,0.34)] sm:rounded-[28px] md:grid-cols-12"
-                  >
-                    {/* Left Large Project Preview Image */}
-                    <div className="md:col-span-7">
-                      <Link
-                        to="/work/$projectSlug"
-                        params={{ projectSlug: work.id }}
-                        aria-label={`Open project: ${work.title}`}
-                        className="relative block h-full min-h-[250px] overflow-hidden bg-[#242421] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c4492b] sm:min-h-[340px] md:min-h-[420px] lg:min-h-[470px]"
-                      >
-                        <img
-                          src={work.imageSrc}
-                          alt={`${work.title}${work.subtitle ? ` — ${work.subtitle}` : ""}`}
-                          loading={pos < 2 ? "eager" : "lazy"}
-                          className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.035]"
-                        />
-                      </Link>
-                    </div>
-
-                    {/* Right Dark Charcoal Information Panel */}
-                    <div className="flex flex-col justify-between bg-[#191917] p-7 sm:p-9 md:col-span-5 md:p-10 lg:p-12">
-                      <div>
-                        {/* Number + Category */}
-                        <div className="flex flex-wrap items-center gap-2.5 font-label text-[11px] tracking-[0.09em]">
-                          <span className="text-[#d96243]">{num}</span>
-                          <span aria-hidden="true" className="text-white/25">
-                            /
-                          </span>
-                          <span className="text-[#a4a29a]">{work.category}</span>
-                          {work.year && (
-                            <>
-                              <span aria-hidden="true" className="text-white/25">
-                                ·
-                              </span>
-                              <span className="text-[#7f7d76]">{work.year}</span>
-                            </>
-                          )}
-                        </div>
-
-                        {/* Title + Subtitle */}
-                        <Link
-                          to="/work/$projectSlug"
-                          params={{ projectSlug: work.id }}
-                          className="mt-4 block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#c4492b]"
-                        >
-                          <h3 className="font-heading text-2xl font-medium leading-[1.16] tracking-[-0.02em] text-[#f7f5f0] transition-colors duration-200 hover:text-white sm:text-3xl lg:text-[2.1rem]">
-                            {work.title}
-                          </h3>
-                          {work.subtitle && (
-                            <p className="mt-1.5 text-sm text-[#a4a29a]">{work.subtitle}</p>
-                          )}
-                        </Link>
-
-                        {/* Short Description */}
-                        {work.description && (
-                          <p className="mt-5 text-[14.5px] leading-[1.7] text-[#c7c5be]">
-                            {work.description}
-                          </p>
-                        )}
-
-                        {/* Relevant Service / Discipline Tags */}
-                        {tags.length > 0 && (
-                          <ul
-                            aria-label="Project services and disciplines"
-                            className="mt-6 flex flex-wrap gap-2"
-                          >
-                            {tags.map((tag) => (
-                              <li
-                                key={tag}
-                                className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 font-label text-[10px] tracking-[0.06em] text-[#b5b3ac]"
-                              >
-                                {tag}
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                      </div>
-
-                      {/* Card Footer Links */}
-                      <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-5">
-                        <Link
-                          to="/work/$projectSlug"
-                          params={{ projectSlug: work.id }}
-                          className="inline-flex items-center gap-1.5 text-sm font-medium text-[#e06a4b] transition-colors duration-200 hover:text-[#f1886b] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#c4492b]"
-                        >
-                          <span>View Project</span>
-                          <ArrowUpRight
-                            className="h-4 w-4 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-                            aria-hidden="true"
-                          />
-                        </Link>
-
-                        {work.behanceUrl && (
-                          <a
-                            href={work.behanceUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="inline-flex items-center gap-1 text-xs text-[#9b9991] transition-colors hover:text-[#f7f5f0]"
-                          >
-                            <span>Behance</span>
-                            <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                          </a>
-                        )}
-                      </div>
-                    </div>
-                  </article>
-                </div>
-              );
-
-              if (!isLast) return cardNode;
-
               return (
-                <div
+                <ScrollStageCard
                   key={work.id}
-                  style={{ zIndex: pos + 1 }}
-                  className="relative"
-                >
-                  {cardNode}
-                  <div
-                    aria-hidden="true"
-                    className="hidden md:block md:h-[100vh] motion-reduce:md:hidden"
-                  />
-                </div>
+                  work={work}
+                  pos={pos}
+                  total={works.length}
+                  num={num}
+                  tags={getWorkTags(work)}
+                  thumbs={getPreviewThumbs(work)}
+                  scrollYProgress={scrollYProgress}
+                />
               );
             })}
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </section>
   );
 }

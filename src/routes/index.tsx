@@ -73,6 +73,7 @@ function Index() {
             style={{ animationDelay: "140ms" }}
           >
             <div className="relative flex h-[340px] w-full min-w-0 items-end justify-end sm:h-[460px] lg:h-[clamp(600px,90vh,860px)] lg:-translate-y-[80px] lg:translate-x-[112px] xl:-translate-y-[85px] xl:translate-x-[150px]">
+              {/* Light theme portrait */}
               <img
                 src="/shan-portrait.png"
                 alt="Shan Mohammed pc — Graphic Designer"
@@ -81,9 +82,20 @@ function Index() {
                 loading="eager"
                 decoding="sync"
                 fetchPriority="high"
-                className="hero-portrait-mask pointer-events-none relative z-[1] block h-full w-auto max-w-none object-contain object-bottom"
+                className="hero-portrait-mask hero-portrait-light pointer-events-none relative z-[1] block h-full w-auto max-w-none object-contain object-bottom"
               />
-              {/* Bottom mist — dissolves lower waist into page background */}
+              {/* Dark theme portrait — preloaded and crossfaded via data-theme="dark" */}
+              <img
+                src="/shan-portraitblack.png"
+                alt=""
+                aria-hidden="true"
+                width={1111}
+                height={1416}
+                loading="eager"
+                decoding="async"
+                className="hero-portrait-mask hero-portrait-dark pointer-events-none absolute bottom-0 right-0 z-[1] block h-full w-auto max-w-none object-contain object-bottom"
+              />
+              {/* Bottom mist — dissolves lower waist into active page background */}
               <div
                 aria-hidden="true"
                 className="hero-portrait-mist pointer-events-none absolute inset-x-0 bottom-0 z-[2] h-[14%]"

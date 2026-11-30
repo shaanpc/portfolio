@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as StackingCardsRouteImport } from './routes/stacking-cards'
 import { Route as StudioRouteImport } from './routes/studio'
 import { Route as WorkIndexRouteImport } from './routes/work/index'
 import { Route as WorkProjectSlugRouteImport } from './routes/work/$projectSlug'
@@ -18,6 +19,11 @@ import { Route as WorksWorkIdRouteImport } from './routes/works.$workId'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StackingCardsRoute = StackingCardsRouteImport.update({
+  id: '/stacking-cards',
+  path: '/stacking-cards',
   getParentRoute: () => rootRouteImport,
 } as any)
 const StudioRoute = StudioRouteImport.update({
@@ -43,6 +49,7 @@ const WorksWorkIdRoute = WorksWorkIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/stacking-cards': typeof StackingCardsRoute
   '/studio': typeof StudioRoute
   '/work/$projectSlug': typeof WorkProjectSlugRoute
   '/works/$workId': typeof WorksWorkIdRoute
@@ -50,6 +57,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/stacking-cards': typeof StackingCardsRoute
   '/studio': typeof StudioRoute
   '/work/$projectSlug': typeof WorkProjectSlugRoute
   '/works/$workId': typeof WorksWorkIdRoute
@@ -58,6 +66,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/stacking-cards': typeof StackingCardsRoute
   '/studio': typeof StudioRoute
   '/work/$projectSlug': typeof WorkProjectSlugRoute
   '/works/$workId': typeof WorksWorkIdRoute
@@ -66,12 +75,24 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/studio' | '/work/$projectSlug' | '/works/$workId' | '/work/'
+    | '/'
+    | '/stacking-cards'
+    | '/studio'
+    | '/work/$projectSlug'
+    | '/works/$workId'
+    | '/work/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/studio' | '/work/$projectSlug' | '/works/$workId' | '/work'
+  to:
+    | '/'
+    | '/stacking-cards'
+    | '/studio'
+    | '/work/$projectSlug'
+    | '/works/$workId'
+    | '/work'
   id:
     | '__root__'
     | '/'
+    | '/stacking-cards'
     | '/studio'
     | '/work/$projectSlug'
     | '/works/$workId'
@@ -80,6 +101,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  StackingCardsRoute: typeof StackingCardsRoute
   StudioRoute: typeof StudioRoute
   WorkProjectSlugRoute: typeof WorkProjectSlugRoute
   WorksWorkIdRoute: typeof WorksWorkIdRoute
@@ -93,6 +115,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/stacking-cards': {
+      id: '/stacking-cards'
+      path: '/stacking-cards'
+      fullPath: '/stacking-cards'
+      preLoaderRoute: typeof StackingCardsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/studio': {
@@ -128,6 +157,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  StackingCardsRoute: StackingCardsRoute,
   StudioRoute: StudioRoute,
   WorkProjectSlugRoute: WorkProjectSlugRoute,
   WorksWorkIdRoute: WorksWorkIdRoute,

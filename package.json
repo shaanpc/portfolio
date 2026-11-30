@@ -12,6 +12,8 @@
     "@tanstack/react-query": "^5.90.0",
     "@tanstack/react-router": "^1.132.0",
     "clsx": "^2.1.1",
+    "framer-motion": "^14.14.0",
+    "lenis": "^1.3.29",
     "lucide-react": "^0.553.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
