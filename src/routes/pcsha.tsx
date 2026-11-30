@@ -168,9 +168,13 @@ function PcshaCmsPage() {
 
     const unsub = subscribeCmsAuthChange(() => {
       if (!active) return;
-      setSession({ authenticated: false, mode: isSupabaseConfigured ? "supabase" : "local" });
+      setSession((prev) => {
+        if (prev?.authenticated) {
+          setLoginError("Your session expired. Please sign in again.");
+        }
+        return { authenticated: false, mode: isSupabaseConfigured ? "supabase" : "local" };
+      });
       setProjects([]);
-      setLoginError("Your session expired. Please sign in again.");
     });
 
     return () => {

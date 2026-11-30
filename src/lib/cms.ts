@@ -1,5 +1,11 @@
 import seedWorks from "@/data/works.json";
-import { getSupabaseClient, isAuthorizedAdminEmail, isSupabaseConfigured } from "./supabase";
+import {
+  configuredAdminEmail,
+  getSupabaseClient,
+  getSupabaseHost,
+  isAuthorizedAdminEmail,
+  isSupabaseConfigured,
+} from "./supabase";
 import {
   DEFAULT_CATEGORIES,
   DEFAULT_SITE_SETTINGS,
@@ -150,11 +156,87 @@ export async function deleteCmsStorageFile(url: string): Promise<void> {
   await sb.storage.from(STORAGE_BUCKET).remove([storagePath]);
 }
 
+let suppressAuthExpired = false;
+
+type AdminCheckResult =
+  | { ok: true; email: string }
+  | { ok: false; reason: string };
+
+async function verifySupabaseAdmin(
+  sb: NonNullable<ReturnType<typeof getSupabaseClient>>,
+  fallbackEmail?: string | null,
+): Promise<AdminCheckResult> {
+  const host = getSupabaseHost();
+  const { data: sessionData, error: sessionErr } = await sb.auth.getSession();
+  if (sessionErr) {
+    return { ok: false, reason: `Session check failed on ${host}: ${sessionErr.message}` };
+  }
+  if (!sessionData.session) {
+    return { ok: false, reason: `No active Supabase session on ${host}.` };
+  }
+
+  const sessionEmail = (sessionData.session.user?.email ?? fallbackEmail ?? "").trim().toLowerCase();
+  if (!sessionEmail) {
+    return { ok: false, reason: `Authenticated session on ${host} has no user email.` };
+  }
+
+  if (!isAuthorizedAdminEmail(sessionEmail)) {
+    return {
+      ok: false,
+      reason: `Access denied on ${host}: "${sessionEmail}" does not match VITE_CMS_ADMIN_EMAIL ("${configuredAdminEmail ?? ""}").`,
+    };
+  }
+
+  const [{ data: isAdminRpc, error: rpcErr }, { data: adminRows, error: adminErr }] =
+    await Promise.all([
+      sb.rpc("is_cms_admin"),
+      sb.from("cms_admins").select("email"),
+    ]);
+
+  const matchedRow = (adminRows ?? []).some(
+    (row) => typeof row.email === "string" && row.email.trim().toLowerCase() === sessionEmail,
+  );
+
+  if (isAdminRpc === true && matchedRow) {
+    return { ok: true, email: sessionEmail };
+  }
+
+  if (isAdminRpc === true && !matchedRow) {
+    const detail = adminErr
+      ? `SELECT error ${adminErr.code ?? "unknown"}: ${adminErr.message}`
+      : `SELECT returned ${adminRows?.length ?? 0} rows`;
+    return {
+      ok: false,
+      reason: `Admin check mismatch on ${host} for "${sessionEmail}": is_cms_admin() returned true, but public.cms_admins ${detail}.`,
+    };
+  }
+
+  if (rpcErr) {
+    const rpcDetail = `${rpcErr.code ?? "unknown"}: ${rpcErr.message}`;
+    const tableDetail = adminErr
+      ? `${adminErr.code ?? "unknown"}: ${adminErr.message}`
+      : `${adminRows?.length ?? 0} rows (matched=${String(matchedRow)})`;
+    return {
+      ok: false,
+      reason: `Admin verification failed on ${host} for "${sessionEmail}". is_cms_admin() RPC error [${rpcDetail}]; cms_admins SELECT [${tableDetail}].`,
+    };
+  }
+
+  const tableDetail = adminErr
+    ? `cms_admins SELECT error [${adminErr.code ?? "unknown"}: ${adminErr.message}]`
+    : `cms_admins visible rows: ${adminRows?.length ?? 0}`;
+  return {
+    ok: false,
+    reason: `Access denied on ${host} for "${sessionEmail}": is_cms_admin() returned false (${tableDetail}). Confirm public.cms_admins contains "${sessionEmail}" in project ${host}.`,
+  };
+}
+
 export function subscribeCmsAuthChange(onExpired: () => void): () => void {
   if (!isSupabaseConfigured) return () => {};
   const sb = getSupabaseClient();
   if (!sb) return () => {};
   const { data } = sb.auth.onAuthStateChange((event, session) => {
+    if (suppressAuthExpired) return;
     if (event === "SIGNED_OUT" || (event === "TOKEN_REFRESHED" && !session)) {
       onExpired();
     }
@@ -166,17 +248,25 @@ export async function getCmsSession(): Promise<CmsSession> {
   if (isSupabaseConfigured) {
     const sb = getSupabaseClient();
     if (sb) {
-      const { data } = await sb.auth.getSession();
-      const email = data.session?.user?.email;
-      if (!data.session || !isAuthorizedAdminEmail(email)) {
-        if (data.session) await sb.auth.signOut();
-        return { authenticated: false, mode: "supabase" };
+      suppressAuthExpired = true;
+      try {
+        const { data } = await sb.auth.getSession();
+        if (!data.session) {
+          return { authenticated: false, mode: "supabase" };
+        }
+        const check = await verifySupabaseAdmin(sb, data.session.user?.email);
+        if (!check.ok) {
+          await sb.auth.signOut();
+          return { authenticated: false, mode: "supabase" };
+        }
+        return {
+          authenticated: true,
+          mode: "supabase",
+          email: check.email,
+        };
+      } finally {
+        suppressAuthExpired = false;
       }
-      return {
-        authenticated: true,
-        mode: "supabase",
-        email,
-      };
     }
   }
 
@@ -189,38 +279,40 @@ export async function loginCms(params: { email?: string; password: string }): Pr
   if (isSupabaseConfigured) {
     const sb = getSupabaseClient();
     if (!sb) throw new Error("Supabase client unavailable");
-    if (!params.email?.trim()) throw new Error("Admin email is required");
-    const { data, error } = await sb.auth.signInWithPassword({
-      email: params.email.trim(),
-      password: params.password,
-    });
-    if (error) throw new Error(error.message);
+    const trimmedEmail = params.email?.trim();
+    if (!trimmedEmail) throw new Error("Admin email is required");
 
-    const userEmail = data.user?.email;
-    if (!isAuthorizedAdminEmail(userEmail)) {
-      await sb.auth.signOut();
-      throw new Error("Access denied: this account is not authorized for /pcsha.");
+    suppressAuthExpired = true;
+    try {
+      const { data, error } = await sb.auth.signInWithPassword({
+        email: trimmedEmail,
+        password: params.password,
+      });
+      if (error) {
+        throw new Error(`Sign-in failed on ${getSupabaseHost()}: ${error.message}`);
+      }
+
+      if (data.session) {
+        await sb.auth.setSession({
+          access_token: data.session.access_token,
+          refresh_token: data.session.refresh_token,
+        });
+      }
+
+      const check = await verifySupabaseAdmin(sb, data.user?.email ?? trimmedEmail);
+      if (!check.ok) {
+        await sb.auth.signOut();
+        throw new Error(check.reason);
+      }
+
+      return {
+        authenticated: true,
+        mode: "supabase",
+        email: check.email,
+      };
+    } finally {
+      suppressAuthExpired = false;
     }
-
-    // Verify admin row in public.cms_admins
-    const { data: adminRow, error: adminErr } = await sb
-      .from("cms_admins")
-      .select("email")
-      .ilike("email", userEmail ?? "")
-      .maybeSingle();
-
-    if (adminErr || !adminRow) {
-      await sb.auth.signOut();
-      throw new Error(
-        "Access denied: add your email to public.cms_admins in Supabase SQL Editor.",
-      );
-    }
-
-    return {
-      authenticated: Boolean(data.session),
-      mode: "supabase",
-      email: userEmail,
-    };
   }
 
   const res = await fetch("/api/cms/login", {
@@ -239,7 +331,14 @@ export async function loginCms(params: { email?: string; password: string }): Pr
 export async function logoutCms(): Promise<void> {
   if (isSupabaseConfigured) {
     const sb = getSupabaseClient();
-    if (sb) await sb.auth.signOut();
+    if (sb) {
+      suppressAuthExpired = true;
+      try {
+        await sb.auth.signOut();
+      } finally {
+        suppressAuthExpired = false;
+      }
+    }
     return;
   }
   await fetch("/api/cms/logout", { method: "POST", credentials: "same-origin" });

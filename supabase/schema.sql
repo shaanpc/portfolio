@@ -22,9 +22,11 @@ as $$
   select exists (
     select 1
     from public.cms_admins a
-    where lower(a.email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+    where btrim(lower(a.email)) = btrim(lower(coalesce(auth.jwt() ->> 'email', '')))
   );
 $$;
+
+grant execute on function public.is_cms_admin() to authenticated;
 
 -- 1. Categories table
 create table if not exists public.categories (
@@ -109,7 +111,7 @@ drop policy if exists "Admin read cms_admins" on public.cms_admins;
 create policy "Admin read cms_admins"
   on public.cms_admins for select
   to authenticated
-  using (lower(email) = lower(coalesce(auth.jwt() ->> 'email', '')));
+  using (btrim(lower(email)) = btrim(lower(coalesce(auth.jwt() ->> 'email', ''))));
 
 -- Categories: public read, admin write
 drop policy if exists "Public read categories" on public.categories;

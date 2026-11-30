@@ -8,6 +8,15 @@ export const configuredAdminEmail = (
 
 export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey);
 
+export function getSupabaseHost(): string {
+  if (!supabaseUrl) return "unconfigured";
+  try {
+    return new URL(supabaseUrl).host;
+  } catch {
+    return "invalid-url";
+  }
+}
+
 export function isAuthorizedAdminEmail(email?: string | null): boolean {
   if (!email) return false;
   if (!configuredAdminEmail) return true;
