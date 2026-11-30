@@ -375,7 +375,7 @@ export function SelectedWork({ works, archiveCount }: SelectedWorkProps) {
           No featured projects selected for homepage yet.
         </p>
       ) : prefersReducedMotion ? (
-        <div className="mx-auto max-w-[1360px] space-y-8 px-6 pb-24 md:px-12 lg:px-16">
+        <div className="mx-auto max-w-[1360px] space-y-8 px-6 pb-10 md:px-12 lg:px-16">
           {works.map((work, pos) => {
             const displayIndex = (indexById.get(work.id) ?? pos) + 1;
             const num = String(displayIndex).padStart(2, "0");
@@ -426,6 +426,20 @@ export function SelectedWork({ works, archiveCount }: SelectedWorkProps) {
           </div>
         </div>
       )}
+
+      {/* Centered Archive Continuation Pill Button */}
+      <div className="mx-auto flex max-w-[1360px] justify-center px-6 pb-20 pt-8 md:px-12 md:pb-28 md:pt-12 lg:px-16">
+        <Link
+          to="/work"
+          className="group inline-flex items-center gap-2.5 rounded-full border border-foreground/30 bg-background px-7 py-2.5 text-[15px] font-medium tracking-[-0.01em] text-foreground transition-all duration-300 ease-out hover:border-foreground/65 hover:bg-surface"
+        >
+          <span>Explore All Projects</span>
+          <ArrowRight
+            className="h-4 w-4 transition-transform duration-300 ease-out group-hover:translate-x-1"
+            aria-hidden="true"
+          />
+        </Link>
+      </div>
     </section>
   );
 }
