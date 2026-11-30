@@ -29,12 +29,14 @@ import {
   getCmsSession,
   loginCms,
   logoutCms,
+  migrateSeedWorksToSupabase,
   saveAllProjectsAdmin,
   saveCmsMeta,
   subscribeCmsAuthChange,
   upsertProjectAdmin,
   type CmsMeta,
   type CmsSession,
+  type MigrationReport,
 } from "@/lib/cms";
 import { isSupabaseConfigured } from "@/lib/supabase";
 import {
@@ -128,6 +130,10 @@ function PcshaCmsPage() {
 
   // Categories page state
   const [newCategoryName, setNewCategoryName] = useState("");
+
+  // Migration state
+  const [migrating, setMigrating] = useState(false);
+  const [migrationReport, setMigrationReport] = useState<MigrationReport | null>(null);
 
   function showToast(type: "success" | "error", text: string) {
     setToast({ type, text });
@@ -1356,6 +1362,75 @@ function PcshaCmsPage() {
                     </button>
                   </div>
                 </form>
+
+                {session.mode === "supabase" && (
+                  <div className="space-y-4 rounded-xl border border-neutral-200 bg-white p-6">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <h2 className="text-sm font-semibold text-neutral-950">
+                          Local Portfolio Migration (works.json)
+                        </h2>
+                        <p className="mt-1 text-xs text-neutral-500">
+                          Idempotently migrate any missing projects from local works.json and upload
+                          their cover, preview, and gallery images to Supabase Storage.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={migrating}
+                        onClick={() => {
+                          setMigrating(true);
+                          void migrateSeedWorksToSupabase()
+                            .then(async (report) => {
+                              setMigrationReport(report);
+                              await loadCmsData();
+                              await queryClient.invalidateQueries({ queryKey: ["works"] });
+                              showToast(
+                                report.errors.length > 0 ? "error" : "success",
+                                `Migration complete: ${report.projectsMigrated} migrated, ${report.projectsSkipped} skipped.`,
+                              );
+                            })
+                            .catch((err) => {
+                              showToast(
+                                "error",
+                                err instanceof Error ? err.message : "Migration failed",
+                              );
+                            })
+                            .finally(() => setMigrating(false));
+                        }}
+                        className="rounded-lg border border-neutral-200 px-3.5 py-2 text-xs font-medium text-neutral-900 hover:bg-neutral-50 disabled:opacity-50"
+                      >
+                        {migrating ? "Migrating…" : "Run Migration"}
+                      </button>
+                    </div>
+
+                    {migrationReport && (
+                      <div className="space-y-1.5 rounded-lg border border-neutral-200 bg-neutral-50 p-3.5 text-xs text-neutral-700">
+                        <p>
+                          Projects migrated: <strong>{migrationReport.projectsMigrated}</strong> /{" "}
+                          {migrationReport.totalSeedProjects} (skipped:{" "}
+                          {migrationReport.projectsSkipped})
+                        </p>
+                        <p>
+                          Images uploaded — Covers:{" "}
+                          <strong>{migrationReport.coverImagesUploaded}</strong>, Previews:{" "}
+                          <strong>{migrationReport.previewImagesUploaded}</strong>, Gallery:{" "}
+                          <strong>{migrationReport.galleryImagesUploaded}</strong>
+                        </p>
+                        {migrationReport.failedAssets.length > 0 && (
+                          <p className="text-red-600">
+                            Failed assets: {migrationReport.failedAssets.join("; ")}
+                          </p>
+                        )}
+                        {migrationReport.errors.length > 0 && (
+                          <p className="text-red-600">
+                            Errors: {migrationReport.errors.join("; ")}
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
             )}
           </>

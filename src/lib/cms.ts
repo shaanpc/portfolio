@@ -49,14 +49,36 @@ async function resolveCategoryIdMap(
   const map = new Map<string, string>();
   if (!sb) return map;
 
-  const { data: existing } = await sb.from("categories").select("id, name");
+  const { data: existing, error: existingErr } = await sb
+    .from("categories")
+    .select("id, name");
+  if (existingErr) throw new Error(`Failed to load categories: ${existingErr.message}`);
+
+  const normalizedExisting = new Map<string, string>();
   for (const row of existing ?? []) {
-    map.set(String(row.name), String(row.id));
+    const rawName = String(row.name);
+    const id = String(row.id);
+    map.set(rawName, id);
+    normalizedExisting.set(rawName.trim().toLowerCase(), id);
   }
 
-  const missing = categoryNames.filter((name) => name && !map.has(name));
+  const missing: string[] = [];
+  const seenMissing = new Set<string>();
+  for (const rawName of categoryNames) {
+    const trimmed = rawName.trim();
+    if (!trimmed) continue;
+    const norm = trimmed.toLowerCase();
+    const existingId = normalizedExisting.get(norm);
+    if (existingId) {
+      map.set(rawName, existingId);
+    } else if (!seenMissing.has(norm)) {
+      seenMissing.add(norm);
+      missing.push(trimmed);
+    }
+  }
+
   if (missing.length > 0) {
-    const { data: inserted } = await sb
+    const { data: inserted, error: insertErr } = await sb
       .from("categories")
       .upsert(
         missing.map((name, i) => ({
@@ -67,8 +89,16 @@ async function resolveCategoryIdMap(
         { onConflict: "name" },
       )
       .select("id, name");
+    if (insertErr) throw new Error(`Failed to create categories: ${insertErr.message}`);
     for (const row of inserted ?? []) {
-      map.set(String(row.name), String(row.id));
+      const rawName = String(row.name);
+      const id = String(row.id);
+      map.set(rawName, id);
+      normalizedExisting.set(rawName.trim().toLowerCase(), id);
+    }
+    for (const rawName of categoryNames) {
+      const id = normalizedExisting.get(rawName.trim().toLowerCase());
+      if (id) map.set(rawName, id);
     }
   }
 
@@ -344,6 +374,194 @@ export async function logoutCms(): Promise<void> {
   await fetch("/api/cms/logout", { method: "POST", credentials: "same-origin" });
 }
 
+export interface MigrationReport {
+  totalSeedProjects: number;
+  projectsMigrated: number;
+  projectsSkipped: number;
+  coverImagesUploaded: number;
+  previewImagesUploaded: number;
+  galleryImagesUploaded: number;
+  failedAssets: string[];
+  errors: string[];
+}
+
+function inferMimeType(path: string, fallback?: string): string {
+  if (fallback && ALLOWED_MIME.has(fallback.toLowerCase())) return fallback;
+  const ext = path.split(".").pop()?.toLowerCase();
+  if (ext === "jpg" || ext === "jpeg") return "image/jpeg";
+  if (ext === "webp") return "image/webp";
+  return "image/png";
+}
+
+async function migrateLocalAssetToStorage(
+  sb: NonNullable<ReturnType<typeof getSupabaseClient>>,
+  assetPath: string,
+  folder: StorageFolder,
+  projectSlug: string,
+): Promise<{ url: string; uploaded: boolean }> {
+  if (!assetPath) {
+    throw new Error("Empty asset path");
+  }
+  if (/^https?:\/\//i.test(assetPath) || extractStoragePathFromUrl(assetPath)) {
+    return { url: assetPath, uploaded: false };
+  }
+
+  const normalizedUrl = assetPath.startsWith("/") ? assetPath : `/${assetPath}`;
+  const response = await fetch(normalizedUrl, { cache: "no-store" });
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status} fetching ${normalizedUrl}`);
+  }
+
+  const blob = await response.blob();
+  const rawFilename = normalizedUrl.split("/").pop() || "image.png";
+  const dotIdx = rawFilename.lastIndexOf(".");
+  const base = dotIdx > 0 ? rawFilename.slice(0, dotIdx) : rawFilename;
+  const ext = (dotIdx > 0 ? rawFilename.slice(dotIdx + 1) : "png").toLowerCase();
+  const safeFile = `${toSlug(base).slice(0, 64) || "image"}.${ext}`;
+  const storagePath = `${folder}/${toSlug(projectSlug)}/${safeFile}`;
+
+  const contentType = inferMimeType(rawFilename, blob.type);
+  const { error: uploadErr } = await sb.storage
+    .from(STORAGE_BUCKET)
+    .upload(storagePath, blob, {
+      contentType,
+      cacheControl: "3600",
+      upsert: true,
+    });
+
+  if (uploadErr) {
+    throw new Error(`Storage upload failed (${storagePath}): ${uploadErr.message}`);
+  }
+
+  const { data } = sb.storage.from(STORAGE_BUCKET).getPublicUrl(storagePath);
+  return { url: data.publicUrl, uploaded: true };
+}
+
+export async function migrateSeedWorksToSupabase(): Promise<MigrationReport> {
+  if (!isSupabaseConfigured) {
+    throw new Error("Supabase is not configured");
+  }
+  const sb = getSupabaseClient();
+  if (!sb) throw new Error("Supabase client unavailable");
+
+  const report: MigrationReport = {
+    totalSeedProjects: (seedWorks as Partial<Work>[]).length,
+    projectsMigrated: 0,
+    projectsSkipped: 0,
+    coverImagesUploaded: 0,
+    previewImagesUploaded: 0,
+    galleryImagesUploaded: 0,
+    failedAssets: [],
+    errors: [],
+  };
+
+  const { data: existingRows, error: existingErr } = await sb
+    .from("projects")
+    .select("id, slug, cover_image_url");
+  if (existingErr) {
+    throw new Error(`Failed to check existing projects: ${existingErr.message}`);
+  }
+
+  const existingBySlug = new Map<string, { id: string; coverUrl: string }>();
+  for (const row of existingRows ?? []) {
+    existingBySlug.set(String(row.slug), {
+      id: String(row.id),
+      coverUrl: String(row.cover_image_url ?? ""),
+    });
+  }
+
+  const initial = (seedWorks as Partial<Work>[]).map((w, i) =>
+    normalizeWork(
+      {
+        ...w,
+        status: w.status === "draft" ? "draft" : "published",
+        sortOrder: typeof w.sortOrder === "number" ? w.sortOrder : i,
+        projectNumber: w.projectNumber ?? String(i + 1).padStart(2, "0"),
+      },
+      i,
+    ),
+  );
+
+  const catMap = await resolveCategoryIdMap(initial.map((w) => w.category));
+
+  for (let i = 0; i < initial.length; i += 1) {
+    const w = initial[i];
+    const existing = existingBySlug.get(w.id);
+    // Idempotent duplicate protection: skip projects already migrated with hosted URLs
+    if (existing && /^https?:\/\//i.test(existing.coverUrl)) {
+      report.projectsSkipped += 1;
+      continue;
+    }
+
+    try {
+      let coverUrl = w.imageSrc;
+      try {
+        const res = await migrateLocalAssetToStorage(sb, w.imageSrc, "projects/covers", w.id);
+        coverUrl = res.url;
+        if (res.uploaded) report.coverImagesUploaded += 1;
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        report.failedAssets.push(`${w.id} cover (${w.imageSrc}): ${msg}`);
+      }
+
+      const migratedPreviews: string[] = [];
+      for (const previewPath of w.previewImages ?? []) {
+        try {
+          const res = await migrateLocalAssetToStorage(sb, previewPath, "projects/previews", w.id);
+          migratedPreviews.push(res.url);
+          if (res.uploaded) report.previewImagesUploaded += 1;
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : String(err);
+          report.failedAssets.push(`${w.id} preview (${previewPath}): ${msg}`);
+        }
+      }
+
+      const migratedGallery: string[] = [];
+      for (const galleryPath of w.gallery ?? []) {
+        try {
+          const res = await migrateLocalAssetToStorage(sb, galleryPath, "projects/gallery", w.id);
+          migratedGallery.push(res.url);
+          if (res.uploaded) report.galleryImagesUploaded += 1;
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : String(err);
+          report.failedAssets.push(`${w.id} gallery (${galleryPath}): ${msg}`);
+        }
+      }
+
+      const migratedWork: Work = {
+        ...w,
+        imageSrc: coverUrl,
+        previewImages: migratedPreviews,
+        gallery: migratedGallery,
+      };
+
+      const payload = buildProjectPayload(
+        migratedWork,
+        typeof w.sortOrder === "number" ? w.sortOrder : i,
+        catMap.get(w.category) ?? null,
+      );
+
+      const { data: savedRow, error: upErr } = await sb
+        .from("projects")
+        .upsert(payload, { onConflict: "slug" })
+        .select("id")
+        .single();
+
+      if (upErr || !savedRow?.id) {
+        report.errors.push(`${w.id}: ${upErr?.message ?? "Upsert failed"}`);
+        continue;
+      }
+
+      await syncProjectImages(String(savedRow.id), migratedWork);
+      report.projectsMigrated += 1;
+    } catch (err) {
+      report.errors.push(`${w.id}: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }
+
+  return report;
+}
+
 export async function fetchAllProjectsAdmin(): Promise<Work[]> {
   if (isSupabaseConfigured) {
     const sb = getSupabaseClient();
@@ -359,34 +577,19 @@ export async function fetchAllProjectsAdmin(): Promise<Work[]> {
       return data.map((row, idx) => mapSupabaseRowToWork(row as never, idx));
     }
 
-    // One-time automatic migration of existing 12 works.json projects without duplicates
-    const initial = (seedWorks as Partial<Work>[]).map((w, i) =>
-      normalizeWork(
-        {
-          ...w,
-          status: "published",
-          sortOrder: i,
-          projectNumber: String(i + 1).padStart(2, "0"),
-        },
-        i,
-      ),
-    );
-    const catMap = await resolveCategoryIdMap(initial.map((w) => w.category));
-
-    for (let i = 0; i < initial.length; i += 1) {
-      const w = initial[i];
-      const payload = buildProjectPayload(w, i, catMap.get(w.category) ?? null);
-      const { data: inserted, error: upErr } = await sb
-        .from("projects")
-        .upsert(payload, { onConflict: "slug" })
-        .select("id")
-        .single();
-      if (!upErr && inserted?.id) {
-        w.dbId = String(inserted.id);
-        await syncProjectImages(String(inserted.id), w);
-      }
+    // One-time automatic migration of existing 12 works.json projects & storage assets
+    const report = await migrateSeedWorksToSupabase();
+    if (report.errors.length > 0 && report.projectsMigrated === 0) {
+      throw new Error(`Migration failed: ${report.errors[0]}`);
     }
-    return initial;
+
+    const { data: migratedData, error: reloadErr } = await sb
+      .from("projects")
+      .select("*, categories(name), project_images(image_url, image_type, display_order)")
+      .order("display_order", { ascending: true })
+      .order("created_at", { ascending: true });
+    if (reloadErr) throw new Error(reloadErr.message);
+    return (migratedData ?? []).map((row, idx) => mapSupabaseRowToWork(row as never, idx));
   }
 
   const res = await fetch("/api/cms/projects", { cache: "no-store", credentials: "same-origin" });
