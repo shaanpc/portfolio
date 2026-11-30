@@ -52,7 +52,7 @@ function normalizeWork(raw: Partial<Work>, fallbackIndex = 0): Work {
     client: raw.client?.trim() || undefined,
     description: raw.description?.trim() || undefined,
     story: raw.story?.trim() || undefined,
-    imageSrc: raw.imageSrc?.trim() || "/projects/covers/traces-illustration-story.jpg",
+    imageSrc: raw.imageSrc?.trim() || "/projects/covers/traces-illustration-story.png",
     gallery: gallery && gallery.length > 0 ? gallery : undefined,
     behanceUrl: raw.behanceUrl?.trim() || undefined,
     contraUrl: raw.contraUrl?.trim() || undefined,

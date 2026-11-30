@@ -71,7 +71,7 @@ export const STACKING_CARDS: StackingCardItem[] = [
         alt: "Plug Packaging Design preview",
       },
       {
-        src: "/projects/covers/philips-social-media-carousel.jpg",
+        src: "/projects/covers/philips-social-media-carousel.png",
         alt: "Philips Carousel preview",
       },
       {
@@ -94,7 +94,7 @@ export const STACKING_CARDS: StackingCardItem[] = [
     ctaHref: "/work",
     thumbnails: [
       {
-        src: "/projects/covers/traces-illustration-story.jpg",
+        src: "/projects/covers/traces-illustration-story.png",
         alt: "Traces Illustration Story preview",
       },
       {
@@ -125,7 +125,7 @@ export const STACKING_CARDS: StackingCardItem[] = [
         alt: "Aladin Manipulation preview",
       },
       {
-        src: "/projects/covers/ratatouille-manipulation.jpg",
+        src: "/projects/covers/ratatouille-manipulation.png",
         alt: "Ratatouille Manipulation preview",
       },
       {

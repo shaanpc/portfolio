@@ -29,13 +29,17 @@ function getWorkTags(work: Work): string[] {
   return tags.slice(0, 3);
 }
 
-function getPreviewThumbs(work: Work): string[] {
+function getPreviewThumbs(work: Work, pos: number): string[] {
   const thumbs: string[] = [];
   for (const src of work.gallery ?? []) {
     if (src && src !== work.imageSrc && !thumbs.includes(src)) {
       thumbs.push(src);
     }
     if (thumbs.length >= 3) break;
+  }
+  // Projects 06 onwards: fall back to the project's own available cover image if gallery has none
+  if (pos >= 5 && thumbs.length === 0 && work.imageSrc) {
+    thumbs.push(work.imageSrc);
   }
   return thumbs;
 }
@@ -124,7 +128,7 @@ function ProjectCardContent({ work, num, tags, thumbs, eager }: ProjectCardConte
                     src={src}
                     alt={`${work.title} preview ${thumbIdx + 1}`}
                     loading="lazy"
-                    className="h-full w-full object-cover"
+                    className="h-full w-full object-cover transition-transform duration-500 ease-out hover:scale-105"
                   />
                 </Link>
               ))}
@@ -374,7 +378,7 @@ export function SelectedWork({ works }: SelectedWorkProps) {
                 work={work}
                 num={num}
                 tags={getWorkTags(work)}
-                thumbs={getPreviewThumbs(work)}
+                thumbs={getPreviewThumbs(work, pos)}
                 eager={pos < 2}
               />
             );
@@ -407,7 +411,7 @@ export function SelectedWork({ works }: SelectedWorkProps) {
                   total={works.length}
                   num={num}
                   tags={getWorkTags(work)}
-                  thumbs={getPreviewThumbs(work)}
+                  thumbs={getPreviewThumbs(work, pos)}
                   scrollYProgress={scrollYProgress}
                 />
               );
