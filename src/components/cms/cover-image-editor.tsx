@@ -1,6 +1,6 @@
 import { Check, Crop, GripHorizontal, Minus, Plus, RotateCcw, Upload, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { uploadCmsImage } from "@/lib/cms";
+import { deleteCmsStorageFile, uploadCmsImage } from "@/lib/cms";
 import {
   DEFAULT_COVER_POSITION,
   getCoverImageStyle,
@@ -128,10 +128,14 @@ export function CoverImageEditor({
     setUploading(true);
     setProgress(10);
     try {
-      const url = await uploadCmsImage(file, setProgress);
+      const previousUrl = imageSrc;
+      const url = await uploadCmsImage(file, setProgress, "projects/covers");
       onImageChange(url);
       onPositionChange({ ...DEFAULT_COVER_POSITION });
       setModalOpen(true);
+      if (previousUrl && previousUrl !== url) {
+        void deleteCmsStorageFile(previousUrl);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Upload failed");
     } finally {

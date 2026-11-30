@@ -1,5 +1,5 @@
 import seedWorks from "@/data/works.json";
-import { getSupabaseClient, isSupabaseConfigured } from "./supabase";
+import { getSupabaseClient, isAuthorizedAdminEmail, isSupabaseConfigured } from "./supabase";
 import {
   DEFAULT_CATEGORIES,
   DEFAULT_SITE_SETTINGS,
@@ -21,29 +21,145 @@ export interface CmsMeta {
   settings: SiteSettings;
 }
 
-function workToSupabaseRow(w: Work, idx: number) {
+export type StorageFolder = "projects/covers" | "projects/previews" | "projects/gallery";
+
+const STORAGE_BUCKET = "portfolio-images";
+const ALLOWED_MIME = new Set(["image/jpeg", "image/jpg", "image/png", "image/webp"]);
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB
+
+function toSlug(value: string): string {
+  return (
+    value
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "item"
+  );
+}
+
+async function resolveCategoryIdMap(
+  categoryNames: string[],
+): Promise<Map<string, string>> {
+  const sb = getSupabaseClient();
+  const map = new Map<string, string>();
+  if (!sb) return map;
+
+  const { data: existing } = await sb.from("categories").select("id, name");
+  for (const row of existing ?? []) {
+    map.set(String(row.name), String(row.id));
+  }
+
+  const missing = categoryNames.filter((name) => name && !map.has(name));
+  if (missing.length > 0) {
+    const { data: inserted } = await sb
+      .from("categories")
+      .upsert(
+        missing.map((name, i) => ({
+          name,
+          slug: toSlug(name),
+          display_order: (existing?.length ?? 0) + i + 1,
+        })),
+        { onConflict: "name" },
+      )
+      .select("id, name");
+    for (const row of inserted ?? []) {
+      map.set(String(row.name), String(row.id));
+    }
+  }
+
+  return map;
+}
+
+function buildProjectPayload(w: Work, idx: number, categoryId?: string | null) {
+  const pos = normalizeCoverPosition(w.coverPosition);
   return {
-    id: w.id,
+    slug: w.id,
     title: w.title,
     subtitle: w.subtitle ?? null,
-    category: w.category,
+    category_id: categoryId ?? null,
+    project_number: w.projectNumber ?? String(idx + 1).padStart(2, "0"),
     year: w.year ?? null,
-    medium: w.medium ?? null,
     client: w.client ?? null,
-    description: w.description ?? null,
-    story: w.story ?? null,
-    image_src: w.imageSrc,
-    cover_position: normalizeCoverPosition(w.coverPosition),
-    preview_images: w.previewImages ?? [],
-    gallery: w.gallery ?? [],
+    tools: w.medium ?? null,
+    short_description: w.description ?? null,
+    detailed_description: w.story ?? null,
+    cover_image_url: w.imageSrc,
+    cover_position_x: pos.x,
+    cover_position_y: pos.y,
+    cover_zoom: pos.zoom,
+    cover_crop_metadata: pos,
     behance_url: w.behanceUrl ?? null,
     contra_url: w.contraUrl ?? null,
-    featured: Boolean(w.featured),
     status: w.status === "draft" ? "draft" : "published",
-    sort_order: typeof w.sortOrder === "number" ? w.sortOrder : idx,
-    project_number: w.projectNumber ?? String(idx + 1).padStart(2, "0"),
+    is_featured: Boolean(w.featured),
+    display_order: typeof w.sortOrder === "number" ? w.sortOrder : idx,
     updated_at: new Date().toISOString(),
   };
+}
+
+async function syncProjectImages(projectUuid: string, work: Work) {
+  const sb = getSupabaseClient();
+  if (!sb) return;
+
+  await sb.from("project_images").delete().eq("project_id", projectUuid);
+
+  const rows: {
+    project_id: string;
+    image_url: string;
+    image_type: "preview" | "gallery";
+    display_order: number;
+  }[] = [];
+
+  (work.previewImages ?? []).forEach((url, idx) => {
+    rows.push({
+      project_id: projectUuid,
+      image_url: url,
+      image_type: "preview",
+      display_order: idx,
+    });
+  });
+
+  (work.gallery ?? []).forEach((url, idx) => {
+    rows.push({
+      project_id: projectUuid,
+      image_url: url,
+      image_type: "gallery",
+      display_order: idx,
+    });
+  });
+
+  if (rows.length > 0) {
+    const { error } = await sb.from("project_images").insert(rows);
+    if (error) throw new Error(error.message);
+  }
+}
+
+export function extractStoragePathFromUrl(url: string): string | null {
+  if (!url) return null;
+  const marker = `/storage/v1/object/public/${STORAGE_BUCKET}/`;
+  const idx = url.indexOf(marker);
+  if (idx === -1) return null;
+  return decodeURIComponent(url.slice(idx + marker.length).split("?")[0]);
+}
+
+export async function deleteCmsStorageFile(url: string): Promise<void> {
+  if (!isSupabaseConfigured) return;
+  const storagePath = extractStoragePathFromUrl(url);
+  if (!storagePath) return;
+  const sb = getSupabaseClient();
+  if (!sb) return;
+  await sb.storage.from(STORAGE_BUCKET).remove([storagePath]);
+}
+
+export function subscribeCmsAuthChange(onExpired: () => void): () => void {
+  if (!isSupabaseConfigured) return () => {};
+  const sb = getSupabaseClient();
+  if (!sb) return () => {};
+  const { data } = sb.auth.onAuthStateChange((event, session) => {
+    if (event === "SIGNED_OUT" || (event === "TOKEN_REFRESHED" && !session)) {
+      onExpired();
+    }
+  });
+  return () => data.subscription.unsubscribe();
 }
 
 export async function getCmsSession(): Promise<CmsSession> {
@@ -51,10 +167,15 @@ export async function getCmsSession(): Promise<CmsSession> {
     const sb = getSupabaseClient();
     if (sb) {
       const { data } = await sb.auth.getSession();
+      const email = data.session?.user?.email;
+      if (!data.session || !isAuthorizedAdminEmail(email)) {
+        if (data.session) await sb.auth.signOut();
+        return { authenticated: false, mode: "supabase" };
+      }
       return {
-        authenticated: Boolean(data.session),
+        authenticated: true,
         mode: "supabase",
-        email: data.session?.user?.email,
+        email,
       };
     }
   }
@@ -68,16 +189,37 @@ export async function loginCms(params: { email?: string; password: string }): Pr
   if (isSupabaseConfigured) {
     const sb = getSupabaseClient();
     if (!sb) throw new Error("Supabase client unavailable");
-    if (!params.email?.trim()) throw new Error("Email is required");
+    if (!params.email?.trim()) throw new Error("Admin email is required");
     const { data, error } = await sb.auth.signInWithPassword({
       email: params.email.trim(),
       password: params.password,
     });
     if (error) throw new Error(error.message);
+
+    const userEmail = data.user?.email;
+    if (!isAuthorizedAdminEmail(userEmail)) {
+      await sb.auth.signOut();
+      throw new Error("Access denied: this account is not authorized for /pcsha.");
+    }
+
+    // Verify admin row in public.cms_admins
+    const { data: adminRow, error: adminErr } = await sb
+      .from("cms_admins")
+      .select("email")
+      .ilike("email", userEmail ?? "")
+      .maybeSingle();
+
+    if (adminErr || !adminRow) {
+      await sb.auth.signOut();
+      throw new Error(
+        "Access denied: add your email to public.cms_admins in Supabase SQL Editor.",
+      );
+    }
+
     return {
       authenticated: Boolean(data.session),
       mode: "supabase",
-      email: data.user?.email,
+      email: userEmail,
     };
   }
 
@@ -109,21 +251,42 @@ export async function fetchAllProjectsAdmin(): Promise<Work[]> {
     if (!sb) throw new Error("Supabase not configured");
     const { data, error } = await sb
       .from("projects")
-      .select("*")
-      .order("sort_order", { ascending: true })
+      .select("*, categories(name), project_images(image_url, image_type, display_order)")
+      .order("display_order", { ascending: true })
       .order("created_at", { ascending: true });
     if (error) throw new Error(error.message);
+
     if (data && data.length > 0) {
-      return data.map((row, idx) => mapSupabaseRowToWork(row as Record<string, unknown>, idx));
+      return data.map((row, idx) => mapSupabaseRowToWork(row as never, idx));
     }
-    // Seed initial projects into Supabase on first admin login
+
+    // One-time automatic migration of existing 12 works.json projects without duplicates
     const initial = (seedWorks as Partial<Work>[]).map((w, i) =>
-      normalizeWork({ ...w, status: "published", sortOrder: i }, i),
+      normalizeWork(
+        {
+          ...w,
+          status: "published",
+          sortOrder: i,
+          projectNumber: String(i + 1).padStart(2, "0"),
+        },
+        i,
+      ),
     );
-    const { error: seedErr } = await sb
-      .from("projects")
-      .upsert(initial.map((w, i) => workToSupabaseRow(w, i)));
-    if (!seedErr) return initial;
+    const catMap = await resolveCategoryIdMap(initial.map((w) => w.category));
+
+    for (let i = 0; i < initial.length; i += 1) {
+      const w = initial[i];
+      const payload = buildProjectPayload(w, i, catMap.get(w.category) ?? null);
+      const { data: inserted, error: upErr } = await sb
+        .from("projects")
+        .upsert(payload, { onConflict: "slug" })
+        .select("id")
+        .single();
+      if (!upErr && inserted?.id) {
+        w.dbId = String(inserted.id);
+        await syncProjectImages(String(inserted.id), w);
+      }
+    }
     return initial;
   }
 
@@ -148,9 +311,16 @@ export async function saveAllProjectsAdmin(projects: Work[]): Promise<Work[]> {
   if (isSupabaseConfigured) {
     const sb = getSupabaseClient();
     if (!sb) throw new Error("Supabase not configured");
-    const rows = normalized.map((w, i) => workToSupabaseRow(w, i));
-    const { error } = await sb.from("projects").upsert(rows, { onConflict: "id" });
-    if (error) throw new Error(error.message);
+    const catMap = await resolveCategoryIdMap(normalized.map((w) => w.category));
+
+    for (let i = 0; i < normalized.length; i += 1) {
+      const w = normalized[i];
+      const payload = buildProjectPayload(w, i, catMap.get(w.category) ?? null);
+      const { error } = await sb
+        .from("projects")
+        .upsert(payload, { onConflict: "slug" });
+      if (error) throw new Error(error.message);
+    }
     return normalized;
   }
 
@@ -179,35 +349,61 @@ export async function upsertProjectAdmin(project: Work, currentList: Work[]): Pr
     existingIdx >= 0 ? existingIdx : currentList.length,
   );
 
+  if (isSupabaseConfigured) {
+    const sb = getSupabaseClient();
+    if (!sb) throw new Error("Supabase not configured");
+    const catMap = await resolveCategoryIdMap([updatedItem.category]);
+    const orderIdx = existingIdx >= 0 ? existingIdx : currentList.length;
+    const payload = buildProjectPayload(
+      updatedItem,
+      orderIdx,
+      catMap.get(updatedItem.category) ?? null,
+    );
+
+    const { data: savedRow, error } = await sb
+      .from("projects")
+      .upsert(payload, { onConflict: "slug" })
+      .select("id")
+      .single();
+    if (error || !savedRow?.id) throw new Error(error?.message || "Failed to save project");
+
+    updatedItem.dbId = String(savedRow.id);
+    await syncProjectImages(String(savedRow.id), updatedItem);
+  }
+
   const nextList =
     existingIdx >= 0
       ? currentList.map((item, i) => (i === existingIdx ? updatedItem : item))
       : [...currentList, updatedItem];
 
-  if (isSupabaseConfigured) {
-    const sb = getSupabaseClient();
-    if (!sb) throw new Error("Supabase not configured");
-    const row = workToSupabaseRow(
-      updatedItem,
-      existingIdx >= 0 ? existingIdx : nextList.length - 1,
-    );
-    const { error } = await sb.from("projects").upsert(row, { onConflict: "id" });
-    if (error) throw new Error(error.message);
-    return nextList;
+  if (!isSupabaseConfigured) {
+    return saveAllProjectsAdmin(nextList);
   }
-
-  return saveAllProjectsAdmin(nextList);
+  return nextList;
 }
 
 export async function deleteProjectAdmin(projectId: string, currentList: Work[]): Promise<Work[]> {
+  const target = currentList.find((p) => p.id === projectId);
   const nextList = currentList.filter((p) => p.id !== projectId);
+
   if (isSupabaseConfigured) {
     const sb = getSupabaseClient();
     if (!sb) throw new Error("Supabase not configured");
-    const { error } = await sb.from("projects").delete().eq("id", projectId);
+    const { error } = await sb.from("projects").delete().eq("slug", projectId);
     if (error) throw new Error(error.message);
+
+    // Clean up orphaned storage objects belonging to this deleted project
+    if (target) {
+      const urls = [
+        target.imageSrc,
+        ...(target.previewImages ?? []),
+        ...(target.gallery ?? []),
+      ].filter(Boolean);
+      await Promise.all(urls.map((u) => deleteCmsStorageFile(u)));
+    }
     return nextList;
   }
+
   return saveAllProjectsAdmin(nextList);
 }
 
@@ -216,7 +412,7 @@ export async function fetchCmsMeta(): Promise<CmsMeta> {
     const sb = getSupabaseClient();
     if (sb) {
       const [{ data: catRows }, { data: settingsRow }] = await Promise.all([
-        sb.from("categories").select("name").order("sort_order", { ascending: true }),
+        sb.from("categories").select("name").order("display_order", { ascending: true }),
         sb.from("site_settings").select("*").eq("id", "default").maybeSingle(),
       ]);
       const categories =
@@ -256,18 +452,26 @@ export async function saveCmsMeta(meta: CmsMeta): Promise<CmsMeta> {
     if (!sb) throw new Error("Supabase not configured");
     const catRows = meta.categories.map((name, i) => ({
       name,
-      slug:
-        name
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, "-")
-          .replace(/^-+|-+$/g, "") || `cat-${i}`,
-      sort_order: i + 1,
+      slug: toSlug(name) || `cat-${i}`,
+      display_order: i + 1,
     }));
-    await sb.from("categories").delete().neq("name", "__never__");
+
+    const { data: existingCats } = await sb.from("categories").select("name");
+    const nextSet = new Set(meta.categories);
+    const removedNames = (existingCats ?? [])
+      .map((c) => String(c.name))
+      .filter((name) => !nextSet.has(name));
+    if (removedNames.length > 0) {
+      await sb.from("categories").delete().in("name", removedNames);
+    }
+
     if (catRows.length > 0) {
-      const { error: catErr } = await sb.from("categories").insert(catRows);
+      const { error: catErr } = await sb
+        .from("categories")
+        .upsert(catRows, { onConflict: "name" });
       if (catErr) throw new Error(catErr.message);
     }
+
     const { error: setErr } = await sb.from("site_settings").upsert({
       id: "default",
       owner_name: meta.settings.ownerName,
@@ -297,29 +501,31 @@ export async function saveCmsMeta(meta: CmsMeta): Promise<CmsMeta> {
 export async function uploadCmsImage(
   file: File,
   onProgress?: (pct: number) => void,
+  folder: StorageFolder = "projects/covers",
 ): Promise<string> {
+  if (!ALLOWED_MIME.has(file.type.toLowerCase())) {
+    throw new Error("Unsupported file type. Please upload JPG, JPEG, PNG, or WebP.");
+  }
+  if (file.size > MAX_IMAGE_BYTES) {
+    throw new Error("File is too large. Maximum allowed image size is 10 MB.");
+  }
+
   onProgress?.(15);
 
   if (isSupabaseConfigured) {
     const sb = getSupabaseClient();
     if (!sb) throw new Error("Supabase client unavailable");
     const ext = file.name.split(".").pop()?.toLowerCase() || "png";
-    const safeName =
-      file.name
-        .replace(/\.[^/.]+$/, "")
-        .toLowerCase()
-        .replace(/[^a-z0-9-_]+/g, "-")
-        .replace(/^-+|-+$/g, "")
-        .slice(0, 48) || "artwork";
-    const filePath = `uploads/${Date.now()}-${safeName}.${ext}`;
+    const safeName = toSlug(file.name.replace(/\.[^/.]+$/, "")).slice(0, 48) || "artwork";
+    const filePath = `${folder}/${Date.now()}-${safeName}.${ext}`;
     onProgress?.(45);
-    const { error } = await sb.storage.from("portfolio-media").upload(filePath, file, {
+    const { error } = await sb.storage.from(STORAGE_BUCKET).upload(filePath, file, {
       cacheControl: "3600",
       upsert: false,
     });
     if (error) throw new Error(error.message);
     onProgress?.(90);
-    const { data } = sb.storage.from("portfolio-media").getPublicUrl(filePath);
+    const { data } = sb.storage.from(STORAGE_BUCKET).getPublicUrl(filePath);
     onProgress?.(100);
     return data.publicUrl;
   }

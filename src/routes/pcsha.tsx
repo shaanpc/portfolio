@@ -31,6 +31,7 @@ import {
   logoutCms,
   saveAllProjectsAdmin,
   saveCmsMeta,
+  subscribeCmsAuthChange,
   upsertProjectAdmin,
   type CmsMeta,
   type CmsSession,
@@ -164,8 +165,17 @@ function PcshaCmsPage() {
       .finally(() => {
         if (active) setAuthChecking(false);
       });
+
+    const unsub = subscribeCmsAuthChange(() => {
+      if (!active) return;
+      setSession({ authenticated: false, mode: isSupabaseConfigured ? "supabase" : "local" });
+      setProjects([]);
+      setLoginError("Your session expired. Please sign in again.");
+    });
+
     return () => {
       active = false;
+      unsub();
     };
   }, []);
 
@@ -1125,6 +1135,7 @@ function PcshaCmsPage() {
                   title="B. Project Preview Thumbnails"
                   subtitle="Upload 3 preview thumbnails shown on the right panel of the Home Works card. Drag to reorder."
                   images={draft.previewImages ?? []}
+                  folder="projects/previews"
                   onChange={(next) => setDraft((d) => ({ ...d, previewImages: next }))}
                   aspectClass="aspect-[16/10]"
                 />
@@ -1134,6 +1145,7 @@ function PcshaCmsPage() {
                   title="C. Detailed Project Gallery"
                   subtitle="Upload high-resolution slides for the individual project detail page. Drag to reorder."
                   images={draft.gallery ?? []}
+                  folder="projects/gallery"
                   onChange={(next) => setDraft((d) => ({ ...d, gallery: next }))}
                   aspectClass="aspect-[4/3]"
                 />

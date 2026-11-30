@@ -1,12 +1,13 @@
 import { GripVertical, RefreshCw, Trash2, Upload } from "lucide-react";
 import { useRef, useState } from "react";
-import { uploadCmsImage } from "@/lib/cms";
+import { deleteCmsStorageFile, uploadCmsImage, type StorageFolder } from "@/lib/cms";
 
 interface MultiImageManagerProps {
   title: string;
   subtitle: string;
   images: string[];
   onChange: (next: string[]) => void;
+  folder?: StorageFolder;
   minRecommended?: number;
   aspectClass?: string;
 }
@@ -16,6 +17,7 @@ export function MultiImageManager({
   subtitle,
   images,
   onChange,
+  folder = "projects/gallery",
   aspectClass = "aspect-[16/10]",
 }: MultiImageManagerProps) {
   const addInputRef = useRef<HTMLInputElement | null>(null);
@@ -38,10 +40,14 @@ export function MultiImageManager({
       for (let i = 0; i < files.length; i += 1) {
         const file = files[i];
         if (!file.type.startsWith("image/")) continue;
-        const url = await uploadCmsImage(file, (pct) => {
-          const overall = Math.round(((i + pct / 100) / files.length) * 100);
-          setProgress(overall);
-        });
+        const url = await uploadCmsImage(
+          file,
+          (pct) => {
+            const overall = Math.round(((i + pct / 100) / files.length) * 100);
+            setProgress(overall);
+          },
+          folder,
+        );
         uploaded.push(url);
       }
       if (uploaded.length > 0) {
@@ -61,10 +67,14 @@ export function MultiImageManager({
     setError(null);
     setUploading(true);
     try {
-      const url = await uploadCmsImage(file, setProgress);
+      const previousUrl = images[idx];
+      const url = await uploadCmsImage(file, setProgress, folder);
       const next = [...images];
       next[idx] = url;
       onChange(next);
+      if (previousUrl && previousUrl !== url) {
+        void deleteCmsStorageFile(previousUrl);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Replace failed");
     } finally {
@@ -182,7 +192,11 @@ export function MultiImageManager({
                   <button
                     type="button"
                     title="Remove image"
-                    onClick={() => onChange(images.filter((_, i) => i !== idx))}
+                    onClick={() => {
+                      const removed = images[idx];
+                      onChange(images.filter((_, i) => i !== idx));
+                      if (removed) void deleteCmsStorageFile(removed);
+                    }}
                     className="rounded p-1 text-neutral-500 transition hover:bg-red-50 hover:text-red-600"
                   >
                     <Trash2 className="h-3 w-3" />

@@ -1,43 +1,41 @@
--- Portfolio CMS Schema for Supabase (Postgres + Storage + RLS)
--- Run this in your Supabase SQL Editor.
+-- Portfolio CMS Schema for Supabase (Postgres + Storage + Admin RLS)
+-- Run this in your Supabase SQL Editor, then add your admin email to public.cms_admins.
 
 create extension if not exists "pgcrypto";
 
--- 1. Projects table
-create table if not exists public.projects (
-  id text primary key,
-  title text not null,
-  subtitle text,
-  category text not null default 'Branding & Identity',
-  year text,
-  medium text,
-  client text,
-  description text,
-  story text,
-  image_src text not null,
-  cover_position jsonb not null default '{"x":50,"y":50,"zoom":1,"fit":"cover"}'::jsonb,
-  preview_images text[] not null default '{}',
-  gallery text[] not null default '{}',
-  behance_url text,
-  contra_url text,
-  featured boolean not null default false,
-  status text not null default 'published' check (status in ('published', 'draft')),
-  sort_order integer not null default 0,
-  project_number text,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+-- 0. Explicitly authorized CMS administrators
+create table if not exists public.cms_admins (
+  email text primary key,
+  created_at timestamptz not null default now()
 );
 
--- 2. Categories table
+-- IMPORTANT: Replace with your actual Supabase Auth admin email before logging into /pcsha:
+-- insert into public.cms_admins (email) values ('your-admin@example.com') on conflict do nothing;
+
+create or replace function public.is_cms_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1
+    from public.cms_admins a
+    where lower(a.email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+  );
+$$;
+
+-- 1. Categories table
 create table if not exists public.categories (
   id uuid primary key default gen_random_uuid(),
   name text not null unique,
   slug text not null unique,
-  sort_order integer not null default 0,
+  display_order integer not null default 0,
   created_at timestamptz not null default now()
 );
 
-insert into public.categories (name, slug, sort_order) values
+insert into public.categories (name, slug, display_order) values
   ('Illustration', 'illustration', 1),
   ('Branding & Identity', 'branding-identity', 2),
   ('Packaging Design', 'packaging-design', 3),
@@ -47,7 +45,44 @@ insert into public.categories (name, slug, sort_order) values
   ('Visual Storytelling', 'visual-storytelling', 7)
 on conflict (name) do nothing;
 
--- 3. Site settings table
+-- 2. Projects table
+create table if not exists public.projects (
+  id uuid primary key default gen_random_uuid(),
+  title text not null,
+  subtitle text,
+  slug text not null unique,
+  category_id uuid references public.categories(id) on delete set null,
+  project_number text,
+  year text,
+  client text,
+  tools text,
+  short_description text,
+  detailed_description text,
+  cover_image_url text not null,
+  cover_position_x numeric not null default 50,
+  cover_position_y numeric not null default 50,
+  cover_zoom numeric not null default 1,
+  cover_crop_metadata jsonb not null default '{"x":50,"y":50,"zoom":1,"fit":"cover"}'::jsonb,
+  behance_url text,
+  contra_url text,
+  status text not null default 'published' check (status in ('draft', 'published')),
+  is_featured boolean not null default false,
+  display_order integer not null default 0,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+-- 3. Project images table (preview thumbnails & detail gallery slides)
+create table if not exists public.project_images (
+  id uuid primary key default gen_random_uuid(),
+  project_id uuid not null references public.projects(id) on delete cascade,
+  image_url text not null,
+  image_type text not null check (image_type in ('preview', 'gallery')),
+  display_order integer not null default 0,
+  created_at timestamptz not null default now()
+);
+
+-- 4. Site settings table
 create table if not exists public.site_settings (
   id text primary key default 'default',
   owner_name text not null default 'Shan pc',
@@ -63,26 +98,20 @@ create table if not exists public.site_settings (
 
 insert into public.site_settings (id) values ('default') on conflict (id) do nothing;
 
--- 4. Row Level Security
-alter table public.projects enable row level security;
+-- 5. Row Level Security
+alter table public.cms_admins enable row level security;
 alter table public.categories enable row level security;
+alter table public.projects enable row level security;
+alter table public.project_images enable row level security;
 alter table public.site_settings enable row level security;
 
--- Public can only read published projects
-drop policy if exists "Public read published projects" on public.projects;
-create policy "Public read published projects"
-  on public.projects for select
-  using (status = 'published');
-
--- Authenticated admin can read/write all projects (including drafts)
-drop policy if exists "Admin full access projects" on public.projects;
-create policy "Admin full access projects"
-  on public.projects for all
+drop policy if exists "Admin read cms_admins" on public.cms_admins;
+create policy "Admin read cms_admins"
+  on public.cms_admins for select
   to authenticated
-  using (true)
-  with check (true);
+  using (lower(email) = lower(coalesce(auth.jwt() ->> 'email', '')));
 
--- Categories policies
+-- Categories: public read, admin write
 drop policy if exists "Public read categories" on public.categories;
 create policy "Public read categories"
   on public.categories for select
@@ -92,10 +121,41 @@ drop policy if exists "Admin full access categories" on public.categories;
 create policy "Admin full access categories"
   on public.categories for all
   to authenticated
-  using (true)
-  with check (true);
+  using (public.is_cms_admin())
+  with check (public.is_cms_admin());
 
--- Settings policies
+-- Projects: public reads published only, admin full access
+drop policy if exists "Public read published projects" on public.projects;
+create policy "Public read published projects"
+  on public.projects for select
+  using (status = 'published');
+
+drop policy if exists "Admin full access projects" on public.projects;
+create policy "Admin full access projects"
+  on public.projects for all
+  to authenticated
+  using (public.is_cms_admin())
+  with check (public.is_cms_admin());
+
+-- Project images: public reads images of published projects only, admin full access
+drop policy if exists "Public read published project_images" on public.project_images;
+create policy "Public read published project_images"
+  on public.project_images for select
+  using (
+    exists (
+      select 1 from public.projects p
+      where p.id = project_id and p.status = 'published'
+    )
+  );
+
+drop policy if exists "Admin full access project_images" on public.project_images;
+create policy "Admin full access project_images"
+  on public.project_images for all
+  to authenticated
+  using (public.is_cms_admin())
+  with check (public.is_cms_admin());
+
+-- Settings: public read, admin write
 drop policy if exists "Public read settings" on public.site_settings;
 create policy "Public read settings"
   on public.site_settings for select
@@ -105,33 +165,33 @@ drop policy if exists "Admin full access settings" on public.site_settings;
 create policy "Admin full access settings"
   on public.site_settings for all
   to authenticated
-  using (true)
-  with check (true);
+  using (public.is_cms_admin())
+  with check (public.is_cms_admin());
 
--- 5. Storage bucket for uploaded portfolio images
+-- 6. Storage bucket: portfolio-images
 insert into storage.buckets (id, name, public)
-values ('portfolio-media', 'portfolio-media', true)
+values ('portfolio-images', 'portfolio-images', true)
 on conflict (id) do nothing;
 
-drop policy if exists "Public read portfolio media" on storage.objects;
-create policy "Public read portfolio media"
+drop policy if exists "Public read portfolio-images" on storage.objects;
+create policy "Public read portfolio-images"
   on storage.objects for select
-  using (bucket_id = 'portfolio-media');
+  using (bucket_id = 'portfolio-images');
 
-drop policy if exists "Admin upload portfolio media" on storage.objects;
-create policy "Admin upload portfolio media"
+drop policy if exists "Admin upload portfolio-images" on storage.objects;
+create policy "Admin upload portfolio-images"
   on storage.objects for insert
   to authenticated
-  with check (bucket_id = 'portfolio-media');
+  with check (bucket_id = 'portfolio-images' and public.is_cms_admin());
 
-drop policy if exists "Admin update portfolio media" on storage.objects;
-create policy "Admin update portfolio media"
+drop policy if exists "Admin update portfolio-images" on storage.objects;
+create policy "Admin update portfolio-images"
   on storage.objects for update
   to authenticated
-  using (bucket_id = 'portfolio-media');
+  using (bucket_id = 'portfolio-images' and public.is_cms_admin());
 
-drop policy if exists "Admin delete portfolio media" on storage.objects;
-create policy "Admin delete portfolio media"
+drop policy if exists "Admin delete portfolio-images" on storage.objects;
+create policy "Admin delete portfolio-images"
   on storage.objects for delete
   to authenticated
-  using (bucket_id = 'portfolio-media');
+  using (bucket_id = 'portfolio-images' and public.is_cms_admin());

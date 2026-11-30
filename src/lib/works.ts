@@ -18,7 +18,10 @@ export const DEFAULT_COVER_POSITION: CoverPosition = {
 };
 
 export interface Work {
+  /** Public URL slug used by /work/$projectSlug */
   id: string;
+  /** Optional Supabase UUID primary key */
+  dbId?: string;
   title: string;
   subtitle?: string;
   category: string;
@@ -78,8 +81,10 @@ export const DEFAULT_CATEGORIES = [
 export const ARCHIVE_CATEGORIES = ["All", ...DEFAULT_CATEGORIES] as const;
 
 export function normalizeCoverPosition(pos?: Partial<CoverPosition> | null): CoverPosition {
-  const x = typeof pos?.x === "number" && Number.isFinite(pos.x) ? Math.min(100, Math.max(0, pos.x)) : 50;
-  const y = typeof pos?.y === "number" && Number.isFinite(pos.y) ? Math.min(100, Math.max(0, pos.y)) : 50;
+  const x =
+    typeof pos?.x === "number" && Number.isFinite(pos.x) ? Math.min(100, Math.max(0, pos.x)) : 50;
+  const y =
+    typeof pos?.y === "number" && Number.isFinite(pos.y) ? Math.min(100, Math.max(0, pos.y)) : 50;
   const zoom =
     typeof pos?.zoom === "number" && Number.isFinite(pos.zoom)
       ? Math.min(3, Math.max(0.25, pos.zoom))
@@ -112,6 +117,7 @@ export function normalizeWork(raw: Partial<Work>, fallbackIndex = 0): Work {
     id:
       raw.id?.trim() ||
       `${title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "work"}-${fallbackIndex}`,
+    dbId: raw.dbId,
     title,
     subtitle: raw.subtitle?.trim() || undefined,
     category: (raw.category ?? "Branding & Identity").trim() || "Branding & Identity",
@@ -135,34 +141,76 @@ export function normalizeWork(raw: Partial<Work>, fallbackIndex = 0): Work {
   };
 }
 
-export function mapSupabaseRowToWork(row: Record<string, unknown>, idx = 0): Work {
+interface SupabaseProjectRow {
+  id: string;
+  slug: string;
+  title: string;
+  subtitle?: string | null;
+  project_number?: string | null;
+  year?: string | null;
+  client?: string | null;
+  tools?: string | null;
+  short_description?: string | null;
+  detailed_description?: string | null;
+  cover_image_url: string;
+  cover_position_x?: number | null;
+  cover_position_y?: number | null;
+  cover_zoom?: number | null;
+  cover_crop_metadata?: Partial<CoverPosition> | null;
+  behance_url?: string | null;
+  contra_url?: string | null;
+  status?: string | null;
+  is_featured?: boolean | null;
+  display_order?: number | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+  categories?: { name?: string | null } | null;
+  project_images?: { image_url: string; image_type: string; display_order: number }[] | null;
+}
+
+export function mapSupabaseRowToWork(row: SupabaseProjectRow, idx = 0): Work {
+  const images = [...(row.project_images ?? [])].sort(
+    (a, b) => (a.display_order ?? 0) - (b.display_order ?? 0),
+  );
+  const previewImages = images
+    .filter((img) => img.image_type === "preview")
+    .map((img) => img.image_url);
+  const gallery = images
+    .filter((img) => img.image_type === "gallery")
+    .map((img) => img.image_url);
+
+  const metaPos = row.cover_crop_metadata ?? {};
+  const coverPos = normalizeCoverPosition({
+    x: typeof row.cover_position_x === "number" ? row.cover_position_x : metaPos.x,
+    y: typeof row.cover_position_y === "number" ? row.cover_position_y : metaPos.y,
+    zoom: typeof row.cover_zoom === "number" ? row.cover_zoom : metaPos.zoom,
+    fit: metaPos.fit ?? "cover",
+  });
+
   return normalizeWork(
     {
-      id: String(row.id ?? ""),
-      title: String(row.title ?? ""),
-      subtitle: row.subtitle ? String(row.subtitle) : undefined,
-      category: String(row.category ?? "Branding & Identity"),
-      year: row.year ? String(row.year) : undefined,
-      medium: row.medium ? String(row.medium) : undefined,
-      client: row.client ? String(row.client) : undefined,
-      description: row.description ? String(row.description) : undefined,
-      story: row.story ? String(row.story) : undefined,
-      imageSrc: String(row.image_src ?? ""),
-      coverPosition: row.cover_position
-        ? normalizeCoverPosition(row.cover_position as Partial<CoverPosition>)
-        : undefined,
-      previewImages: Array.isArray(row.preview_images)
-        ? row.preview_images.map(String)
-        : undefined,
-      gallery: Array.isArray(row.gallery) ? row.gallery.map(String) : undefined,
-      behanceUrl: row.behance_url ? String(row.behance_url) : undefined,
-      contraUrl: row.contra_url ? String(row.contra_url) : undefined,
-      featured: Boolean(row.featured),
+      id: row.slug,
+      dbId: row.id,
+      title: row.title,
+      subtitle: row.subtitle ?? undefined,
+      category: row.categories?.name ?? "Branding & Identity",
+      year: row.year ?? undefined,
+      medium: row.tools ?? undefined,
+      client: row.client ?? undefined,
+      description: row.short_description ?? undefined,
+      story: row.detailed_description ?? undefined,
+      imageSrc: row.cover_image_url,
+      coverPosition: coverPos,
+      previewImages: previewImages.length > 0 ? previewImages : undefined,
+      gallery: gallery.length > 0 ? gallery : undefined,
+      behanceUrl: row.behance_url ?? undefined,
+      contraUrl: row.contra_url ?? undefined,
+      featured: Boolean(row.is_featured),
       status: row.status === "draft" ? "draft" : "published",
-      sortOrder: typeof row.sort_order === "number" ? row.sort_order : idx,
-      projectNumber: row.project_number ? String(row.project_number) : undefined,
-      createdAt: row.created_at ? String(row.created_at) : undefined,
-      updatedAt: row.updated_at ? String(row.updated_at) : undefined,
+      sortOrder: typeof row.display_order === "number" ? row.display_order : idx,
+      projectNumber: row.project_number ?? undefined,
+      createdAt: row.created_at ?? undefined,
+      updatedAt: row.updated_at ?? undefined,
     },
     idx,
   );
@@ -175,12 +223,13 @@ export async function fetchWorks(): Promise<Work[]> {
       try {
         const { data, error } = await sb
           .from("projects")
-          .select("*")
+          .select("*, categories(name), project_images(image_url, image_type, display_order)")
           .eq("status", "published")
-          .order("sort_order", { ascending: true })
+          .order("display_order", { ascending: true })
           .order("created_at", { ascending: true });
+
         if (!error && Array.isArray(data) && data.length > 0) {
-          return data.map((row, idx) => mapSupabaseRowToWork(row as Record<string, unknown>, idx));
+          return data.map((row, idx) => mapSupabaseRowToWork(row as SupabaseProjectRow, idx));
         }
       } catch {
         // Fallback to seed JSON if Supabase is unreachable
