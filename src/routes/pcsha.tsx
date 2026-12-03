@@ -3,10 +3,14 @@ import { useQueryClient } from "@tanstack/react-query";
 import {
   CheckCircle2,
   Copy,
+  Download,
+  ExternalLink,
   Eye,
+  FileText,
   FolderKanban,
   GripVertical,
   LayoutDashboard,
+  Link2,
   Lock,
   LogOut,
   Menu,
@@ -16,6 +20,7 @@ import {
   Settings,
   Tag,
   Trash2,
+  Upload,
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -24,6 +29,7 @@ import { CoverImageEditor } from "@/components/cms/cover-image-editor";
 import { MultiImageManager } from "@/components/cms/multi-image-manager";
 import {
   deleteProjectAdmin,
+  deleteResumePdf,
   fetchAllProjectsAdmin,
   fetchCmsMeta,
   getCmsSession,
@@ -33,6 +39,7 @@ import {
   saveAllProjectsAdmin,
   saveCmsMeta,
   subscribeCmsAuthChange,
+  uploadResumePdf,
   upsertProjectAdmin,
   type CmsMeta,
   type CmsSession,
@@ -43,6 +50,8 @@ import {
   createWorkSlug,
   DEFAULT_COVER_POSITION,
   DEFAULT_SITE_SETTINGS,
+  triggerResumeViewAndDownload,
+  type ProfileLinksSettings,
   type Work,
 } from "@/lib/works";
 
@@ -56,7 +65,7 @@ export const Route = createFileRoute("/pcsha")({
   component: PcshaCmsPage,
 });
 
-type NavSection = "overview" | "projects" | "editor" | "categories" | "settings";
+type NavSection = "overview" | "projects" | "editor" | "categories" | "links" | "settings";
 
 function createBlankProject(
   projects: Work[],
@@ -134,6 +143,16 @@ function PcshaCmsPage() {
   // Migration state
   const [migrating, setMigrating] = useState(false);
   const [migrationReport, setMigrationReport] = useState<MigrationReport | null>(null);
+
+  // Profile & Links / Resume state
+  const [savingLinks, setSavingLinks] = useState(false);
+  const [uploadingResume, setUploadingResume] = useState(false);
+  const [resumeUploadProgress, setResumeUploadProgress] = useState(0);
+  const [resumeDragOver, setResumeDragOver] = useState(false);
+  const [resumeStatus, setResumeStatus] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
 
   function showToast(type: "success" | "error", text: string) {
     setToast({ type, text });
@@ -431,10 +450,150 @@ function PcshaCmsPage() {
     }
   }
 
+  function validateProfileLinks(links: ProfileLinksSettings): string | null {
+    const email = links.email.trim();
+    if (email && !/^\S+@\S+\.\S+$/.test(email)) {
+      return "Please enter a valid email address.";
+    }
+
+    const urlFields: { label: string; value: string }[] = [
+      { label: "Behance URL", value: links.behance },
+      { label: "Instagram URL", value: links.instagram },
+      { label: "LinkedIn URL", value: links.linkedin },
+      { label: "X (Twitter) URL", value: links.x },
+      { label: "Contra URL", value: links.contra },
+    ];
+
+    for (const field of urlFields) {
+      const v = field.value.trim();
+      if (!v) continue;
+      try {
+        const parsed = new URL(v);
+        if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+          return `${field.label} must start with http:// or https://.`;
+        }
+      } catch {
+        return `Please enter a valid ${field.label}.`;
+      }
+    }
+
+    const resumeUrl = links.resumeUrl.trim();
+    if (
+      resumeUrl &&
+      !resumeUrl.startsWith("/") &&
+      !resumeUrl.startsWith("data:") &&
+      !/^https?:\/\//i.test(resumeUrl)
+    ) {
+      return "Resume Download URL must be a valid https:// URL or relative path starting with /.";
+    }
+
+    return null;
+  }
+
+  async function handleSaveLinks(e: React.FormEvent) {
+    e.preventDefault();
+    const validationErr = validateProfileLinks(meta.settings.links);
+    if (validationErr) {
+      showToast("error", validationErr);
+      return;
+    }
+
+    setSavingLinks(true);
+    try {
+      const saved = await saveCmsMeta(meta);
+      setMeta(saved);
+      await queryClient.invalidateQueries({ queryKey: ["site-settings"] });
+      showToast("success", "Profile & social links saved.");
+    } catch (err) {
+      showToast("error", err instanceof Error ? err.message : "Failed to save links");
+    } finally {
+      setSavingLinks(false);
+    }
+  }
+
+  async function handleResumeFileChange(file: File | null) {
+    if (!file) return;
+    setUploadingResume(true);
+    setResumeUploadProgress(5);
+    setResumeStatus(null);
+    try {
+      const prevUrl = meta.settings.links.resumeUrl;
+      const uploaded = await uploadResumePdf(file, (pct) => setResumeUploadProgress(pct));
+      const nextMeta: CmsMeta = {
+        ...meta,
+        settings: {
+          ...meta.settings,
+          links: {
+            ...meta.settings.links,
+            resumeUrl: uploaded.url,
+            resumeFilename: uploaded.filename,
+            resumeUpdatedAt: uploaded.updatedAt,
+          },
+        },
+      };
+      const saved = await saveCmsMeta(nextMeta);
+      setMeta(saved);
+      if (
+        prevUrl &&
+        prevUrl.split("?")[0] !== uploaded.url.split("?")[0]
+      ) {
+        await deleteResumePdf(prevUrl);
+      }
+      await queryClient.invalidateQueries({ queryKey: ["site-settings"] });
+      const msg = `Uploaded resume "${uploaded.filename}".`;
+      setResumeStatus({ type: "success", text: msg });
+      showToast("success", msg);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Resume upload failed";
+      setResumeStatus({ type: "error", text: msg });
+      showToast("error", msg);
+    } finally {
+      setUploadingResume(false);
+      setResumeUploadProgress(0);
+    }
+  }
+
+  async function handleRemoveResume() {
+    const prevUrl = meta.settings.links.resumeUrl;
+    setUploadingResume(true);
+    setResumeStatus(null);
+    try {
+      const nextMeta: CmsMeta = {
+        ...meta,
+        settings: {
+          ...meta.settings,
+          links: {
+            ...meta.settings.links,
+            resumeUrl: "/resume.pdf",
+            resumeFilename: "Shan-Mohammed-PC-Resume.pdf",
+            resumeUpdatedAt: null,
+          },
+        },
+      };
+      const saved = await saveCmsMeta(nextMeta);
+      setMeta(saved);
+      if (prevUrl) {
+        await deleteResumePdf(prevUrl);
+      }
+      await queryClient.invalidateQueries({ queryKey: ["site-settings"] });
+      const msg = "Uploaded resume removed. Reverted to default /resume.pdf fallback.";
+      setResumeStatus({ type: "success", text: msg });
+      showToast("success", msg);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Failed to remove resume";
+      setResumeStatus({ type: "error", text: msg });
+      showToast("error", msg);
+    } finally {
+      setUploadingResume(false);
+    }
+  }
+
   async function handleSaveSettings(e: React.FormEvent) {
     e.preventDefault();
     try {
-      await saveCmsMeta(meta);
+      const saved = await saveCmsMeta(meta);
+      setMeta(saved);
+      await queryClient.invalidateQueries({ queryKey: ["site-settings"] });
       showToast("success", "Dashboard settings saved.");
     } catch (err) {
       showToast("error", err instanceof Error ? err.message : "Failed to save settings");
@@ -558,6 +717,7 @@ function PcshaCmsPage() {
     { id: "projects", label: "All Projects", icon: FolderKanban },
     { id: "editor", label: editingOriginalId ? "Edit Project" : "Add New Project", icon: Plus },
     { id: "categories", label: "Categories", icon: Tag },
+    { id: "links", label: "Profile & Links", icon: Link2 },
     { id: "settings", label: "Settings", icon: Settings },
   ];
 
@@ -1270,6 +1430,288 @@ function PcshaCmsPage() {
                       </div>
                     );
                   })}
+                </div>
+              </div>
+            )}
+
+            {/* PROFILE & LINKS */}
+            {section === "links" && (
+              <div className="mx-auto max-w-3xl space-y-6">
+                <div>
+                  <h1 className="font-heading text-2xl font-semibold tracking-tight">
+                    Profile &amp; Links
+                  </h1>
+                  <p className="mt-1 text-sm text-neutral-500">
+                    Manage your public contact links, social profiles, and downloadable resume PDF.
+                  </p>
+                </div>
+
+                {/* A. Social & Contact Links */}
+                <form
+                  onSubmit={handleSaveLinks}
+                  className="space-y-5 rounded-xl border border-neutral-200 bg-white p-6"
+                >
+                  <div>
+                    <h2 className="text-sm font-semibold text-neutral-950">
+                      A. Social &amp; Contact Links
+                    </h2>
+                    <p className="mt-0.5 text-xs text-neutral-500">
+                      Leave any optional field blank to hide that icon or link on the public website.
+                    </p>
+                  </div>
+
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    {(
+                      [
+                        {
+                          key: "email",
+                          label: "Email Address",
+                          type: "email",
+                          placeholder: "connectshanpc@gmail.com",
+                          testHref: meta.settings.links.email.trim()
+                            ? `mailto:${meta.settings.links.email.trim()}`
+                            : null,
+                        },
+                        {
+                          key: "behance",
+                          label: "Behance URL",
+                          type: "url",
+                          placeholder: "https://www.behance.net/...",
+                          testHref: meta.settings.links.behance.trim() || null,
+                        },
+                        {
+                          key: "instagram",
+                          label: "Instagram URL",
+                          type: "url",
+                          placeholder: "https://www.instagram.com/...",
+                          testHref: meta.settings.links.instagram.trim() || null,
+                        },
+                        {
+                          key: "linkedin",
+                          label: "LinkedIn URL",
+                          type: "url",
+                          placeholder: "https://www.linkedin.com/in/...",
+                          testHref: meta.settings.links.linkedin.trim() || null,
+                        },
+                        {
+                          key: "x",
+                          label: "X (Twitter) URL",
+                          type: "url",
+                          placeholder: "https://x.com/...",
+                          testHref: meta.settings.links.x.trim() || null,
+                        },
+                        {
+                          key: "contra",
+                          label: "Contra URL",
+                          type: "url",
+                          placeholder: "https://contra.com/...",
+                          testHref: meta.settings.links.contra.trim() || null,
+                        },
+                      ] as const
+                    ).map((field) => (
+                      <div key={field.key} className="block">
+                        <div className="flex items-center justify-between">
+                          <label
+                            htmlFor={`profile-link-${field.key}`}
+                            className="text-xs font-medium text-neutral-700"
+                          >
+                            {field.label}
+                          </label>
+                          {field.testHref && (
+                            <a
+                              href={field.testHref}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-[11px] font-medium text-neutral-500 hover:text-neutral-950"
+                            >
+                              <span>Test</span>
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
+                          )}
+                        </div>
+                        <input
+                          id={`profile-link-${field.key}`}
+                          type={field.type}
+                          value={meta.settings.links[field.key]}
+                          onChange={(e) =>
+                            setMeta({
+                              ...meta,
+                              settings: {
+                                ...meta.settings,
+                                links: {
+                                  ...meta.settings.links,
+                                  [field.key]: e.target.value,
+                                },
+                              },
+                            })
+                          }
+                          placeholder={field.placeholder}
+                          className="mt-1.5 w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm outline-none focus:border-neutral-950"
+                        />
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="flex items-center justify-end border-t border-neutral-200 pt-4">
+                    <button
+                      type="submit"
+                      disabled={savingLinks}
+                      className="rounded-lg bg-neutral-950 px-4 py-2 text-xs font-medium text-white hover:bg-neutral-800 disabled:opacity-50"
+                    >
+                      {savingLinks ? "Saving…" : "Save Links"}
+                    </button>
+                  </div>
+                </form>
+
+                {/* B. Resume PDF Upload */}
+                <div className="space-y-5 rounded-xl border border-neutral-200 bg-white p-6">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <h2 className="text-sm font-semibold text-neutral-950">
+                        B. Resume PDF Upload
+                      </h2>
+                      <p className="mt-0.5 text-xs text-neutral-500">
+                        Upload or replace your resume PDF (PDF only, max 10 MB). Stored in Supabase
+                        Storage and served automatically on the public Resume button.
+                      </p>
+                    </div>
+
+                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-neutral-950 px-3.5 py-2 text-xs font-medium text-white transition hover:bg-neutral-800">
+                      <Upload className="h-3.5 w-3.5" />
+                      <span>
+                        {uploadingResume
+                          ? "Uploading…"
+                          : meta.settings.links.resumeUpdatedAt
+                            ? "Replace Resume PDF"
+                            : "Upload Resume PDF"}
+                      </span>
+                      <input
+                        type="file"
+                        accept="application/pdf,.pdf"
+                        disabled={uploadingResume}
+                        onChange={(e) => {
+                          const file = e.target.files?.[0] ?? null;
+                          e.target.value = "";
+                          void handleResumeFileChange(file);
+                        }}
+                        className="sr-only"
+                      />
+                    </label>
+                  </div>
+
+                  {/* Drag and drop zone */}
+                  <div
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      if (!uploadingResume) setResumeDragOver(true);
+                    }}
+                    onDragLeave={() => setResumeDragOver(false)}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      setResumeDragOver(false);
+                      if (uploadingResume) return;
+                      const file = e.dataTransfer.files?.[0] ?? null;
+                      void handleResumeFileChange(file);
+                    }}
+                    className={`rounded-lg border border-dashed px-4 py-6 text-center transition ${
+                      resumeDragOver
+                        ? "border-neutral-950 bg-neutral-100"
+                        : "border-neutral-300 bg-neutral-50/70"
+                    }`}
+                  >
+                    <p className="text-xs font-medium text-neutral-700">
+                      Drag and drop your resume PDF here, or click{" "}
+                      <span className="underline">Upload / Replace Resume PDF</span> above.
+                    </p>
+                    <p className="mt-1 text-[11px] text-neutral-400">
+                      Accepted format: PDF · Max size: 10 MB
+                    </p>
+                  </div>
+
+                  {uploadingResume && (
+                    <div className="space-y-1.5">
+                      <div className="flex items-center justify-between text-xs text-neutral-600">
+                        <span>Uploading resume PDF…</span>
+                        <span>{resumeUploadProgress}%</span>
+                      </div>
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-neutral-200">
+                        <div
+                          className="h-full bg-neutral-950 transition-all duration-200"
+                          style={{ width: `${resumeUploadProgress}%` }}
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {resumeStatus && (
+                    <div
+                      className={`rounded-lg border px-3.5 py-2.5 text-xs ${
+                        resumeStatus.type === "error"
+                          ? "border-red-200 bg-red-50 text-red-700"
+                          : "border-emerald-200 bg-emerald-50 text-emerald-700"
+                      }`}
+                    >
+                      {resumeStatus.text}
+                    </div>
+                  )}
+
+                  <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-4">
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-neutral-200 bg-white text-neutral-700">
+                          <FileText className="h-5 w-5" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-medium text-neutral-950">
+                            {meta.settings.links.resumeFilename || "Shan-Mohammed-PC-Resume.pdf"}
+                          </p>
+                          <p className="text-xs text-neutral-500">
+                            {meta.settings.links.resumeUpdatedAt
+                              ? `Uploaded ${new Date(meta.settings.links.resumeUpdatedAt).toLocaleString()}`
+                              : "Using default fallback (/resume.pdf)"}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <a
+                          href={meta.settings.links.resumeUrl || "/resume.pdf"}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-100"
+                        >
+                          <Eye className="h-3.5 w-3.5" />
+                          <span>Preview / Test</span>
+                        </a>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            triggerResumeViewAndDownload(
+                              meta.settings.links.resumeUrl || "/resume.pdf",
+                              "Shan-Mohammed-PC-Resume.pdf",
+                            )
+                          }
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-100"
+                        >
+                          <Download className="h-3.5 w-3.5" />
+                          <span>Download</span>
+                        </button>
+
+                        {meta.settings.links.resumeUpdatedAt && (
+                          <button
+                            type="button"
+                            disabled={uploadingResume}
+                            onClick={() => void handleRemoveResume()}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-xs font-medium text-red-600 hover:border-red-200 hover:bg-red-50 disabled:opacity-50"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            <span>Remove</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
             )}

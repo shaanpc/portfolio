@@ -1,5 +1,6 @@
 import type { CSSProperties } from "react";
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
+import { DESIGNER_PROFILE } from "@/data/profile";
 import seedWorks from "@/data/works.json";
 import { getSupabaseClient, isSupabaseConfigured } from "./supabase";
 
@@ -46,6 +47,18 @@ export interface Work {
 
 export type WorkInput = Omit<Work, "id"> & { id?: string };
 
+export interface ProfileLinksSettings {
+  email: string;
+  behance: string;
+  instagram: string;
+  linkedin: string;
+  x: string;
+  contra: string;
+  resumeUrl: string;
+  resumeFilename: string;
+  resumeUpdatedAt?: string | null;
+}
+
 export interface SiteSettings {
   ownerName: string;
   ownerRole: string;
@@ -55,7 +68,20 @@ export interface SiteSettings {
   defaultCoverPosition: CoverPosition;
   autoNumbering: boolean;
   showFeaturedOnly: boolean;
+  links: ProfileLinksSettings;
 }
+
+export const DEFAULT_PROFILE_LINKS: ProfileLinksSettings = {
+  email: DESIGNER_PROFILE.links.email,
+  behance: DESIGNER_PROFILE.links.behance,
+  instagram: DESIGNER_PROFILE.links.instagram,
+  linkedin: DESIGNER_PROFILE.links.linkedin,
+  x: DESIGNER_PROFILE.links.x,
+  contra: DESIGNER_PROFILE.links.contra,
+  resumeUrl: DESIGNER_PROFILE.links.resume,
+  resumeFilename: "Shan-Mohammed-PC-Resume.pdf",
+  resumeUpdatedAt: null,
+};
 
 export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   ownerName: "Shan pc",
@@ -66,6 +92,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   defaultCoverPosition: { ...DEFAULT_COVER_POSITION },
   autoNumbering: true,
   showFeaturedOnly: false,
+  links: { ...DEFAULT_PROFILE_LINKS },
 };
 
 export const DEFAULT_CATEGORIES = [
@@ -331,6 +358,155 @@ export const homepageWorksQueryOptions = () =>
 
 export async function ensureHomepageWorksData(queryClient: QueryClient): Promise<Work[]> {
   return queryClient.ensureQueryData(homepageWorksQueryOptions());
+}
+
+export function mapSupabaseSettingsRow(
+  row: Record<string, unknown> | null | undefined,
+): SiteSettings {
+  if (!row) {
+    return {
+      ...DEFAULT_SITE_SETTINGS,
+      links: { ...DEFAULT_PROFILE_LINKS },
+    };
+  }
+  const str = (key: string, fallback: string) =>
+    row[key] !== undefined && row[key] !== null ? String(row[key]) : fallback;
+
+  return {
+    ownerName: str("owner_name", DEFAULT_SITE_SETTINGS.ownerName),
+    ownerRole: str("owner_role", DEFAULT_SITE_SETTINGS.ownerRole),
+    location: str("location", DEFAULT_SITE_SETTINGS.location),
+    availability: str("availability", DEFAULT_SITE_SETTINGS.availability),
+    defaultCategory: str("default_category", DEFAULT_SITE_SETTINGS.defaultCategory),
+    defaultCoverPosition: normalizeCoverPosition(
+      row.default_cover_position as SiteSettings["defaultCoverPosition"],
+    ),
+    autoNumbering: Boolean(row.auto_numbering ?? true),
+    showFeaturedOnly: Boolean(row.show_featured_only ?? false),
+    links: {
+      email: str("email", DEFAULT_PROFILE_LINKS.email),
+      behance: str("behance_url", DEFAULT_PROFILE_LINKS.behance),
+      instagram: str("instagram_url", DEFAULT_PROFILE_LINKS.instagram),
+      linkedin: str("linkedin_url", DEFAULT_PROFILE_LINKS.linkedin),
+      x: str("x_url", DEFAULT_PROFILE_LINKS.x),
+      contra: str("contra_url", DEFAULT_PROFILE_LINKS.contra),
+      resumeUrl: str("resume_url", DEFAULT_PROFILE_LINKS.resumeUrl),
+      resumeFilename: str("resume_filename", DEFAULT_PROFILE_LINKS.resumeFilename),
+      resumeUpdatedAt:
+        typeof row.resume_updated_at === "string" ? row.resume_updated_at : null,
+    },
+  };
+}
+
+export function normalizeSiteSettings(
+  raw: Partial<SiteSettings> | null | undefined,
+): SiteSettings {
+  return {
+    ...DEFAULT_SITE_SETTINGS,
+    ...raw,
+    defaultCoverPosition: normalizeCoverPosition(raw?.defaultCoverPosition),
+    links: {
+      ...DEFAULT_PROFILE_LINKS,
+      ...(raw?.links ?? {}),
+    },
+  };
+}
+
+export async function fetchPublicSiteSettings(): Promise<SiteSettings> {
+  if (isSupabaseConfigured) {
+    const sb = getSupabaseClient();
+    if (sb) {
+      try {
+        const { data, error } = await sb
+          .from("site_settings")
+          .select("*")
+          .eq("id", "default")
+          .maybeSingle();
+        if (!error && data) {
+          return mapSupabaseSettingsRow(data as Record<string, unknown>);
+        }
+      } catch {
+        // Fallback to local/default
+      }
+    }
+  }
+
+  try {
+    const res = await fetch("/api/cms/meta", { cache: "no-store" });
+    const contentType = res.headers.get("content-type") ?? "";
+    if (res.ok && contentType.includes("application/json")) {
+      const body = (await res.json()) as { settings?: Partial<SiteSettings> };
+      if (body.settings) {
+        return normalizeSiteSettings(body.settings);
+      }
+    }
+  } catch {
+    // Fallback to default
+  }
+
+  return normalizeSiteSettings(undefined);
+}
+
+export const siteSettingsQueryOptions = () =>
+  queryOptions({
+    queryKey: ["site-settings"],
+    queryFn: fetchPublicSiteSettings,
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+    refetchOnMount: "always",
+  });
+
+export function triggerResumeViewAndDownload(
+  resumeUrl: string,
+  downloadFilename = "Shan-Mohammed-PC-Resume.pdf",
+): boolean {
+  if (!resumeUrl) return false;
+
+  // Open PDF in a new tab synchronously inside the click gesture
+  const opened = window.open(resumeUrl, "_blank", "noopener,noreferrer");
+
+  const triggerAnchorDownload = (href: string, revokeAfter?: () => void) => {
+    const link = document.createElement("a");
+    link.href = href;
+    link.download = downloadFilename;
+    link.style.display = "none";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    if (revokeAfter) {
+      window.setTimeout(revokeAfter, 1500);
+    }
+  };
+
+  try {
+    const resolved = new URL(resumeUrl, window.location.origin);
+    if (resolved.origin === window.location.origin || resumeUrl.startsWith("data:")) {
+      triggerAnchorDownload(resumeUrl);
+      return Boolean(opened);
+    }
+
+    // Cross-origin (e.g., Supabase Storage): fetch as Blob so download filename is honored
+    void fetch(resumeUrl, { mode: "cors", cache: "no-store" })
+      .then((res) => {
+        if (!res.ok) throw new Error("Fetch failed");
+        const ct = res.headers.get("content-type") ?? "";
+        if (ct.includes("text/html")) throw new Error("Unexpected HTML response");
+        return res.blob();
+      })
+      .then((blob) => {
+        const blobUrl = URL.createObjectURL(blob);
+        triggerAnchorDownload(blobUrl, () => URL.revokeObjectURL(blobUrl));
+      })
+      .catch(() => {
+        if (!opened) {
+          triggerAnchorDownload(resumeUrl);
+        }
+      });
+  } catch {
+    triggerAnchorDownload(resumeUrl);
+  }
+
+  return Boolean(opened);
 }
 
 export function filterWorks(works: Work[], category: string): Work[] {

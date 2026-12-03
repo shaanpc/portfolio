@@ -95,8 +95,27 @@ create table if not exists public.site_settings (
   default_cover_position jsonb not null default '{"x":50,"y":50,"zoom":1,"fit":"cover"}'::jsonb,
   auto_numbering boolean not null default true,
   show_featured_only boolean not null default false,
+  email text not null default 'connectshanpc@gmail.com',
+  behance_url text not null default 'https://www.behance.net/shaanpc',
+  instagram_url text not null default 'https://www.instagram.com/shaan.pc',
+  linkedin_url text not null default 'https://www.linkedin.com/in/shanpc',
+  x_url text not null default 'https://x.com/shanpc_',
+  contra_url text not null default 'https://contra.com/shan_pc_xwkl28gv',
+  resume_url text not null default '/resume.pdf',
+  resume_filename text not null default 'Shan_Mohammed_PC_Resume.pdf',
+  resume_updated_at timestamptz,
   updated_at timestamptz not null default now()
 );
+
+alter table public.site_settings add column if not exists email text not null default 'connectshanpc@gmail.com';
+alter table public.site_settings add column if not exists behance_url text not null default 'https://www.behance.net/shaanpc';
+alter table public.site_settings add column if not exists instagram_url text not null default 'https://www.instagram.com/shaan.pc';
+alter table public.site_settings add column if not exists linkedin_url text not null default 'https://www.linkedin.com/in/shanpc';
+alter table public.site_settings add column if not exists x_url text not null default 'https://x.com/shanpc_';
+alter table public.site_settings add column if not exists contra_url text not null default 'https://contra.com/shan_pc_xwkl28gv';
+alter table public.site_settings add column if not exists resume_url text not null default '/resume.pdf';
+alter table public.site_settings add column if not exists resume_filename text not null default 'Shan_Mohammed_PC_Resume.pdf';
+alter table public.site_settings add column if not exists resume_updated_at timestamptz;
 
 insert into public.site_settings (id) values ('default') on conflict (id) do nothing;
 
@@ -197,3 +216,31 @@ create policy "Admin delete portfolio-images"
   on storage.objects for delete
   to authenticated
   using (bucket_id = 'portfolio-images' and public.is_cms_admin());
+
+-- 7. Storage bucket: portfolio-assets (resume PDF & downloadable assets)
+insert into storage.buckets (id, name, public)
+values ('portfolio-assets', 'portfolio-assets', true)
+on conflict (id) do nothing;
+
+drop policy if exists "Public read portfolio-assets" on storage.objects;
+create policy "Public read portfolio-assets"
+  on storage.objects for select
+  using (bucket_id = 'portfolio-assets');
+
+drop policy if exists "Admin upload portfolio-assets" on storage.objects;
+create policy "Admin upload portfolio-assets"
+  on storage.objects for insert
+  to authenticated
+  with check (bucket_id = 'portfolio-assets' and public.is_cms_admin());
+
+drop policy if exists "Admin update portfolio-assets" on storage.objects;
+create policy "Admin update portfolio-assets"
+  on storage.objects for update
+  to authenticated
+  using (bucket_id = 'portfolio-assets' and public.is_cms_admin());
+
+drop policy if exists "Admin delete portfolio-assets" on storage.objects;
+create policy "Admin delete portfolio-assets"
+  on storage.objects for delete
+  to authenticated
+  using (bucket_id = 'portfolio-assets' and public.is_cms_admin());

@@ -8,9 +8,10 @@ import {
 } from "./supabase";
 import {
   DEFAULT_CATEGORIES,
-  DEFAULT_SITE_SETTINGS,
   mapSupabaseRowToWork,
+  mapSupabaseSettingsRow,
   normalizeCoverPosition,
+  normalizeSiteSettings,
   normalizeWork,
   type SiteSettings,
   type Work,
@@ -30,8 +31,10 @@ export interface CmsMeta {
 export type StorageFolder = "projects/covers" | "projects/previews" | "projects/gallery";
 
 const STORAGE_BUCKET = "portfolio-images";
+const ASSETS_BUCKET = "portfolio-assets";
 const ALLOWED_MIME = new Set(["image/jpeg", "image/jpg", "image/png", "image/webp"]);
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB
+const MAX_RESUME_BYTES = 10 * 1024 * 1024; // 10 MB
 
 function toSlug(value: string): string {
   return (
@@ -721,31 +724,25 @@ export async function fetchCmsMeta(): Promise<CmsMeta> {
         catRows && catRows.length > 0
           ? catRows.map((c) => String(c.name))
           : [...DEFAULT_CATEGORIES];
-      const settings: SiteSettings = settingsRow
-        ? {
-            ownerName: String(settingsRow.owner_name ?? DEFAULT_SITE_SETTINGS.ownerName),
-            ownerRole: String(settingsRow.owner_role ?? DEFAULT_SITE_SETTINGS.ownerRole),
-            location: String(settingsRow.location ?? DEFAULT_SITE_SETTINGS.location),
-            availability: String(settingsRow.availability ?? DEFAULT_SITE_SETTINGS.availability),
-            defaultCategory: String(
-              settingsRow.default_category ?? DEFAULT_SITE_SETTINGS.defaultCategory,
-            ),
-            defaultCoverPosition: normalizeCoverPosition(
-              settingsRow.default_cover_position as SiteSettings["defaultCoverPosition"],
-            ),
-            autoNumbering: Boolean(settingsRow.auto_numbering ?? true),
-            showFeaturedOnly: Boolean(settingsRow.show_featured_only ?? false),
-          }
-        : { ...DEFAULT_SITE_SETTINGS };
+      const settings = mapSupabaseSettingsRow(
+        settingsRow as Record<string, unknown> | null | undefined,
+      );
       return { categories, settings };
     }
   }
 
   const res = await fetch("/api/cms/meta", { cache: "no-store", credentials: "same-origin" });
   if (!res.ok) {
-    return { categories: [...DEFAULT_CATEGORIES], settings: { ...DEFAULT_SITE_SETTINGS } };
+    return {
+      categories: [...DEFAULT_CATEGORIES],
+      settings: normalizeSiteSettings(undefined),
+    };
   }
-  return (await res.json()) as CmsMeta;
+  const body = (await res.json()) as { categories?: string[]; settings?: Partial<SiteSettings> };
+  return {
+    categories: body.categories ?? [...DEFAULT_CATEGORIES],
+    settings: normalizeSiteSettings(body.settings),
+  };
 }
 
 export async function saveCmsMeta(meta: CmsMeta): Promise<CmsMeta> {
@@ -774,20 +771,30 @@ export async function saveCmsMeta(meta: CmsMeta): Promise<CmsMeta> {
       if (catErr) throw new Error(catErr.message);
     }
 
+    const normalizedSettings = normalizeSiteSettings(meta.settings);
     const { error: setErr } = await sb.from("site_settings").upsert({
       id: "default",
-      owner_name: meta.settings.ownerName,
-      owner_role: meta.settings.ownerRole,
-      location: meta.settings.location,
-      availability: meta.settings.availability,
-      default_category: meta.settings.defaultCategory,
-      default_cover_position: normalizeCoverPosition(meta.settings.defaultCoverPosition),
-      auto_numbering: meta.settings.autoNumbering,
-      show_featured_only: meta.settings.showFeaturedOnly,
+      owner_name: normalizedSettings.ownerName,
+      owner_role: normalizedSettings.ownerRole,
+      location: normalizedSettings.location,
+      availability: normalizedSettings.availability,
+      default_category: normalizedSettings.defaultCategory,
+      default_cover_position: normalizeCoverPosition(normalizedSettings.defaultCoverPosition),
+      auto_numbering: normalizedSettings.autoNumbering,
+      show_featured_only: normalizedSettings.showFeaturedOnly,
+      email: normalizedSettings.links.email.trim(),
+      behance_url: normalizedSettings.links.behance.trim(),
+      instagram_url: normalizedSettings.links.instagram.trim(),
+      linkedin_url: normalizedSettings.links.linkedin.trim(),
+      x_url: normalizedSettings.links.x.trim(),
+      contra_url: normalizedSettings.links.contra.trim(),
+      resume_url: normalizedSettings.links.resumeUrl.trim(),
+      resume_filename: normalizedSettings.links.resumeFilename.trim(),
+      resume_updated_at: normalizedSettings.links.resumeUpdatedAt ?? null,
       updated_at: new Date().toISOString(),
     });
     if (setErr) throw new Error(setErr.message);
-    return meta;
+    return { ...meta, settings: normalizedSettings };
   }
 
   const res = await fetch("/api/cms/meta", {
@@ -853,4 +860,73 @@ export async function uploadCmsImage(
   const body = (await res.json()) as { url: string };
   onProgress?.(100);
   return body.url;
+}
+
+export async function uploadResumePdf(
+  file: File,
+  onProgress?: (pct: number) => void,
+): Promise<{ url: string; filename: string; updatedAt: string }> {
+  const isPdfType =
+    file.type.toLowerCase() === "application/pdf" ||
+    file.name.toLowerCase().endsWith(".pdf");
+  if (!isPdfType) {
+    throw new Error("Invalid file type. Please upload a PDF (.pdf) file.");
+  }
+  if (file.size > MAX_RESUME_BYTES) {
+    throw new Error("Resume file is too large. Maximum allowed size is 10 MB.");
+  }
+
+  onProgress?.(15);
+  const updatedAt = new Date().toISOString();
+
+  if (isSupabaseConfigured) {
+    const sb = getSupabaseClient();
+    if (!sb) throw new Error("Supabase client unavailable");
+    const filePath = `documents/resume/${Date.now()}-Shan-Mohammed-PC-Resume.pdf`;
+    onProgress?.(45);
+    const { error } = await sb.storage
+      .from(STORAGE_BUCKET)
+      .upload(filePath, file, {
+        contentType: "application/pdf",
+        cacheControl: "3600",
+        upsert: false,
+      });
+    if (error) {
+      throw new Error(error.message);
+    }
+    onProgress?.(90);
+    const { data } = sb.storage.from(STORAGE_BUCKET).getPublicUrl(filePath);
+    onProgress?.(100);
+    return {
+      url: data.publicUrl,
+      filename: file.name,
+      updatedAt,
+    };
+  }
+
+  onProgress?.(55);
+  const dataUrl = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result ?? ""));
+    reader.onerror = () => reject(new Error("Could not read PDF file"));
+    reader.readAsDataURL(file);
+  });
+  onProgress?.(100);
+
+  return { url: dataUrl, filename: file.name, updatedAt };
+}
+
+export async function deleteResumePdf(url: string): Promise<void> {
+  if (!isSupabaseConfigured || !url) return;
+  const sb = getSupabaseClient();
+  if (!sb) return;
+  for (const bucket of [STORAGE_BUCKET, ASSETS_BUCKET]) {
+    const marker = `/storage/v1/object/public/${bucket}/`;
+    const idx = url.indexOf(marker);
+    if (idx !== -1) {
+      const storagePath = decodeURIComponent(url.slice(idx + marker.length).split("?")[0]);
+      await sb.storage.from(bucket).remove([storagePath]);
+      return;
+    }
+  }
 }

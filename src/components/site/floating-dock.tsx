@@ -1,6 +1,11 @@
 import { ArrowUp, Mail, Moon, Sun } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState, type MouseEvent } from "react";
-import { DESIGNER_PROFILE } from "@/data/profile";
+import {
+  DEFAULT_SITE_SETTINGS,
+  siteSettingsQueryOptions,
+  triggerResumeViewAndDownload,
+} from "@/lib/works";
 import { cn } from "@/lib/utils";
 
 type Theme = "light" | "dark";
@@ -71,6 +76,10 @@ function InstagramIcon({ className }: { className?: string }) {
 export function FloatingDock() {
   const [theme, setTheme] = useState<Theme>(() => readInitialTheme());
   const [atTop, setAtTop] = useState(true);
+  const { data: settings } = useQuery(siteSettingsQueryOptions());
+  const activeSettings = settings ?? DEFAULT_SITE_SETTINGS;
+  const links = activeSettings.links;
+  const effectiveResumeUrl = links.resumeUrl.trim() || "/resume.pdf";
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -99,23 +108,8 @@ export function FloatingDock() {
   }
 
   function handleResumeClick(e: MouseEvent<HTMLAnchorElement>) {
-    const resumeUrl = DESIGNER_PROFILE.links.resume;
-
-    const opened = window.open(resumeUrl, "_blank", "noopener,noreferrer");
-    if (opened) {
+    if (triggerResumeViewAndDownload(effectiveResumeUrl, "Shan-Mohammed-PC-Resume.pdf")) {
       e.preventDefault();
-    }
-
-    try {
-      const link = document.createElement("a");
-      link.href = resumeUrl;
-      link.download = "Shan_Mohammed_PC_Resume.pdf";
-      link.style.display = "none";
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-    } catch {
-      // Graceful fallback: the new-tab resume view remains accessible
     }
   }
 
@@ -133,7 +127,7 @@ export function FloatingDock() {
 
         {/* Black Resume pill button */}
         <a
-          href={DESIGNER_PROFILE.links.resume}
+          href={effectiveResumeUrl}
           target="_blank"
           rel="noopener noreferrer"
           onClick={handleResumeClick}
@@ -144,52 +138,60 @@ export function FloatingDock() {
         </a>
 
         {/* Email icon */}
-        <a
-          href={`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(DESIGNER_PROFILE.links.email)}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="Send an email"
-          title={DESIGNER_PROFILE.links.email}
-          className={cn(iconButtonClass, "cursor-pointer")}
-        >
-          <Mail className="h-4 w-4 sm:h-[18px] sm:w-[18px] stroke-[1.75]" aria-hidden="true" />
-        </a>
+        {links.email.trim() && (
+          <a
+            href={`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(links.email.trim())}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Send an email"
+            title={links.email.trim()}
+            className={cn(iconButtonClass, "cursor-pointer")}
+          >
+            <Mail className="h-4 w-4 sm:h-[18px] sm:w-[18px] stroke-[1.75]" aria-hidden="true" />
+          </a>
+        )}
 
         {/* X icon */}
-        <a
-          href={DESIGNER_PROFILE.links.x}
-          target="_blank"
-          rel="noreferrer"
-          aria-label={`${DESIGNER_PROFILE.name} on X`}
-          title="X"
-          className={iconButtonClass}
-        >
-          <XIcon className="h-[15px] w-[15px] sm:h-[17px] sm:w-[17px]" />
-        </a>
+        {links.x.trim() && (
+          <a
+            href={links.x.trim()}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={`${activeSettings.ownerName} on X`}
+            title="X"
+            className={iconButtonClass}
+          >
+            <XIcon className="h-[15px] w-[15px] sm:h-[17px] sm:w-[17px]" />
+          </a>
+        )}
 
         {/* LinkedIn icon */}
-        <a
-          href={DESIGNER_PROFILE.links.linkedin}
-          target="_blank"
-          rel="noreferrer"
-          aria-label={`${DESIGNER_PROFILE.name} on LinkedIn`}
-          title="LinkedIn"
-          className={iconButtonClass}
-        >
-          <LinkedInIcon className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />
-        </a>
+        {links.linkedin.trim() && (
+          <a
+            href={links.linkedin.trim()}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={`${activeSettings.ownerName} on LinkedIn`}
+            title="LinkedIn"
+            className={iconButtonClass}
+          >
+            <LinkedInIcon className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />
+          </a>
+        )}
 
         {/* Instagram icon */}
-        <a
-          href={DESIGNER_PROFILE.links.instagram}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="Instagram"
-          title="Instagram"
-          className={iconButtonClass}
-        >
-          <InstagramIcon className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />
-        </a>
+        {links.instagram.trim() && (
+          <a
+            href={links.instagram.trim()}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Instagram"
+            title="Instagram"
+            className={iconButtonClass}
+          >
+            <InstagramIcon className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />
+          </a>
+        )}
 
         {/* Vertical divider */}
         <span
