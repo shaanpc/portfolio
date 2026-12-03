@@ -1,5 +1,5 @@
 import { ArrowUp, Mail, Moon, Sun } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
 import { DESIGNER_PROFILE } from "@/data/profile";
 import { cn } from "@/lib/utils";
 
@@ -98,6 +98,27 @@ export function FloatingDock() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
+  function handleResumeClick(e: MouseEvent<HTMLAnchorElement>) {
+    const resumeUrl = DESIGNER_PROFILE.links.resume;
+
+    const opened = window.open(resumeUrl, "_blank", "noopener,noreferrer");
+    if (opened) {
+      e.preventDefault();
+    }
+
+    try {
+      const link = document.createElement("a");
+      link.href = resumeUrl;
+      link.download = "Shan_Mohammed_PC_Resume.pdf";
+      link.style.display = "none";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    } catch {
+      // Graceful fallback: the new-tab resume view remains accessible
+    }
+  }
+
   const iconButtonClass =
     "floating-dock-icon relative z-10 inline-flex h-8 w-8 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full transition-colors duration-200 active:scale-95 focus-visible:outline-2 focus-visible:outline-foreground";
 
@@ -115,7 +136,8 @@ export function FloatingDock() {
           href={DESIGNER_PROFILE.links.resume}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label="Open Resume PDF in a new tab"
+          onClick={handleResumeClick}
+          aria-label="View and download Resume PDF"
           className="floating-dock-resume relative z-10 mr-0.5 inline-flex h-8 shrink-0 items-center justify-center rounded-full px-3.5 text-xs font-medium tracking-[-0.01em] transition-colors duration-200 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground sm:mr-1.5 sm:h-10 sm:px-6 sm:text-[13px]"
         >
           Resume

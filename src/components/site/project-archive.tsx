@@ -1,7 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { useMemo, useState } from "react";
-import { DESIGNER_PROFILE } from "@/data/profile";
 import { categoriesInUse, filterWorks, type Work } from "@/lib/works";
 import { CategoryFilter } from "./category-filter";
 import { ProjectCard } from "./project-card";
@@ -53,20 +52,11 @@ export function ProjectArchive({ works, initialCategory = "All" }: ProjectArchiv
         </Link>
       </div>
 
-      <header className="mt-12 grid gap-8 md:mt-16 md:grid-cols-12 md:items-end md:gap-12">
-        <div className="md:col-span-7">
-          <p className="font-label text-primary">Archive</p>
-          <h1 className="mt-3 font-heading text-4xl font-medium text-foreground sm:text-5xl md:text-6xl">
-            All Projects
-          </h1>
-        </div>
-
-        <div className="md:col-span-5">
-          <p className="text-[15px] leading-[1.7] text-muted-foreground">
-            {DESIGNER_PROFILE.name} — Published brand identities, packaging concepts,
-            illustrated storytelling, social campaigns, and photo manipulations.
-          </p>
-        </div>
+      <header className="mt-12 md:mt-16">
+        <p className="font-label text-primary">Archive</p>
+        <h1 className="mt-3 font-heading text-4xl font-medium text-foreground sm:text-5xl md:text-6xl">
+          All Projects
+        </h1>
       </header>
 
       <Reveal immediate className="mt-10 md:mt-12">
