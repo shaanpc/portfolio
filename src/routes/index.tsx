@@ -147,7 +147,7 @@ function Index() {
                 {DESIGNER_PROFILE.capabilities.map((cap, idx) => (
                   <li key={cap.title}>
                     <Reveal delay={Math.min(idx * 50, 250)}>
-                      <div className="grid gap-3 py-6 sm:grid-cols-12 sm:items-baseline sm:gap-6">
+                      <div className="grid gap-3 py-6 sm:grid-cols-12 sm:items-center sm:gap-6">
                         <span className="font-label text-[11px] text-muted-foreground sm:col-span-1">
                           {String(idx + 1).padStart(2, "0")}
                         </span>
@@ -155,9 +155,6 @@ function Index() {
                           <h3 className="font-heading text-xl font-medium text-foreground">
                             {cap.title}
                           </h3>
-                          <p className="mt-1 font-label text-[10px] text-primary">
-                            {cap.examples}
-                          </p>
                         </div>
                         <p className="text-sm leading-relaxed text-muted-foreground sm:col-span-6">
                           {cap.detail}

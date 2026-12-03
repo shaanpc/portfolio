@@ -123,10 +123,12 @@ export function FloatingDock() {
 
         {/* Email icon */}
         <a
-          href={`mailto:${DESIGNER_PROFILE.links.email}`}
-          aria-label={`Email ${DESIGNER_PROFILE.name} at ${DESIGNER_PROFILE.links.email}`}
+          href={`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(DESIGNER_PROFILE.links.email)}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Send an email"
           title={DESIGNER_PROFILE.links.email}
-          className={iconButtonClass}
+          className={cn(iconButtonClass, "cursor-pointer")}
         >
           <Mail className="h-4 w-4 sm:h-[18px] sm:w-[18px] stroke-[1.75]" aria-hidden="true" />
         </a>

@@ -1,4 +1,3 @@
-import { Link } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
 import { DESIGNER_PROFILE } from "@/data/profile";
 import { Reveal } from "./scroll-reveal";
@@ -69,38 +68,13 @@ export function SiteFooter() {
         </div>
 
         <Reveal delay={200}>
-          <div className="mt-16 flex flex-col gap-4 border-t border-[var(--contact-rule)] pt-8 text-xs text-[var(--contact-footer)] transition-colors duration-300 sm:flex-row sm:items-center sm:justify-between">
+          <div className="mt-16 border-t border-[var(--contact-rule)] pt-8 text-xs text-[var(--contact-footer)] transition-colors duration-300">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
               <span>
                 © {year} {DESIGNER_PROFILE.name}
               </span>
               <span aria-hidden="true">·</span>
               <span>{DESIGNER_PROFILE.location}</span>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-6">
-              <a href="/#work" className="transition-colors duration-300 hover:text-[var(--contact-link)]">
-                Things I Do
-              </a>
-              <Link to="/work" className="transition-colors duration-300 hover:text-[var(--contact-link)]">
-                All Projects
-              </Link>
-              <a href="/#skills" className="transition-colors duration-300 hover:text-[var(--contact-link)]">
-                Service
-              </a>
-              <Link to="/studio" className="transition-colors duration-300 hover:text-[var(--contact-link)]">
-                Archive Studio
-              </Link>
-              <a
-                href="#top"
-                onClick={(e) => {
-                  e.preventDefault();
-                  window.scrollTo({ top: 0, behavior: "smooth" });
-                }}
-                className="transition-colors duration-300 hover:text-[var(--contact-link)]"
-              >
-                Back to top ↑
-              </a>
             </div>
           </div>
         </Reveal>

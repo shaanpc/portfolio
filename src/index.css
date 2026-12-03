@@ -49,11 +49,9 @@
   --color-section-card: #181816;
   --color-section-card-border: rgba(241, 239, 233, 0.09);
   --dock-bg: rgba(18, 18, 20, 0.8);
-  --dock-border: rgba(255, 255, 255, 0.12);
+  --dock-border: rgba(255, 255, 255, 0.11);
   --dock-hover: rgba(241, 239, 233, 0.1);
-  --dock-shadow:
-    0 0 22px 2px rgba(255, 255, 255, 0.12),
-    0 10px 30px rgba(0, 0, 0, 0.55);
+  --dock-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
   --contact-bg: #ffffff;
   --contact-heading: #111111;
   --contact-muted: #666666;
@@ -349,22 +347,61 @@
   background-color: rgba(241, 239, 233, 0.2);
 }
 
+@property --dock-glow-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes dock-glow-rotate {
+  from {
+    --dock-glow-angle: 0deg;
+  }
+  to {
+    --dock-glow-angle: 360deg;
+  }
+}
+
 :root[data-theme="dark"] .floating-dock-pill {
   background: transparent;
-  border-color: rgba(255, 255, 255, 0.1);
-  box-shadow:
-    0 0 22px 2px rgba(255, 255, 255, 0.12),
-    0 10px 30px rgba(0, 0, 0, 0.55);
+  border-color: var(--dock-border);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
   transition:
     box-shadow 300ms ease,
     border-color 300ms ease;
 }
 
+:root[data-theme="dark"] .floating-dock-pill::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  padding: 2px;
+  z-index: -1;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--dock-glow-angle),
+    rgba(255, 255, 255, 0.08) 0deg,
+    rgba(255, 255, 255, 0.08) 220deg,
+    rgba(255, 255, 255, 0.35) 270deg,
+    rgba(255, 255, 255, 0.95) 310deg,
+    rgba(255, 255, 255, 0.3) 345deg,
+    rgba(255, 255, 255, 0.08) 360deg
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+  animation: dock-glow-rotate 5s linear infinite;
+}
+
 :root[data-theme="dark"] .floating-dock-pill:hover {
   border-color: rgba(255, 255, 255, 0.15);
-  box-shadow:
-    0 0 24px 2px rgba(255, 255, 255, 0.14),
-    0 12px 34px rgba(0, 0, 0, 0.62);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.6);
 }
 
 :root[data-theme="dark"] .dock-dark-surface {
@@ -412,6 +449,9 @@
   .animate-soft-enter,
   .animate-hero-line,
   .dock-enter,
+  :root[data-theme="dark"] .floating-dock-pill::after {
+    animation: none !important;
+  }
   .page-enter {
     animation: none !important;
   }
