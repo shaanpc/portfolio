@@ -51,17 +51,13 @@ export function ProjectArchive({ works, initialCategory = "All" }: ProjectArchiv
           />
           <span>Back to Home</span>
         </Link>
-        <span className="font-label text-[11px] text-muted-foreground">
-          {String(visibleWorks.length).padStart(2, "0")} /{" "}
-          {String(works.length).padStart(2, "0")} Projects
-        </span>
       </div>
 
       <header className="mt-12 grid gap-8 md:mt-16 md:grid-cols-12 md:items-end md:gap-12">
         <div className="md:col-span-7">
           <p className="font-label text-primary">Archive</p>
           <h1 className="mt-3 font-heading text-4xl font-medium text-foreground sm:text-5xl md:text-6xl">
-            All Projects ({String(works.length).padStart(2, "0")})
+            All Projects
           </h1>
         </div>
 
@@ -98,14 +94,14 @@ export function ProjectArchive({ works, initialCategory = "All" }: ProjectArchiv
       ) : (
         <div
           key={activeCategory}
-          className="work-grid mt-12 grid grid-cols-1 gap-8 sm:grid-cols-2 md:mt-16 md:gap-10 lg:grid-cols-3"
+          className="work-grid mt-12 grid grid-cols-1 gap-10 md:mt-16 md:grid-cols-2 md:gap-12"
         >
           {visibleWorks.map((work, pos) => (
             <ProjectCard
               key={work.id}
               work={work}
               index={indexById.get(work.id) ?? pos}
-              delay={(pos % 3) * 60}
+              delay={(pos % 2) * 70}
             />
           ))}
         </div>
