@@ -94,14 +94,14 @@ export function ProjectArchive({ works, initialCategory = "All" }: ProjectArchiv
       ) : (
         <div
           key={activeCategory}
-          className="work-grid mt-12 grid grid-cols-1 gap-10 md:mt-16 md:grid-cols-2 md:gap-12"
+          className="work-grid mt-12 grid grid-cols-1 gap-8 sm:grid-cols-2 md:mt-16 md:gap-10 lg:grid-cols-3"
         >
           {visibleWorks.map((work, pos) => (
             <ProjectCard
               key={work.id}
               work={work}
               index={indexById.get(work.id) ?? pos}
-              delay={(pos % 2) * 70}
+              delay={(pos % 3) * 60}
             />
           ))}
         </div>
