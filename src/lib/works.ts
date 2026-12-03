@@ -18,6 +18,36 @@ export const DEFAULT_COVER_POSITION: CoverPosition = {
   fit: "cover",
 };
 
+export type ContentBlockType =
+  | "image"
+  | "text"
+  | "photo_grid"
+  | "media"
+  | "embed"
+  | "prototype"
+  | "three_d";
+
+export interface ContentBlock {
+  id: string;
+  type: ContentBlockType;
+  order: number;
+  // Image block
+  imageUrl?: string;
+  caption?: string;
+  // Text block
+  textVariant?: "heading" | "subheading" | "paragraph";
+  textHtml?: string;
+  textAlign?: "left" | "center" | "right";
+  textColor?: string;
+  // Photo grid block
+  gridColumns?: 2 | 3;
+  gridImages?: string[];
+  // Video & Audio / Embed / Prototype / 3D
+  mediaKind?: "video" | "audio";
+  embedUrl?: string;
+  title?: string;
+}
+
 export interface Work {
   /** Public URL slug used by /work/$projectSlug */
   id: string;
@@ -35,6 +65,7 @@ export interface Work {
   coverPosition?: CoverPosition;
   previewImages?: string[];
   gallery?: string[];
+  contentBlocks?: ContentBlock[];
   behanceUrl?: string;
   contraUrl?: string;
   featured?: boolean;
@@ -131,6 +162,156 @@ export function getCoverImageStyle(pos?: Partial<CoverPosition> | null): CSSProp
   };
 }
 
+export function sanitizeRichTextHtml(html: string): string {
+  if (!html) return "";
+  return html
+    .replace(/<\s*(script|style|iframe|object|embed|form|input|button)[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, "")
+    .replace(/<\s*(script|style|iframe|object|embed|form|input|button)[^>]*\/?>/gi, "")
+    .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+    .replace(/href\s*=\s*(['"])\s*javascript:[^'"]*\1/gi, 'href="#"');
+}
+
+export function normalizeContentBlocks(raw: unknown): ContentBlock[] {
+  if (!Array.isArray(raw)) return [];
+  const validTypes = new Set<ContentBlockType>([
+    "image",
+    "text",
+    "photo_grid",
+    "media",
+    "embed",
+    "prototype",
+    "three_d",
+  ]);
+  const out: ContentBlock[] = [];
+  raw.forEach((item, idx) => {
+    if (!item || typeof item !== "object") return;
+    const b = item as Partial<ContentBlock>;
+    if (!b.type || !validTypes.has(b.type)) return;
+    out.push({
+      id: String(b.id || `block-${idx}-${Date.now()}`),
+      type: b.type,
+      order: idx,
+      imageUrl: typeof b.imageUrl === "string" ? b.imageUrl.trim() : undefined,
+      caption: typeof b.caption === "string" ? b.caption : undefined,
+      textVariant:
+        b.textVariant === "heading" || b.textVariant === "subheading"
+          ? b.textVariant
+          : "paragraph",
+      textHtml: typeof b.textHtml === "string" ? sanitizeRichTextHtml(b.textHtml) : undefined,
+      textAlign:
+        b.textAlign === "center" || b.textAlign === "right" ? b.textAlign : "left",
+      textColor: typeof b.textColor === "string" ? b.textColor : undefined,
+      gridColumns: b.gridColumns === 3 ? 3 : 2,
+      gridImages: Array.isArray(b.gridImages)
+        ? b.gridImages.map((u) => String(u).trim()).filter(Boolean)
+        : undefined,
+      mediaKind: b.mediaKind === "audio" ? "audio" : "video",
+      embedUrl: typeof b.embedUrl === "string" ? b.embedUrl.trim() : undefined,
+      title: typeof b.title === "string" ? b.title : undefined,
+    });
+  });
+  return out;
+}
+
+export function extractGalleryFromBlocks(blocks: ContentBlock[] | undefined): string[] {
+  if (!blocks || blocks.length === 0) return [];
+  const urls: string[] = [];
+  for (const b of blocks) {
+    if (b.type === "image" && b.imageUrl) {
+      urls.push(b.imageUrl);
+    } else if (b.type === "photo_grid" && b.gridImages) {
+      urls.push(...b.gridImages.filter(Boolean));
+    }
+  }
+  return urls;
+}
+
+export type ResolvedEmbed =
+  | { kind: "iframe"; src: string }
+  | { kind: "video"; src: string }
+  | { kind: "audio"; src: string }
+  | { kind: "invalid"; reason: string };
+
+export function resolveEmbedTarget(
+  rawUrl: string,
+  blockType: "media" | "embed" | "prototype" | "three_d",
+): ResolvedEmbed {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return { kind: "invalid", reason: "Enter a URL to preview." };
+
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return { kind: "invalid", reason: "Please enter a valid URL starting with https://." };
+  }
+
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+    return { kind: "invalid", reason: "Only http:// and https:// URLs are supported." };
+  }
+
+  const lowerPath = parsed.pathname.toLowerCase();
+  if (blockType === "media") {
+    if (/\.(mp4|webm|mov)(\?.*)?$/i.test(lowerPath)) {
+      return { kind: "video", src: parsed.toString() };
+    }
+    if (/\.(mp3|wav|ogg|m4a)(\?.*)?$/i.test(lowerPath)) {
+      return { kind: "audio", src: parsed.toString() };
+    }
+    // YouTube
+    if (parsed.hostname.includes("youtube.com") || parsed.hostname === "youtu.be") {
+      let vid = parsed.searchParams.get("v");
+      if (!vid && parsed.hostname === "youtu.be") {
+        vid = parsed.pathname.replace(/^\//, "").split("/")[0];
+      }
+      if (!vid && parsed.pathname.startsWith("/shorts/")) {
+        vid = parsed.pathname.split("/")[2];
+      }
+      if (!vid && parsed.pathname.startsWith("/embed/")) {
+        vid = parsed.pathname.split("/")[2];
+      }
+      if (vid) {
+        return { kind: "iframe", src: `https://www.youtube.com/embed/${encodeURIComponent(vid)}` };
+      }
+    }
+    // Vimeo
+    if (parsed.hostname.includes("vimeo.com")) {
+      const idMatch = parsed.pathname.match(/\/(\d+)/);
+      if (idMatch?.[1]) {
+        return { kind: "iframe", src: `https://player.vimeo.com/video/${idMatch[1]}` };
+      }
+    }
+    // Spotify
+    if (parsed.hostname.includes("open.spotify.com") && !parsed.pathname.startsWith("/embed")) {
+      return { kind: "iframe", src: `https://open.spotify.com/embed${parsed.pathname}` };
+    }
+  }
+
+  if (blockType === "prototype" && parsed.hostname.includes("figma.com")) {
+    if (parsed.pathname.startsWith("/embed")) {
+      return { kind: "iframe", src: parsed.toString() };
+    }
+    return {
+      kind: "iframe",
+      src: `https://www.figma.com/embed?embed_host=share&url=${encodeURIComponent(parsed.toString())}`,
+    };
+  }
+
+  if (blockType === "three_d" && parsed.hostname.includes("sketchfab.com")) {
+    const parts = parsed.pathname.split("/").filter(Boolean);
+    const last = parts[parts.length - 1] ?? "";
+    const modelId = last.split("-").pop();
+    if (modelId && !parsed.pathname.endsWith("/embed")) {
+      return {
+        kind: "iframe",
+        src: `https://sketchfab.com/models/${encodeURIComponent(modelId)}/embed`,
+      };
+    }
+  }
+
+  return { kind: "iframe", src: parsed.toString() };
+}
+
 export function normalizeWork(raw: Partial<Work>, fallbackIndex = 0): Work {
   const title = (raw.title ?? "Untitled Work").trim() || "Untitled Work";
   const gallery = Array.isArray(raw.gallery)
@@ -139,6 +320,7 @@ export function normalizeWork(raw: Partial<Work>, fallbackIndex = 0): Work {
   const previewImages = Array.isArray(raw.previewImages)
     ? raw.previewImages.map((item) => String(item).trim()).filter(Boolean)
     : undefined;
+  const contentBlocks = normalizeContentBlocks(raw.contentBlocks);
 
   return {
     id:
@@ -157,6 +339,7 @@ export function normalizeWork(raw: Partial<Work>, fallbackIndex = 0): Work {
     coverPosition: raw.coverPosition ? normalizeCoverPosition(raw.coverPosition) : undefined,
     previewImages: previewImages && previewImages.length > 0 ? previewImages : undefined,
     gallery: gallery && gallery.length > 0 ? gallery : undefined,
+    contentBlocks: contentBlocks.length > 0 ? contentBlocks : undefined,
     behanceUrl: raw.behanceUrl?.trim() || undefined,
     contraUrl: raw.contraUrl?.trim() || undefined,
     featured: Boolean(raw.featured),
@@ -186,6 +369,7 @@ interface SupabaseProjectRow {
   cover_crop_metadata?: Partial<CoverPosition> | null;
   behance_url?: string | null;
   contra_url?: string | null;
+  content_blocks?: unknown;
   status?: string | null;
   is_featured?: boolean | null;
   display_order?: number | null;
@@ -214,6 +398,8 @@ export function mapSupabaseRowToWork(row: SupabaseProjectRow, idx = 0): Work {
     fit: metaPos.fit ?? "cover",
   });
 
+  const contentBlocks = normalizeContentBlocks(row.content_blocks);
+
   return normalizeWork(
     {
       id: row.slug,
@@ -230,6 +416,7 @@ export function mapSupabaseRowToWork(row: SupabaseProjectRow, idx = 0): Work {
       coverPosition: coverPos,
       previewImages: previewImages.length > 0 ? previewImages : undefined,
       gallery: gallery.length > 0 ? gallery : undefined,
+      contentBlocks: contentBlocks.length > 0 ? contentBlocks : undefined,
       behanceUrl: row.behance_url ?? undefined,
       contraUrl: row.contra_url ?? undefined,
       featured: Boolean(row.is_featured),

@@ -128,6 +128,7 @@ function buildProjectPayload(w: Work, idx: number, categoryId?: string | null) {
     cover_crop_metadata: pos,
     behance_url: w.behanceUrl ?? null,
     contra_url: w.contraUrl ?? null,
+    content_blocks: w.contentBlocks ?? [],
     status: w.status === "draft" ? "draft" : "published",
     is_featured: Boolean(w.featured),
     display_order: typeof w.sortOrder === "number" ? w.sortOrder : idx,

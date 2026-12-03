@@ -27,6 +27,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { CmsLivePreview } from "@/components/cms/cms-live-preview";
 import { CoverImageEditor } from "@/components/cms/cover-image-editor";
 import { MultiImageManager } from "@/components/cms/multi-image-manager";
+import { ProjectContentBuilder } from "@/components/cms/project-content-builder";
+import { ProjectDetail } from "@/components/site/project-detail";
 import {
   deleteProjectAdmin,
   deleteResumePdf,
@@ -50,7 +52,10 @@ import {
   createWorkSlug,
   DEFAULT_COVER_POSITION,
   DEFAULT_SITE_SETTINGS,
+  extractGalleryFromBlocks,
+  resolveEmbedTarget,
   triggerResumeViewAndDownload,
+  type ContentBlock,
   type ProfileLinksSettings,
   type Work,
 } from "@/lib/works";
@@ -245,11 +250,21 @@ function PcshaCmsPage() {
 
   function startEditProject(work: Work) {
     setEditingOriginalId(work.id);
+    const hydratedBlocks: ContentBlock[] =
+      work.contentBlocks && work.contentBlocks.length > 0
+        ? work.contentBlocks
+        : (work.gallery ?? []).map((url, idx) => ({
+            id: `legacy-${idx}-${work.id}`,
+            type: "image",
+            order: idx,
+            imageUrl: url,
+          }));
     setDraft({
       ...work,
       coverPosition: work.coverPosition ?? { ...meta.settings.defaultCoverPosition },
       previewImages: work.previewImages ?? [],
       gallery: work.gallery ?? [],
+      contentBlocks: hydratedBlocks,
     });
     setSection("editor");
     setMobileMenuOpen(false);
@@ -263,6 +278,22 @@ function PcshaCmsPage() {
     if (!draft.imageSrc.trim()) {
       showToast("error", "Please upload a main cover image.");
       return;
+    }
+
+    for (const block of draft.contentBlocks ?? []) {
+      if (
+        (block.type === "media" ||
+          block.type === "embed" ||
+          block.type === "prototype" ||
+          block.type === "three_d") &&
+        block.embedUrl?.trim()
+      ) {
+        const check = resolveEmbedTarget(block.embedUrl, block.type);
+        if (check.kind === "invalid") {
+          showToast("error", `Invalid URL in ${block.type} block: ${check.reason}`);
+          return;
+        }
+      }
     }
 
     setSavingProject(true);
@@ -1156,6 +1187,14 @@ function PcshaCmsPage() {
                   <div className="flex flex-wrap items-center gap-2.5">
                     <button
                       type="button"
+                      onClick={() => setPreviewModalWork(draft)}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-3.5 py-2 text-xs font-medium text-neutral-900 transition hover:bg-neutral-50"
+                    >
+                      <Eye className="h-3.5 w-3.5" />
+                      <span>Preview Project</span>
+                    </button>
+                    <button
+                      type="button"
                       disabled={savingProject}
                       onClick={() => void handleSaveProject("draft")}
                       className="rounded-lg border border-neutral-300 bg-white px-4 py-2 text-xs font-medium text-neutral-900 transition hover:bg-neutral-50 disabled:opacity-50"
@@ -1360,14 +1399,16 @@ function PcshaCmsPage() {
                   aspectClass="aspect-[16/10]"
                 />
 
-                {/* C. Detailed Project Gallery */}
-                <MultiImageManager
-                  title="C. Detailed Project Gallery"
-                  subtitle="Upload high-resolution slides for the individual project detail page. Drag to reorder."
-                  images={draft.gallery ?? []}
-                  folder="projects/gallery"
-                  onChange={(next) => setDraft((d) => ({ ...d, gallery: next }))}
-                  aspectClass="aspect-[4/3]"
+                {/* C. Behance-style Project Content Builder */}
+                <ProjectContentBuilder
+                  blocks={draft.contentBlocks ?? []}
+                  onChange={(nextBlocks) =>
+                    setDraft((d) => ({
+                      ...d,
+                      contentBlocks: nextBlocks,
+                      gallery: extractGalleryFromBlocks(nextBlocks),
+                    }))
+                  }
                 />
 
                 {/* Live Preview */}
@@ -1964,17 +2005,17 @@ function PcshaCmsPage() {
         </div>
       )}
 
-      {/* Quick Preview Modal */}
+      {/* Full Project Detail Preview Modal */}
       {previewModalWork && (
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/50 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/60 p-4 backdrop-blur-xs"
         >
-          <div className="w-full max-w-4xl rounded-2xl bg-neutral-50 p-4 shadow-2xl">
-            <div className="mb-3 flex items-center justify-between px-1">
-              <span className="text-xs font-medium text-neutral-600">
-                Preview: {previewModalWork.title}
+          <div className="my-4 w-full max-w-6xl overflow-hidden rounded-2xl bg-background shadow-2xl">
+            <div className="sticky top-0 z-20 flex items-center justify-between border-b border-neutral-200 bg-white px-4 py-3">
+              <span className="text-xs font-medium text-neutral-700">
+                Project Detail Preview: {previewModalWork.title || "Untitled"}
               </span>
               <button
                 type="button"
@@ -1984,10 +2025,13 @@ function PcshaCmsPage() {
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <CmsLivePreview
-              work={previewModalWork}
-              projectNumber={previewModalWork.projectNumber || "01"}
-            />
+            <div className="max-h-[82vh] overflow-y-auto bg-background">
+              <ProjectDetail
+                works={[previewModalWork]}
+                projectSlug={previewModalWork.id || "preview"}
+                previewMode
+              />
+            </div>
           </div>
         </div>
       )}

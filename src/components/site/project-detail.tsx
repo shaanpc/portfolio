@@ -1,21 +1,33 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, ArrowUpRight, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useEffect, useState } from "react";
-import type { Work } from "@/lib/works";
+import {
+  extractGalleryFromBlocks,
+  resolveEmbedTarget,
+  sanitizeRichTextHtml,
+  type ContentBlock,
+  type Work,
+} from "@/lib/works";
 import { ProjectNavigation } from "./project-navigation";
 import { Reveal } from "./scroll-reveal";
 
 interface ProjectDetailProps {
   works: Work[];
   projectSlug: string;
+  previewMode?: boolean;
 }
 
-export function ProjectDetail({ works, projectSlug }: ProjectDetailProps) {
+export function ProjectDetail({ works, projectSlug, previewMode = false }: ProjectDetailProps) {
   const idx = works.findIndex((w) => w.id === projectSlug);
   const work = idx >= 0 ? works[idx] : undefined;
 
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
-  const allImages = work ? [work.imageSrc, ...(work.gallery ?? [])] : [];
+  const contentBlocks = work?.contentBlocks ?? [];
+  const hasBlocks = contentBlocks.length > 0;
+  const blockImages = hasBlocks ? extractGalleryFromBlocks(contentBlocks) : [];
+  const allImages = work
+    ? [work.imageSrc, ...(hasBlocks ? blockImages : work.gallery ?? [])]
+    : [];
 
   useEffect(() => {
     setLightboxIndex(null);
@@ -194,55 +206,195 @@ export function ProjectDetail({ works, projectSlug }: ProjectDetailProps) {
         </section>
       )}
 
-      {/* Multi-plate Gallery */}
-      {gallerySlides.length > 0 && (
+      {/* Ordered Content Blocks (Behance-style) or Legacy Multi-plate Gallery */}
+      {hasBlocks ? (
         <section className="mt-16 border-t border-rule pt-12 md:mt-20">
-          <div className="mb-10 flex flex-wrap items-baseline justify-between gap-4">
-            <div>
-              <p className="font-label text-primary">Project Plates</p>
-              <h2 className="mt-1 font-heading text-2xl font-medium text-foreground sm:text-3xl">
-                Full presentation
-              </h2>
-            </div>
-            <span className="font-label text-[10px] text-muted-foreground">
-              {String(gallerySlides.length).padStart(2, "0")} plates · Click to expand
-            </span>
-          </div>
-
           <div className="space-y-10 md:space-y-14">
-            {gallerySlides.map((slideUrl, i) => (
-              <Reveal key={slideUrl} delay={(i % 2) * 60}>
-                <figure className="space-y-3">
-                  <div className="bg-surface">
-                    <button
-                      type="button"
-                      onClick={() => setLightboxIndex(i + 1)}
-                      className="group block w-full cursor-zoom-in overflow-hidden focus-visible:outline-2 focus-visible:outline-primary"
-                      aria-label={`Open ${work.title} plate ${i + 1} full screen`}
-                    >
-                      <img
-                        src={slideUrl}
-                        alt={`${work.title} — plate ${i + 1}`}
-                        loading="lazy"
-                        className="mx-auto block w-full max-w-[1180px] object-contain transition-transform duration-500 ease-out group-hover:scale-[1.008]"
-                      />
-                    </button>
-                  </div>
-                  <figcaption className="flex items-center justify-between text-xs text-muted-foreground">
-                    <span className="font-label text-[10px]">
-                      Plate {String(i + 1).padStart(2, "0")} /{" "}
-                      {String(gallerySlides.length).padStart(2, "0")}
-                    </span>
-                    <span>{work.title}</span>
-                  </figcaption>
-                </figure>
-              </Reveal>
-            ))}
+            {contentBlocks.map((block: ContentBlock, blockIdx: number) => {
+              if (block.type === "image" && block.imageUrl) {
+                const imgIdx = allImages.indexOf(block.imageUrl);
+                return (
+                  <Reveal key={block.id} delay={(blockIdx % 2) * 50}>
+                    <figure className="space-y-3">
+                      <div className="bg-surface">
+                        <button
+                          type="button"
+                          onClick={() => setLightboxIndex(imgIdx >= 0 ? imgIdx : 0)}
+                          className="group block w-full cursor-zoom-in overflow-hidden focus-visible:outline-2 focus-visible:outline-primary"
+                          aria-label={`Open ${work.title} image full screen`}
+                        >
+                          <img
+                            src={block.imageUrl}
+                            alt={block.caption || `${work.title} — image ${blockIdx + 1}`}
+                            loading="lazy"
+                            className="mx-auto block w-full max-w-[1180px] object-contain transition-transform duration-500 ease-out group-hover:scale-[1.008]"
+                          />
+                        </button>
+                      </div>
+                      {block.caption && (
+                        <figcaption className="text-xs text-muted-foreground">
+                          {block.caption}
+                        </figcaption>
+                      )}
+                    </figure>
+                  </Reveal>
+                );
+              }
+
+              if (block.type === "text" && block.textHtml) {
+                const safeHtml = sanitizeRichTextHtml(block.textHtml);
+                const variantClass =
+                  block.textVariant === "heading"
+                    ? "font-heading text-2xl font-medium text-foreground sm:text-3xl md:text-4xl"
+                    : block.textVariant === "subheading"
+                      ? "font-heading text-xl font-medium text-foreground sm:text-2xl"
+                      : "text-base leading-[1.78] text-muted-foreground";
+                return (
+                  <Reveal key={block.id} delay={40}>
+                    <div
+                      style={{
+                        textAlign: block.textAlign ?? "left",
+                        color: block.textColor || undefined,
+                      }}
+                      className={`mx-auto max-w-[920px] [&_a]:underline [&_a]:underline-offset-4 hover:[&_a]:text-primary [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:pl-5 ${variantClass}`}
+                      dangerouslySetInnerHTML={{ __html: safeHtml }}
+                    />
+                  </Reveal>
+                );
+              }
+
+              if (block.type === "photo_grid" && (block.gridImages?.length ?? 0) > 0) {
+                const colsClass =
+                  block.gridColumns === 3
+                    ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
+                    : "grid-cols-1 sm:grid-cols-2";
+                return (
+                  <Reveal key={block.id} delay={50}>
+                    <div className={`grid gap-5 md:gap-6 ${colsClass}`}>
+                      {(block.gridImages ?? []).map((url, gIdx) => {
+                        const imgIdx = allImages.indexOf(url);
+                        return (
+                          <button
+                            key={`${block.id}-${gIdx}`}
+                            type="button"
+                            onClick={() => setLightboxIndex(imgIdx >= 0 ? imgIdx : 0)}
+                            className="group block overflow-hidden bg-surface focus-visible:outline-2 focus-visible:outline-primary"
+                            aria-label={`Open ${work.title} grid image ${gIdx + 1}`}
+                          >
+                            <img
+                              src={url}
+                              alt={`${work.title} — grid ${gIdx + 1}`}
+                              loading="lazy"
+                              className="aspect-[4/3] w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.02]"
+                            />
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </Reveal>
+                );
+              }
+
+              if (
+                (block.type === "media" ||
+                  block.type === "embed" ||
+                  block.type === "prototype" ||
+                  block.type === "three_d") &&
+                block.embedUrl
+              ) {
+                const resolved = resolveEmbedTarget(block.embedUrl, block.type);
+                if (resolved.kind === "invalid") return null;
+                return (
+                  <Reveal key={block.id} delay={50}>
+                    <figure className="mx-auto max-w-[1180px] space-y-2.5">
+                      {resolved.kind === "video" && (
+                        <video
+                          src={resolved.src}
+                          controls
+                          className="aspect-video w-full bg-black"
+                        />
+                      )}
+                      {resolved.kind === "audio" && (
+                        <div className="border border-rule bg-surface p-4">
+                          <audio src={resolved.src} controls className="w-full" />
+                        </div>
+                      )}
+                      {resolved.kind === "iframe" && (
+                        <div className="overflow-hidden border border-rule bg-surface">
+                          <iframe
+                            src={resolved.src}
+                            title={block.title || `${work.title} ${block.type}`}
+                            loading="lazy"
+                            sandbox="allow-scripts allow-same-origin allow-popups allow-presentation"
+                            allowFullScreen
+                            className="aspect-video w-full border-0"
+                          />
+                        </div>
+                      )}
+                      {block.title && (
+                        <figcaption className="text-xs text-muted-foreground">
+                          {block.title}
+                        </figcaption>
+                      )}
+                    </figure>
+                  </Reveal>
+                );
+              }
+
+              return null;
+            })}
           </div>
         </section>
+      ) : (
+        gallerySlides.length > 0 && (
+          <section className="mt-16 border-t border-rule pt-12 md:mt-20">
+            <div className="mb-10 flex flex-wrap items-baseline justify-between gap-4">
+              <div>
+                <p className="font-label text-primary">Project Plates</p>
+                <h2 className="mt-1 font-heading text-2xl font-medium text-foreground sm:text-3xl">
+                  Full presentation
+                </h2>
+              </div>
+              <span className="font-label text-[10px] text-muted-foreground">
+                {String(gallerySlides.length).padStart(2, "0")} plates · Click to expand
+              </span>
+            </div>
+
+            <div className="space-y-10 md:space-y-14">
+              {gallerySlides.map((slideUrl, i) => (
+                <Reveal key={slideUrl} delay={(i % 2) * 60}>
+                  <figure className="space-y-3">
+                    <div className="bg-surface">
+                      <button
+                        type="button"
+                        onClick={() => setLightboxIndex(i + 1)}
+                        className="group block w-full cursor-zoom-in overflow-hidden focus-visible:outline-2 focus-visible:outline-primary"
+                        aria-label={`Open ${work.title} plate ${i + 1} full screen`}
+                      >
+                        <img
+                          src={slideUrl}
+                          alt={`${work.title} — plate ${i + 1}`}
+                          loading="lazy"
+                          className="mx-auto block w-full max-w-[1180px] object-contain transition-transform duration-500 ease-out group-hover:scale-[1.008]"
+                        />
+                      </button>
+                    </div>
+                    <figcaption className="flex items-center justify-between text-xs text-muted-foreground">
+                      <span className="font-label text-[10px]">
+                        Plate {String(i + 1).padStart(2, "0")} /{" "}
+                        {String(gallerySlides.length).padStart(2, "0")}
+                      </span>
+                      <span>{work.title}</span>
+                    </figcaption>
+                  </figure>
+                </Reveal>
+              ))}
+            </div>
+          </section>
+        )
       )}
 
-      <ProjectNavigation prevWork={prevWork} nextWork={nextWork} />
+      {!previewMode && <ProjectNavigation prevWork={prevWork} nextWork={nextWork} />}
 
       {/* Lightbox */}
       {lightboxIndex !== null && allImages[lightboxIndex] && (
