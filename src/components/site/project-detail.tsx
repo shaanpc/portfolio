@@ -70,11 +70,14 @@ export function ProjectDetail({ works, projectSlug }: ProjectDetailProps) {
       {/* Top Bar */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-rule pb-5">
         <Link
-          to="/work"
-          className="inline-flex items-center gap-2 font-label text-[11px] text-muted-foreground transition-colors hover:text-primary"
+          to="/"
+          className="group inline-flex items-center gap-2.5 rounded-full border border-foreground/30 bg-transparent px-7 py-2.5 text-[15px] font-medium tracking-[-0.01em] text-foreground transition-all duration-300 ease-out hover:border-foreground/65 hover:bg-surface"
         >
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>All Projects</span>
+          <ArrowLeft
+            className="h-4 w-4 transition-transform duration-300 ease-out group-hover:-translate-x-1"
+            aria-hidden="true"
+          />
+          <span>Back to Home</span>
         </Link>
 
         <div className="flex flex-wrap items-center gap-5 text-sm">

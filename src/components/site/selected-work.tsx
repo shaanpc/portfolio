@@ -358,11 +358,11 @@ export function SelectedWork({ works, archiveCount }: SelectedWorkProps) {
           <Reveal variant="fade" delay={160}>
             <Link
               to="/work"
-              className="group inline-flex items-center gap-2 border-b border-rule-strong pb-1.5 text-sm font-medium text-foreground transition-colors hover:border-primary hover:text-primary"
+              className="group inline-flex items-center gap-2.5 rounded-full border border-foreground/30 bg-transparent px-7 py-2.5 text-[15px] font-medium tracking-[-0.01em] text-foreground transition-all duration-300 ease-out hover:border-foreground/65 hover:bg-surface"
             >
-              <span>Complete archive ({String(archiveCount ?? works.length).padStart(2, "0")})</span>
+              <span>Complete Archive ({String(archiveCount ?? works.length).padStart(2, "0")})</span>
               <ArrowRight
-                className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5"
+                className="h-4 w-4 transition-transform duration-300 ease-out group-hover:translate-x-1"
                 aria-hidden="true"
               />
             </Link>
@@ -429,11 +429,10 @@ export function SelectedWork({ works, archiveCount }: SelectedWorkProps) {
 
       {/* Centered Archive Continuation Pill Button */}
       <div
-        className={`mx-auto flex max-w-[1360px] justify-center px-6 md:px-12 lg:px-16 ${
-          prefersReducedMotion || works.length === 0
-            ? "py-20 md:py-28"
-            : "pb-24 pt-0 md:pb-32 md:pt-0"
-        }`}
+        className={`mx-auto flex max-w-[1360px] justify-center px-6 md:px-12 lg:px-16 ${prefersReducedMotion || works.length === 0
+          ? "py-20 md:py-28"
+          : "pb-24 pt-0 md:pb-32 md:pt-0"
+          }`}
       >
         <Link
           to="/work"
