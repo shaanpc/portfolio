@@ -235,9 +235,21 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
                   contentStyles.imageLayout === "full"
                     ? "w-full max-w-none"
                     : "mx-auto w-full max-w-[1180px]";
+                const sidePadPx =
+                  block.imageLayout === "padded" ? (block.horizontalPadding ?? 48) : 0;
                 return (
                   <Reveal key={block.id} delay={(blockIdx % 2) * 40}>
-                    <figure style={{ marginTop: `${topMarginPx}px` }}>
+                    <figure
+                      style={{
+                        marginTop: `${topMarginPx}px`,
+                        ...(sidePadPx > 0
+                          ? {
+                              paddingLeft: `min(${sidePadPx}px, 8vw)`,
+                              paddingRight: `min(${sidePadPx}px, 8vw)`,
+                            }
+                          : undefined),
+                      }}
+                    >
                       <button
                         type="button"
                         onClick={() => setLightboxIndex(imgIdx >= 0 ? imgIdx : 0)}
@@ -248,7 +260,7 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
                           src={block.imageUrl}
                           alt={block.caption || `${work.title} — image ${blockIdx + 1}`}
                           loading="lazy"
-                          className={`block ${imgMaxWidthClass} object-contain`}
+                          className={`block ${imgMaxWidthClass} h-auto object-contain`}
                         />
                       </button>
                       {block.caption && (

@@ -95,11 +95,11 @@ export function MultiImageManager({
   }
 
   return (
-    <div className="space-y-4 rounded-xl border border-neutral-200 bg-white p-5">
+    <div className="space-y-4 border-t border-neutral-200 pt-7">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="text-sm font-semibold text-neutral-950">{title}</h3>
-          <p className="mt-0.5 text-xs text-neutral-500">{subtitle}</p>
+          <h3 className="text-base font-semibold text-neutral-950">{title}</h3>
+          <p className="mt-0.5 text-sm text-neutral-500">{subtitle}</p>
         </div>
 
         <button

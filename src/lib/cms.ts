@@ -33,7 +33,7 @@ export type StorageFolder = "projects/covers" | "projects/previews" | "projects/
 const STORAGE_BUCKET = "portfolio-images";
 const ASSETS_BUCKET = "portfolio-assets";
 const ALLOWED_MIME = new Set(["image/jpeg", "image/jpg", "image/png", "image/webp"]);
-const MAX_IMAGE_BYTES = 10 * 1024 * 1024; // 10 MB
+const MAX_IMAGE_BYTES = 50 * 1024 * 1024; // 50 MB
 const MAX_RESUME_BYTES = 10 * 1024 * 1024; // 10 MB
 
 function toSlug(value: string): string {
@@ -818,7 +818,7 @@ export async function uploadCmsImage(
     throw new Error("Unsupported file type. Please upload JPG, JPEG, PNG, or WebP.");
   }
   if (file.size > MAX_IMAGE_BYTES) {
-    throw new Error("File is too large. Maximum allowed image size is 10 MB.");
+    throw new Error("File is too large. Maximum allowed image size is 50 MB.");
   }
 
   onProgress?.(15);

@@ -16,6 +16,8 @@ import {
   Link2,
   List,
   ListOrdered,
+  Maximize2,
+  Minimize2,
   Pencil,
   Plus,
   Smartphone,
@@ -387,6 +389,8 @@ function ImageBlockCanvasItem({
   idx,
   total,
   isUploading,
+  isSelected,
+  onSelect,
   onUpload,
   onUpdate,
   onMove,
@@ -398,6 +402,8 @@ function ImageBlockCanvasItem({
   idx: number;
   total: number;
   isUploading: boolean;
+  isSelected: boolean;
+  onSelect: () => void;
   onUpload: (file: File | null, prevUrl?: string) => void;
   onUpdate: (patch: Partial<ContentBlock>) => void;
   onMove: (dir: -1 | 1) => void;
@@ -460,7 +466,7 @@ function ImageBlockCanvasItem({
             {isUploading ? "Uploading image…" : "Click to upload high-resolution image"}
           </span>
           <span className="mt-0.5 text-[11px] text-neutral-400">
-            JPG, JPEG, PNG, or WebP
+            JPG, JPEG, PNG, or WebP · Max 50 MB
           </span>
           <input
             type="file"
@@ -478,6 +484,9 @@ function ImageBlockCanvasItem({
     );
   }
 
+  const isPadded = block.imageLayout === "padded";
+  const sidePadPx = isPadded ? (block.horizontalPadding ?? 48) : 0;
+
   return (
     <div
       ref={containerRef}
@@ -488,8 +497,20 @@ function ImageBlockCanvasItem({
         onDrop();
         setReorderActive(false);
       }}
-      className={`group relative ${
-        reorderActive ? "ring-2 ring-[#0057ff] ring-offset-2" : ""
+      style={
+        sidePadPx > 0
+          ? {
+              paddingLeft: `min(${sidePadPx}px, 8vw)`,
+              paddingRight: `min(${sidePadPx}px, 8vw)`,
+            }
+          : undefined
+      }
+      className={`group relative transition-[padding] duration-200 ${
+        reorderActive
+          ? "ring-2 ring-[#0057ff] ring-offset-2"
+          : isSelected
+            ? "ring-1 ring-neutral-300 ring-offset-2"
+            : ""
       }`}
     >
       {/* Hidden file input for Replace Image */}
@@ -506,29 +527,77 @@ function ImageBlockCanvasItem({
         className="sr-only"
       />
 
-      {/* Borderless image preserving original aspect ratio */}
-      <img
-        src={block.imageUrl}
-        alt={block.caption || "Project block image"}
-        onClick={() => setMenuOpen((v) => !v)}
-        className="block h-auto w-full cursor-pointer select-none"
-      />
+      <div className="relative">
+        {/* Borderless image preserving original aspect ratio */}
+        <img
+          src={block.imageUrl}
+          alt={block.caption || "Project block image"}
+          onClick={() => {
+            onSelect();
+            setMenuOpen((v) => !v);
+          }}
+          className="block h-auto w-full cursor-pointer select-none"
+        />
 
-      {/* Uploading indicator */}
-      {isUploading && (
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/35 text-xs font-medium text-white">
-          Uploading replacement…
+        {/* Uploading indicator */}
+        {isUploading && (
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/35 text-xs font-medium text-white">
+            Uploading replacement…
+          </div>
+        )}
+
+        {/* Top-right Behance-style Image Padding / Width Toggle */}
+        <div
+          className={`absolute right-3 top-3 z-20 transition-opacity duration-150 ${
+            menuOpen || isSelected
+              ? "opacity-100"
+              : "opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
+          }`}
+        >
+          <button
+            type="button"
+            title="Give the image some breathing room and add padding to the sides."
+            aria-label={
+              isPadded
+                ? "Switch image to full width"
+                : "Give the image some breathing room and add padding to the sides."
+            }
+            onClick={(e) => {
+              e.stopPropagation();
+              onSelect();
+              if (isPadded) {
+                onUpdate({ imageLayout: "full-width" });
+              } else {
+                onUpdate({
+                  imageLayout: "padded",
+                  horizontalPadding:
+                    block.horizontalPadding && block.horizontalPadding > 0
+                      ? block.horizontalPadding
+                      : 48,
+                });
+              }
+            }}
+            className="group/tip relative flex h-8 items-center gap-1.5 rounded-full bg-neutral-950/85 px-2.5 text-white shadow-md backdrop-blur-xs transition hover:bg-neutral-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0057ff]"
+          >
+            {isPadded ? (
+              <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : (
+              <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" />
+            )}
+            <span className="pointer-events-none absolute right-0 top-full mt-1.5 hidden w-56 rounded-md bg-neutral-950 px-2.5 py-1.5 text-left text-[11px] font-normal leading-snug text-white shadow-lg group-hover/tip:block">
+              Give the image some breathing room and add padding to the sides.
+            </span>
+          </button>
         </div>
-      )}
 
-      {/* Behance-style blue edit pencil trigger (visible on hover/focus/open, always visible on mobile) */}
-      <div
-        className={`absolute left-3 top-3 z-20 transition-opacity duration-150 ${
-          menuOpen || reorderActive
-            ? "opacity-100"
-            : "opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
-        }`}
-      >
+        {/* Behance-style blue edit pencil trigger (visible on hover/focus/open, always visible on mobile) */}
+        <div
+          className={`absolute left-3 top-3 z-20 transition-opacity duration-150 ${
+            menuOpen || reorderActive
+              ? "opacity-100"
+              : "opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
+          }`}
+        >
         <button
           type="button"
           aria-label="Edit image block"
@@ -594,6 +663,7 @@ function ImageBlockCanvasItem({
             </button>
           </div>
         )}
+        </div>
       </div>
 
       {/* Inline Reorder controls when Reorder Project is active */}
@@ -724,9 +794,15 @@ export function ProjectContentBuilder({
   status = "draft",
 }: ProjectContentBuilderProps) {
   const [uploadingBlockId, setUploadingBlockId] = useState<string | null>(null);
+  const [uploadProgress, setUploadProgress] = useState<number>(0);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [rightTab, setRightTab] = useState<"content" | "styles" | "settings">("content");
+  const [selectedImageId, setSelectedImageId] = useState<string | null>(null);
   const dragIdRef = useRef<string | null>(null);
+
+  const imageBlocks = blocks.filter((b) => b.type === "image" && Boolean(b.imageUrl));
+  const activeImageBlock =
+    imageBlocks.find((b) => b.id === selectedImageId) ?? imageBlocks[0] ?? null;
 
   const imageContainerClass =
     styles.imageLayout === "full" ? "w-full" : "mx-auto w-full max-w-[920px]";
@@ -798,14 +874,16 @@ export function ProjectContentBuilder({
     if (!file) return;
     setErrorMsg(null);
     setUploadingBlockId(blockId);
+    setUploadProgress(5);
     try {
-      const url = await uploadCmsImage(file, undefined, "projects/gallery");
+      const url = await uploadCmsImage(file, setUploadProgress, "projects/gallery");
       updateBlock(blockId, { imageUrl: url });
       if (prevUrl) await deleteCmsStorageFile(prevUrl);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Image upload failed");
     } finally {
       setUploadingBlockId(null);
+      setUploadProgress(0);
     }
   }
 
@@ -813,10 +891,11 @@ export function ProjectContentBuilder({
     if (!files || files.length === 0) return;
     setErrorMsg(null);
     setUploadingBlockId(block.id);
+    setUploadProgress(5);
     try {
       const uploaded: string[] = [];
       for (const file of Array.from(files)) {
-        const url = await uploadCmsImage(file, undefined, "projects/gallery");
+        const url = await uploadCmsImage(file, setUploadProgress, "projects/gallery");
         uploaded.push(url);
       }
       updateBlock(block.id, {
@@ -826,12 +905,13 @@ export function ProjectContentBuilder({
       setErrorMsg(err instanceof Error ? err.message : "Grid image upload failed");
     } finally {
       setUploadingBlockId(null);
+      setUploadProgress(0);
     }
   }
 
   return (
-    <section className="rounded-xl border border-neutral-200 bg-white p-6">
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 pb-4">
+    <section className="border-t border-neutral-200 pt-7">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-2 pb-2">
         <div>
           <h3 className="text-base font-semibold text-neutral-950">
             C. Project Content Builder
@@ -848,6 +928,21 @@ export function ProjectContentBuilder({
       {errorMsg && (
         <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
           {errorMsg}
+        </div>
+      )}
+
+      {uploadingBlockId && (
+        <div className="mb-4 space-y-1">
+          <div className="flex items-center justify-between text-xs text-neutral-600">
+            <span>Uploading image…</span>
+            <span>{uploadProgress}%</span>
+          </div>
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-neutral-200">
+            <div
+              className="h-full bg-neutral-950 transition-all duration-200"
+              style={{ width: `${uploadProgress}%` }}
+            />
+          </div>
         </div>
       )}
 
@@ -904,6 +999,8 @@ export function ProjectContentBuilder({
                       idx={idx}
                       total={blocks.length}
                       isUploading={isUploading}
+                      isSelected={selectedImageId === block.id}
+                      onSelect={() => setSelectedImageId(block.id)}
                       onUpload={(file, prevUrl) =>
                         void handleSingleImageUpload(block.id, file, prevUrl)
                       }
@@ -1286,6 +1383,124 @@ export function ProjectContentBuilder({
                       </button>
                     ))}
                   </div>
+                </div>
+
+                {/* Per-Image Side Padding */}
+                <div className="border-t border-neutral-100 pt-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-medium text-neutral-800">
+                      Image Side Padding
+                    </span>
+                    {activeImageBlock && (
+                      <span className="font-mono text-[11px] text-neutral-500">
+                        {activeImageBlock.imageLayout === "padded"
+                          ? `${activeImageBlock.horizontalPadding ?? 48}px`
+                          : "0px"}
+                      </span>
+                    )}
+                  </div>
+
+                  {imageBlocks.length === 0 ? (
+                    <p className="mt-1.5 text-[11px] text-neutral-400">
+                      Upload an image block to adjust its side padding.
+                    </p>
+                  ) : (
+                    <div className="mt-2 space-y-2.5">
+                      {imageBlocks.length > 1 && (
+                        <select
+                          value={activeImageBlock?.id ?? ""}
+                          onChange={(e) => setSelectedImageId(e.target.value)}
+                          aria-label="Select image block for side padding"
+                          className="w-full rounded-md border border-neutral-200 bg-white px-2 py-1 text-[11px] font-medium text-neutral-800 outline-none focus:border-neutral-950"
+                        >
+                          {imageBlocks.map((imgB, imgIdx) => (
+                            <option key={imgB.id} value={imgB.id}>
+                              Image #{imgIdx + 1} ({imgB.imageLayout === "padded" ? `${imgB.horizontalPadding ?? 48}px` : "Full Width"})
+                            </option>
+                          ))}
+                        </select>
+                      )}
+
+                      {activeImageBlock && (
+                        <>
+                          <div className="grid grid-cols-2 gap-1.5">
+                            {[
+                              { label: "No padding – 0px", value: 0 },
+                              { label: "Small – 24px", value: 24 },
+                              { label: "Medium – 48px", value: 48 },
+                              { label: "Large – 80px", value: 80 },
+                            ].map((preset) => {
+                              const currentPad =
+                                activeImageBlock.imageLayout === "padded"
+                                  ? (activeImageBlock.horizontalPadding ?? 48)
+                                  : 0;
+                              return (
+                                <button
+                                  key={preset.value}
+                                  type="button"
+                                  onClick={() =>
+                                    updateBlock(activeImageBlock.id, {
+                                      imageLayout: preset.value === 0 ? "full-width" : "padded",
+                                      horizontalPadding: preset.value,
+                                    })
+                                  }
+                                  className={`rounded-md border px-2 py-1.5 text-[11px] font-medium transition ${
+                                    currentPad === preset.value
+                                      ? "border-neutral-950 bg-neutral-950 text-white"
+                                      : "border-neutral-200 text-neutral-700 hover:bg-neutral-50"
+                                  }`}
+                                >
+                                  {preset.label}
+                                </button>
+                              );
+                            })}
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="range"
+                              min={0}
+                              max={160}
+                              step={4}
+                              value={
+                                activeImageBlock.imageLayout === "padded"
+                                  ? (activeImageBlock.horizontalPadding ?? 48)
+                                  : 0
+                              }
+                              onChange={(e) => {
+                                const val = Number(e.target.value);
+                                updateBlock(activeImageBlock.id, {
+                                  imageLayout: val === 0 ? "full-width" : "padded",
+                                  horizontalPadding: val,
+                                });
+                              }}
+                              aria-label="Custom side padding slider"
+                              className="flex-1 accent-neutral-950"
+                            />
+                            <input
+                              type="number"
+                              min={0}
+                              max={160}
+                              value={
+                                activeImageBlock.imageLayout === "padded"
+                                  ? (activeImageBlock.horizontalPadding ?? 48)
+                                  : 0
+                              }
+                              onChange={(e) => {
+                                const val = Math.max(0, Math.min(160, Number(e.target.value) || 0));
+                                updateBlock(activeImageBlock.id, {
+                                  imageLayout: val === 0 ? "full-width" : "padded",
+                                  horizontalPadding: val,
+                                });
+                              }}
+                              aria-label="Custom side padding px"
+                              className="w-14 rounded border border-neutral-200 px-2 py-1 text-right font-mono text-xs outline-none focus:border-neutral-950"
+                            />
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  )}
                 </div>
               </div>
             )}

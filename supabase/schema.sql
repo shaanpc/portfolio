@@ -194,10 +194,11 @@ create policy "Admin full access settings"
   using (public.is_cms_admin())
   with check (public.is_cms_admin());
 
--- 6. Storage bucket: portfolio-images
-insert into storage.buckets (id, name, public)
-values ('portfolio-images', 'portfolio-images', true)
-on conflict (id) do nothing;
+-- 6. Storage bucket: portfolio-images (50 MB max file size)
+insert into storage.buckets (id, name, public, file_size_limit)
+values ('portfolio-images', 'portfolio-images', true, 52428800)
+on conflict (id) do update
+set file_size_limit = 52428800;
 
 drop policy if exists "Public read portfolio-images" on storage.objects;
 create policy "Public read portfolio-images"

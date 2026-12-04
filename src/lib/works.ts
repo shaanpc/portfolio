@@ -34,6 +34,8 @@ export interface ContentBlock {
   // Image block
   imageUrl?: string;
   caption?: string;
+  imageLayout?: "full-width" | "padded";
+  horizontalPadding?: number;
   // Text block
   textVariant?: "heading" | "subheading" | "paragraph";
   textHtml?: string;
@@ -206,6 +208,14 @@ export function normalizeContentBlocks(raw: unknown): ContentBlock[] {
       order: idx,
       imageUrl: typeof b.imageUrl === "string" ? b.imageUrl.trim() : undefined,
       caption: typeof b.caption === "string" ? b.caption : undefined,
+      imageLayout:
+        b.imageLayout === "padded" || b.imageLayout === "full-width"
+          ? b.imageLayout
+          : undefined,
+      horizontalPadding:
+        typeof b.horizontalPadding === "number" && Number.isFinite(b.horizontalPadding)
+          ? Math.max(0, Math.min(200, Math.round(b.horizontalPadding)))
+          : undefined,
       textVariant:
         b.textVariant === "heading" || b.textVariant === "subheading"
           ? b.textVariant
@@ -370,7 +380,9 @@ export function normalizeWork(raw: Partial<Work>, fallbackIndex = 0): Work {
     client: raw.client?.trim() || undefined,
     description: raw.description?.trim() || undefined,
     story: raw.story?.trim() || undefined,
-    imageSrc: raw.imageSrc?.trim() || "/projects/covers/traces-illustration-story.jpg",
+    imageSrc:
+      raw.imageSrc?.trim() ||
+      (raw.status === "draft" ? "" : "/projects/covers/traces-illustration-story.jpg"),
     coverPosition: raw.coverPosition ? normalizeCoverPosition(raw.coverPosition) : undefined,
     previewImages: previewImages && previewImages.length > 0 ? previewImages : undefined,
     gallery: gallery && gallery.length > 0 ? gallery : undefined,

@@ -271,13 +271,13 @@ export function CoverImageEditor({
       : null;
 
   return (
-    <div className="space-y-4 rounded-xl border border-neutral-200 bg-white p-5">
+    <div className="space-y-4 border-t border-neutral-200 pt-7">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="text-sm font-semibold text-neutral-950">
+          <h3 className="text-base font-semibold text-neutral-950">
             A. Main Cover Image &amp; Positioning
           </h3>
-          <p className="mt-0.5 text-xs text-neutral-500">
+          <p className="mt-0.5 text-sm text-neutral-500">
             Exact 50/50 Works card frame. Drag image or move the crop frame inside &ldquo;Adjust Crop&rdquo;.
           </p>
         </div>

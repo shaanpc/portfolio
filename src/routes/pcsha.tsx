@@ -143,6 +143,41 @@ function PcshaCmsPage() {
   const [savingProject, setSavingProject] = useState(false);
   const [previewModalWork, setPreviewModalWork] = useState<Work | null>(null);
 
+  // Google Docs-style Autosave state & refs
+  const [autosaveStatus, setAutosaveStatus] = useState<
+    "idle" | "unsaved" | "saving" | "saved" | "error"
+  >("idle");
+  const [autosaveError, setAutosaveError] = useState<string | null>(null);
+  const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null);
+
+  const draftRef = useRef<Work>(draft);
+  const projectsRef = useRef<Work[]>(projects);
+  const editingIdRef = useRef<string | null>(editingOriginalId);
+  const sectionRef = useRef<NavSection>(section);
+  const lastSavedSnapshotRef = useRef<string>("");
+  const saveSeqRef = useRef<number>(0);
+  const inFlightSaveRef = useRef<boolean>(false);
+  const queuedSaveRef = useRef<boolean>(false);
+  const debounceTimerRef = useRef<number | null>(null);
+  const retryTimerRef = useRef<number | null>(null);
+  const retryCountRef = useRef<number>(0);
+
+  useEffect(() => {
+    draftRef.current = draft;
+  }, [draft]);
+
+  useEffect(() => {
+    projectsRef.current = projects;
+  }, [projects]);
+
+  useEffect(() => {
+    editingIdRef.current = editingOriginalId;
+  }, [editingOriginalId]);
+
+  useEffect(() => {
+    sectionRef.current = section;
+  }, [section]);
+
   // Categories page state
   const [newCategoryName, setNewCategoryName] = useState("");
 
@@ -236,21 +271,39 @@ function PcshaCmsPage() {
     setProjects([]);
   }
 
+  function clearAutosaveTimers() {
+    if (debounceTimerRef.current !== null) {
+      window.clearTimeout(debounceTimerRef.current);
+      debounceTimerRef.current = null;
+    }
+    if (retryTimerRef.current !== null) {
+      window.clearTimeout(retryTimerRef.current);
+      retryTimerRef.current = null;
+    }
+  }
+
   function startCreateNew() {
-    setEditingOriginalId(null);
-    setDraft(
-      createBlankProject(
-        projects,
-        meta.settings.defaultCategory,
-        meta.settings.defaultCoverPosition,
-      ),
+    clearAutosaveTimers();
+    const blank = createBlankProject(
+      projects,
+      meta.settings.defaultCategory,
+      meta.settings.defaultCoverPosition,
     );
+    setEditingOriginalId(null);
+    editingIdRef.current = null;
+    setDraft(blank);
+    draftRef.current = blank;
+    lastSavedSnapshotRef.current = JSON.stringify(blank);
+    setAutosaveStatus("idle");
+    setAutosaveError(null);
+    setLastSavedAt(null);
+    retryCountRef.current = 0;
     setSection("editor");
     setMobileMenuOpen(false);
   }
 
   function startEditProject(work: Work) {
-    setEditingOriginalId(work.id);
+    clearAutosaveTimers();
     const hydratedBlocks: ContentBlock[] =
       work.contentBlocks && work.contentBlocks.length > 0
         ? work.contentBlocks
@@ -260,17 +313,163 @@ function PcshaCmsPage() {
             order: idx,
             imageUrl: url,
           }));
-    setDraft({
+    const nextDraft: Work = {
       ...work,
       coverPosition: work.coverPosition ?? { ...meta.settings.defaultCoverPosition },
       previewImages: work.previewImages ?? [],
       gallery: work.gallery ?? [],
       contentBlocks: hydratedBlocks,
       contentStyles: work.contentStyles ?? { ...DEFAULT_PROJECT_STYLES },
-    });
+    };
+    setEditingOriginalId(work.id);
+    editingIdRef.current = work.id;
+    setDraft(nextDraft);
+    draftRef.current = nextDraft;
+    lastSavedSnapshotRef.current = JSON.stringify(nextDraft);
+    setAutosaveStatus("saved");
+    setAutosaveError(null);
+    setLastSavedAt(work.updatedAt ? new Date(work.updatedAt) : null);
+    retryCountRef.current = 0;
     setSection("editor");
     setMobileMenuOpen(false);
   }
+
+  async function performAutosave() {
+    if (sectionRef.current !== "editor") return;
+    const currentDraft = draftRef.current;
+    const hasMeaningfulContent =
+      Boolean(currentDraft.title.trim()) ||
+      Boolean(currentDraft.imageSrc.trim()) ||
+      Boolean(currentDraft.description?.trim()) ||
+      (currentDraft.contentBlocks?.length ?? 0) > 0;
+    if (!hasMeaningfulContent) return;
+
+    // Skip autosave if an embed URL is invalid/incomplete
+    for (const block of currentDraft.contentBlocks ?? []) {
+      if (
+        (block.type === "media" ||
+          block.type === "embed" ||
+          block.type === "prototype" ||
+          block.type === "three_d") &&
+        block.embedUrl?.trim()
+      ) {
+        const check = resolveEmbedTarget(block.embedUrl, block.type);
+        if (check.kind === "invalid") return;
+      }
+    }
+
+    if (inFlightSaveRef.current) {
+      queuedSaveRef.current = true;
+      return;
+    }
+
+    inFlightSaveRef.current = true;
+    const seqAtStart = saveSeqRef.current;
+    setAutosaveStatus("saving");
+    setAutosaveError(null);
+
+    try {
+      const currentProjects = projectsRef.current;
+      const currentEditingId = editingIdRef.current;
+      const existingIds = new Set(
+        currentProjects.filter((p) => p.id !== currentEditingId).map((p) => p.id),
+      );
+      const finalId =
+        currentEditingId ||
+        currentDraft.id.trim() ||
+        createWorkSlug(currentDraft.title.trim() || "untitled-draft", existingIds);
+
+      const toSave: Work = {
+        ...currentDraft,
+        id: finalId,
+        title: currentDraft.title.trim() || "Untitled Draft",
+        status: currentDraft.status === "published" ? "published" : "draft",
+        projectNumber:
+          currentDraft.projectNumber ||
+          String(
+            currentEditingId
+              ? currentProjects.findIndex((p) => p.id === currentEditingId) + 1
+              : currentProjects.length + 1,
+          ).padStart(2, "0"),
+      };
+
+      const nextList = await upsertProjectAdmin(toSave, currentProjects);
+      setProjects(nextList);
+      projectsRef.current = nextList;
+
+      if (!currentEditingId) {
+        setEditingOriginalId(finalId);
+        editingIdRef.current = finalId;
+        setDraft((prev) => (prev.id ? prev : { ...prev, id: finalId }));
+      }
+
+      lastSavedSnapshotRef.current = JSON.stringify({
+        ...currentDraft,
+        id: currentDraft.id || finalId,
+      });
+      setLastSavedAt(new Date());
+      retryCountRef.current = 0;
+
+      if (toSave.status === "published") {
+        await queryClient.invalidateQueries({ queryKey: ["works"] });
+      }
+
+      if (saveSeqRef.current === seqAtStart) {
+        setAutosaveStatus("saved");
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Autosave failed";
+      setAutosaveStatus("error");
+      setAutosaveError(msg);
+      if (retryCountRef.current < 2 && sectionRef.current === "editor") {
+        retryCountRef.current += 1;
+        retryTimerRef.current = window.setTimeout(() => {
+          void performAutosave();
+        }, 5000);
+      }
+    } finally {
+      inFlightSaveRef.current = false;
+      if (queuedSaveRef.current) {
+        queuedSaveRef.current = false;
+        void performAutosave();
+      }
+    }
+  }
+
+  useEffect(() => {
+    if (section !== "editor") {
+      clearAutosaveTimers();
+      return;
+    }
+    const snapshot = JSON.stringify(draft);
+    if (snapshot === lastSavedSnapshotRef.current) return;
+
+    saveSeqRef.current += 1;
+    setAutosaveStatus("unsaved");
+    clearAutosaveTimers();
+    debounceTimerRef.current = window.setTimeout(() => {
+      void performAutosave();
+    }, 1800);
+
+    return () => {
+      clearAutosaveTimers();
+    };
+  }, [draft, section]);
+
+  useEffect(() => {
+    const hasUnsaved =
+      section === "editor" &&
+      (autosaveStatus === "unsaved" ||
+        autosaveStatus === "saving" ||
+        autosaveStatus === "error");
+    if (!hasUnsaved) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [section, autosaveStatus]);
 
   async function handleSaveProject(targetStatus: "draft" | "published") {
     if (!draft.title.trim()) {
@@ -321,10 +520,18 @@ function PcshaCmsPage() {
           ).padStart(2, "0"),
       };
 
+      clearAutosaveTimers();
       const nextList = await upsertProjectAdmin(toSave, projects);
       setProjects(nextList);
+      projectsRef.current = nextList;
       setEditingOriginalId(finalId);
+      editingIdRef.current = finalId;
       setDraft(toSave);
+      draftRef.current = toSave;
+      lastSavedSnapshotRef.current = JSON.stringify(toSave);
+      setAutosaveStatus("saved");
+      setAutosaveError(null);
+      setLastSavedAt(new Date());
       await queryClient.invalidateQueries({ queryKey: ["works"] });
       showToast(
         "success",
@@ -869,7 +1076,11 @@ function PcshaCmsPage() {
       </aside>
 
       {/* Main Content */}
-      <main className="min-w-0 flex-1 px-5 py-6 sm:px-8 sm:py-8 lg:px-10 lg:py-9 xl:px-12">
+      <main
+        className={`min-w-0 flex-1 px-5 py-6 sm:px-8 sm:py-8 lg:px-10 lg:py-9 xl:px-12 ${
+          section === "editor" ? "bg-white" : ""
+        }`}
+      >
         {loadingData ? (
           <div className="py-24 text-center text-base text-neutral-500">Loading workspace…</div>
         ) : (
@@ -1180,10 +1391,46 @@ function PcshaCmsPage() {
                     <h1 className="font-heading text-3xl font-semibold tracking-tight">
                       {editingOriginalId ? `Edit: ${draft.title || "Project"}` : "Add New Project"}
                     </h1>
-                    <p className="mt-1.5 text-base text-neutral-500">
-                      Project #{editorProjectNum} ·{" "}
-                      {draft.status === "published" ? "Published" : "Draft"}
-                    </p>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-neutral-500">
+                      <span>
+                        Project #{editorProjectNum} ·{" "}
+                        {draft.status === "published" ? "Published" : "Draft"}
+                      </span>
+                      {autosaveStatus !== "idle" && (
+                        <span className="inline-flex items-center gap-1.5 text-xs">
+                          <span aria-hidden="true">·</span>
+                          {autosaveStatus === "saving" && (
+                            <span className="font-medium text-neutral-700">Saving…</span>
+                          )}
+                          {autosaveStatus === "unsaved" && (
+                            <span className="text-amber-700">Unsaved changes</span>
+                          )}
+                          {autosaveStatus === "saved" && (
+                            <span className="text-emerald-700">
+                              All changes saved
+                              {lastSavedAt
+                                ? ` · Last saved at ${lastSavedAt.toLocaleTimeString([], {
+                                    hour: "numeric",
+                                    minute: "2-digit",
+                                  })}`
+                                : ""}
+                            </span>
+                          )}
+                          {autosaveStatus === "error" && (
+                            <span className="inline-flex items-center gap-1.5 text-red-600">
+                              <span>Save failed{autosaveError ? ` (${autosaveError})` : ""}</span>
+                              <button
+                                type="button"
+                                onClick={() => void performAutosave()}
+                                className="underline hover:text-red-800"
+                              >
+                                Retry
+                              </button>
+                            </span>
+                          )}
+                        </span>
+                      )}
+                    </div>
                   </div>
 
                   <div className="flex flex-wrap items-center gap-3">
@@ -1215,7 +1462,7 @@ function PcshaCmsPage() {
                 </div>
 
                 {/* Basic Information */}
-                <div className="space-y-5 rounded-xl border border-neutral-200 bg-white p-6">
+                <div className="space-y-5 border-t border-neutral-200 pt-7">
                   <h2 className="text-base font-semibold text-neutral-950">Basic Information</h2>
 
                   <div className="grid gap-4 sm:grid-cols-2">

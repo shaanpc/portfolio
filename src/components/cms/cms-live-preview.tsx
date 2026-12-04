@@ -28,11 +28,11 @@ export function CmsLivePreview({ work, projectNumber }: CmsLivePreviewProps) {
     work.gallery && work.gallery.length > 0 ? work.gallery : work.previewImages ?? [];
 
   return (
-    <div className="space-y-4 rounded-xl border border-neutral-200 bg-white p-5">
+    <div className="space-y-4 border-t border-neutral-200 pt-7">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="text-sm font-semibold text-neutral-950">Live Portfolio Preview</h3>
-          <p className="mt-0.5 text-xs text-neutral-500">
+          <h3 className="text-base font-semibold text-neutral-950">Live Portfolio Preview</h3>
+          <p className="mt-0.5 text-sm text-neutral-500">
             Matches the public Home card and Project Detail page.
           </p>
         </div>
