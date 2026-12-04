@@ -72,12 +72,33 @@ create table if not exists public.projects (
   status text not null default 'published' check (status in ('draft', 'published')),
   is_featured boolean not null default false,
   display_order integer not null default 0,
+  likes_count integer not null default 0,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
 
 alter table public.projects add column if not exists content_blocks jsonb not null default '[]'::jsonb;
 alter table public.projects add column if not exists content_styles jsonb not null default '{"imageSpacing":24,"imageLayout":"contained","imageBackground":"none"}'::jsonb;
+alter table public.projects add column if not exists likes_count integer not null default 0;
+
+create or replace function public.toggle_project_like(p_slug text, p_delta integer)
+returns integer
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  next_count integer;
+begin
+  update public.projects
+  set likes_count = greatest(0, likes_count + case when p_delta >= 0 then 1 else -1 end)
+  where slug = p_slug and status = 'published'
+  returning likes_count into next_count;
+  return coalesce(next_count, 0);
+end;
+$$;
+
+grant execute on function public.toggle_project_like(text, integer) to anon, authenticated;
 
 -- 3. Project images table (preview thumbnails & detail gallery slides)
 create table if not exists public.project_images (

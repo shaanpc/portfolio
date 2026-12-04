@@ -87,6 +87,7 @@ export interface Work {
   status?: "published" | "draft";
   sortOrder?: number;
   projectNumber?: string;
+  likesCount?: number;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -394,6 +395,7 @@ export function normalizeWork(raw: Partial<Work>, fallbackIndex = 0): Work {
     status: raw.status === "draft" ? "draft" : "published",
     sortOrder: typeof raw.sortOrder === "number" ? raw.sortOrder : fallbackIndex,
     projectNumber: raw.projectNumber?.trim() || undefined,
+    likesCount: typeof raw.likesCount === "number" ? Math.max(0, raw.likesCount) : 0,
     createdAt: raw.createdAt,
     updatedAt: raw.updatedAt,
   };
@@ -422,6 +424,7 @@ interface SupabaseProjectRow {
   status?: string | null;
   is_featured?: boolean | null;
   display_order?: number | null;
+  likes_count?: number | null;
   created_at?: string | null;
   updated_at?: string | null;
   categories?: { name?: string | null } | null;
@@ -476,6 +479,7 @@ export function mapSupabaseRowToWork(row: SupabaseProjectRow, idx = 0): Work {
       status: row.status === "draft" ? "draft" : "published",
       sortOrder: typeof row.display_order === "number" ? row.display_order : idx,
       projectNumber: row.project_number ?? undefined,
+      likesCount: typeof row.likes_count === "number" ? row.likes_count : 0,
       createdAt: row.created_at ?? undefined,
       updatedAt: row.updated_at ?? undefined,
     },
@@ -587,6 +591,25 @@ export const worksQueryOptions = () =>
 
 export async function ensureWorksData(queryClient: QueryClient): Promise<Work[]> {
   return queryClient.ensureQueryData(worksQueryOptions());
+}
+
+export async function toggleProjectLike(
+  slug: string,
+  delta: 1 | -1,
+): Promise<number | null> {
+  if (!isSupabaseConfigured) return null;
+  const sb = getSupabaseClient();
+  if (!sb) return null;
+  try {
+    const { data, error } = await sb.rpc("toggle_project_like", {
+      p_slug: slug,
+      p_delta: delta,
+    });
+    if (error || typeof data !== "number") return null;
+    return data;
+  } catch {
+    return null;
+  }
 }
 
 export const homepageWorksQueryOptions = () =>

@@ -7,9 +7,9 @@ import {
   useTransform,
   type MotionValue,
 } from "framer-motion";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
-import { getCoverImageStyle, type Work } from "@/lib/works";
+import { ArrowRight, ThumbsUp } from "lucide-react";
+import { useRef, useState } from "react";
+import { getCoverImageStyle, toggleProjectLike, type Work } from "@/lib/works";
 import { Reveal } from "./scroll-reveal";
 
 interface SelectedWorkProps {
@@ -17,171 +17,124 @@ interface SelectedWorkProps {
   archiveCount?: number;
 }
 
-function getWorkTags(work: Work): string[] {
-  const tags: string[] = [work.category];
-  if (work.medium) {
-    for (const part of work.medium.split("·")) {
-      const cleaned = part.trim();
-      if (cleaned && !tags.includes(cleaned)) {
-        tags.push(cleaned);
-      }
-    }
+const LIKED_STORAGE_KEY = "shan_pc_liked_works";
+
+function readLikedSet(): Set<string> {
+  if (typeof window === "undefined") return new Set();
+  try {
+    const raw = window.localStorage.getItem(LIKED_STORAGE_KEY);
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? new Set(parsed.map(String)) : new Set();
+  } catch {
+    return new Set();
   }
-  return tags.slice(0, 3);
 }
 
-function getPreviewThumbs(work: Work, pos: number): string[] {
-  if (Array.isArray(work.previewImages) && work.previewImages.length > 0) {
-    return work.previewImages.slice(0, 3);
+function writeLikedSet(next: Set<string>) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(LIKED_STORAGE_KEY, JSON.stringify(Array.from(next)));
+  } catch {
+    // Ignore storage errors
   }
-  const thumbs: string[] = [];
-  for (const src of work.gallery ?? []) {
-    if (src && src !== work.imageSrc && !thumbs.includes(src)) {
-      thumbs.push(src);
-    }
-    if (thumbs.length >= 3) break;
-  }
-  // Projects 06 onwards: fall back to the project's own available cover image if gallery has none
-  if (pos >= 5 && thumbs.length === 0 && work.imageSrc) {
-    thumbs.push(work.imageSrc);
-  }
-  return thumbs;
 }
 
 interface ProjectCardContentProps {
   work: Work;
-  num: string;
-  tags: string[];
-  thumbs: string[];
   eager?: boolean;
 }
 
-function ProjectCardContent({ work, num, tags, thumbs, eager }: ProjectCardContentProps) {
+function ProjectCardContent({ work, eager }: ProjectCardContentProps) {
+  const [liked, setLiked] = useState<boolean>(() => readLikedSet().has(work.id));
+  const [likeCount, setLikeCount] = useState<number>(() => work.likesCount ?? 0);
+  const [pendingLike, setPendingLike] = useState(false);
+
+  async function handleLikeClick(e: React.MouseEvent<HTMLButtonElement>) {
+    e.preventDefault();
+    e.stopPropagation();
+    if (pendingLike) return;
+
+    const nextLiked = !liked;
+    const delta: 1 | -1 = nextLiked ? 1 : -1;
+    const optimisticCount = Math.max(0, likeCount + delta);
+
+    setLiked(nextLiked);
+    setLikeCount(optimisticCount);
+
+    const nextSet = readLikedSet();
+    if (nextLiked) {
+      nextSet.add(work.id);
+    } else {
+      nextSet.delete(work.id);
+    }
+    writeLikedSet(nextSet);
+
+    setPendingLike(true);
+    try {
+      const serverCount = await toggleProjectLike(work.id, delta);
+      if (typeof serverCount === "number") {
+        setLikeCount(serverCount);
+      }
+    } finally {
+      setPendingLike(false);
+    }
+  }
+
   return (
-    <article className="group grid w-full overflow-hidden rounded-[22px] border border-white/[0.08] bg-[#191917] shadow-[0_28px_70px_-24px_rgba(17,17,17,0.34),0_8px_24px_-6px_rgba(17,17,17,0.16)] sm:rounded-[26px] md:h-[clamp(500px,70vh,650px)] md:grid-cols-12">
-      {/* Left Project Preview Image */}
-      <div className="md:col-span-6 md:h-full md:min-h-0">
-        <Link
-          to="/work/$projectSlug"
-          params={{ projectSlug: work.id }}
-          aria-label={`Open project: ${work.title}`}
-          className="relative block h-full min-h-[210px] max-h-[260px] overflow-hidden bg-[#242421] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c4492b] sm:min-h-[260px] sm:max-h-[300px] md:h-full md:min-h-0 md:max-h-none"
-        >
-          <img
-            src={work.imageSrc}
-            alt={`${work.title}${work.subtitle ? ` — ${work.subtitle}` : ""}`}
-            loading={eager ? "eager" : "lazy"}
-            style={getCoverImageStyle(work.coverPosition)}
-            className="h-full w-full object-cover"
-          />
-        </Link>
-      </div>
+    <article className="group relative mx-auto w-full max-w-[1040px] overflow-hidden rounded-[20px] bg-[#141413] shadow-[0_28px_70px_-24px_rgba(0,0,0,0.45),0_8px_24px_-6px_rgba(0,0,0,0.2)] sm:rounded-[24px]">
+      <Link
+        to="/work/$projectSlug"
+        params={{ projectSlug: work.id }}
+        aria-label={`Open project: ${work.title}`}
+        className="relative block h-[320px] w-full overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c4492b] sm:h-[440px] md:h-[520px] lg:h-[560px]"
+      >
+        <img
+          src={work.imageSrc}
+          alt={`${work.title}${work.subtitle ? ` — ${work.subtitle}` : ""}`}
+          loading={eager ? "eager" : "lazy"}
+          style={getCoverImageStyle(work.coverPosition)}
+          className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.02]"
+        />
 
-      {/* Right Dark Charcoal Information Panel */}
-      <div className="flex flex-col justify-between bg-[#191917] p-6 sm:p-8 md:col-span-6 md:h-full md:min-h-0 md:p-10 lg:p-12">
-        <div>
-          {/* Number + Category */}
-          <div className="flex flex-wrap items-center gap-2 font-label text-[11px] tracking-[0.09em]">
-            <span className="text-[#d96243]">{num}</span>
-            <span aria-hidden="true" className="text-white/25">
-              /
-            </span>
-            <span className="text-[#a4a29a]">{work.category}</span>
-            {work.year && (
-              <>
-                <span aria-hidden="true" className="text-white/25">
-                  ·
-                </span>
-                <span className="text-[#7f7d76]">{work.year}</span>
-              </>
-            )}
-          </div>
+        {/* Bottom footer shadow gradient */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-[48%] bg-gradient-to-t from-black/85 via-black/40 to-transparent"
+        />
 
-          {/* Title + Subtitle */}
-          <Link
-            to="/work/$projectSlug"
-            params={{ projectSlug: work.id }}
-            className="mt-2.5 block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#c4492b] md:mt-3"
-          >
-            <h3 className="font-heading text-xl font-medium leading-[1.16] tracking-[-0.02em] text-[#f7f5f0] transition-colors duration-200 hover:text-white sm:text-2xl lg:text-[1.9rem]">
+        {/* Bottom overlay: Title + Subtitle (left) & Like + Count (right) */}
+        <div className="absolute inset-x-0 bottom-0 z-10 flex items-end justify-between gap-4 px-6 pb-5 pt-10 sm:px-8 sm:pb-7">
+          <div className="min-w-0">
+            <h3 className="truncate font-heading text-xl font-semibold leading-tight tracking-[-0.02em] text-white sm:text-2xl md:text-[1.85rem]">
               {work.title}
             </h3>
-            {work.subtitle && (
-              <p className="mt-1 text-xs text-[#a4a29a] sm:text-sm">{work.subtitle}</p>
-            )}
-          </Link>
-
-          {/* Description */}
-          {work.description && (
-            <p className="mt-3 line-clamp-2 text-[13px] leading-[1.58] text-[#c7c5be] sm:line-clamp-3 sm:text-[14px] md:mt-3.5">
-              {work.description}
+            <p className="mt-1 truncate text-xs text-white/80 sm:text-sm">
+              {work.subtitle || work.category}
             </p>
-          )}
+          </div>
 
-          {/* Multiple Visual Previews Strip */}
-          {thumbs.length > 0 && (
-            <div className="mt-3.5 grid grid-cols-3 gap-2 md:mt-4">
-              {thumbs.map((src, thumbIdx) => (
-                <Link
-                  key={src}
-                  to="/work/$projectSlug"
-                  params={{ projectSlug: work.id }}
-                  aria-label={`${work.title} preview ${thumbIdx + 1}`}
-                  className="block aspect-[16/10] overflow-hidden rounded-lg border border-white/10 bg-[#242421]"
-                >
-                  <img
-                    src={src}
-                    alt={`${work.title} preview ${thumbIdx + 1}`}
-                    loading="lazy"
-                    className="h-full w-full object-cover transition-transform duration-500 ease-out hover:scale-105"
-                  />
-                </Link>
-              ))}
-            </div>
-          )}
-
-          {/* Discipline Tags */}
-          {tags.length > 0 && (
-            <ul
-              aria-label="Project services and disciplines"
-              className="mt-3.5 hidden flex-wrap gap-1.5 sm:flex md:mt-4"
-            >
-              {tags.map((tag) => (
-                <li
-                  key={tag}
-                  className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-0.5 font-label text-[10px] tracking-[0.06em] text-[#b5b3ac]"
-                >
-                  {tag}
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-
-        {/* Card Footer Links */}
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-3.5 md:mt-5 md:pt-4">
-          <Link
-            to="/work/$projectSlug"
-            params={{ projectSlug: work.id }}
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-[#e06a4b] transition-colors duration-200 hover:text-[#f1886b] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#c4492b]"
+          <button
+            type="button"
+            onClick={handleLikeClick}
+            aria-pressed={liked}
+            aria-label={liked ? `Unlike ${work.title}` : `Like ${work.title}`}
+            className={`inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-full px-3 py-1.5 text-sm font-semibold transition active:scale-95 ${
+              liked
+                ? "bg-white/20 text-white backdrop-blur-xs"
+                : "text-white/95 hover:bg-white/15 hover:text-white"
+            }`}
           >
-            <span>View Project</span>
-            <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
-
-          {work.behanceUrl && (
-            <a
-              href={work.behanceUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 text-xs text-[#9b9991] transition-colors hover:text-[#f7f5f0]"
-            >
-              <span>Behance</span>
-              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </a>
-          )}
+            <ThumbsUp
+              className={`h-4 w-4 transition-transform duration-200 sm:h-[18px] sm:w-[18px] ${
+                liked ? "fill-white scale-110" : ""
+              }`}
+              aria-hidden="true"
+            />
+            <span className="tabular-nums">{likeCount}</span>
+          </button>
         </div>
-      </div>
+      </Link>
     </article>
   );
 }
@@ -190,9 +143,6 @@ interface ScrollStageCardProps {
   work: Work;
   pos: number;
   total: number;
-  num: string;
-  tags: string[];
-  thumbs: string[];
   scrollYProgress: MotionValue<number>;
 }
 
@@ -200,9 +150,6 @@ function ScrollStageCard({
   work,
   pos,
   total,
-  num,
-  tags,
-  thumbs,
   scrollYProgress,
 }: ScrollStageCardProps) {
   const isFirst = pos === 0;
@@ -296,13 +243,7 @@ function ScrollStageCard({
       }}
       className="absolute inset-x-0 mx-auto w-full max-w-[1360px] px-6 md:px-12 lg:px-16"
     >
-      <ProjectCardContent
-        work={work}
-        num={num}
-        tags={tags}
-        thumbs={thumbs}
-        eager={pos < 2}
-      />
+      <ProjectCardContent work={work} eager={pos < 2} />
     </motion.div>
   );
 }
@@ -311,8 +252,6 @@ export function SelectedWork({ works, archiveCount }: SelectedWorkProps) {
   const prefersReducedMotion = Boolean(useReducedMotion());
   const stageRef = useRef<HTMLDivElement | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
-
-  const indexById = useMemo(() => new Map(works.map((w, i) => [w.id, i])), [works]);
 
   const { scrollYProgress } = useScroll({
     target: stageRef,
@@ -376,20 +315,9 @@ export function SelectedWork({ works, archiveCount }: SelectedWorkProps) {
         </p>
       ) : prefersReducedMotion ? (
         <div className="mx-auto max-w-[1360px] space-y-8 px-6 pb-0 md:px-12 lg:px-16">
-          {works.map((work, pos) => {
-            const displayIndex = (indexById.get(work.id) ?? pos) + 1;
-            const num = String(displayIndex).padStart(2, "0");
-            return (
-              <ProjectCardContent
-                key={work.id}
-                work={work}
-                num={num}
-                tags={getWorkTags(work)}
-                thumbs={getPreviewThumbs(work, pos)}
-                eager={pos < 2}
-              />
-            );
-          })}
+          {works.map((work, pos) => (
+            <ProjectCardContent key={work.id} work={work} eager={pos < 2} />
+          ))}
         </div>
       ) : (
         <div
@@ -407,22 +335,15 @@ export function SelectedWork({ works, archiveCount }: SelectedWorkProps) {
               {String(activeIndex + 1).padStart(2, "0")} / {String(works.length).padStart(2, "0")}
             </div>
 
-            {works.map((work, pos) => {
-              const displayIndex = (indexById.get(work.id) ?? pos) + 1;
-              const num = String(displayIndex).padStart(2, "0");
-              return (
-                <ScrollStageCard
-                  key={work.id}
-                  work={work}
-                  pos={pos}
-                  total={works.length}
-                  num={num}
-                  tags={getWorkTags(work)}
-                  thumbs={getPreviewThumbs(work, pos)}
-                  scrollYProgress={scrollYProgress}
-                />
-              );
-            })}
+            {works.map((work, pos) => (
+              <ScrollStageCard
+                key={work.id}
+                work={work}
+                pos={pos}
+                total={works.length}
+                scrollYProgress={scrollYProgress}
+              />
+            ))}
           </div>
         </div>
       )}
