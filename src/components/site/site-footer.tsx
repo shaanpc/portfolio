@@ -106,12 +106,14 @@ function MagneticEmailCta({ email }: { email: string }) {
     );
   }
 
-  const mailtoHref = `mailto:${trimmedEmail}?subject=${encodeURIComponent("Let's work together!")}`;
+  const gmailHref = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(trimmedEmail)}&su=${encodeURIComponent("Let's work together!")}`;
 
   return (
     <motion.a
       ref={ref}
-      href={mailtoHref}
+      href={gmailHref}
+      target="_blank"
+      rel="noopener noreferrer"
       aria-label={`Send email to ${trimmedEmail}`}
       style={prefersReducedMotion ? undefined : { x, y, scale }}
       whileTap={prefersReducedMotion ? undefined : { scaleX: 0.96, scaleY: 0.93 }}
