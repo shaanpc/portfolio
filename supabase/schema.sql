@@ -68,6 +68,7 @@ create table if not exists public.projects (
   behance_url text,
   contra_url text,
   content_blocks jsonb not null default '[]'::jsonb,
+  content_styles jsonb not null default '{"imageSpacing":24,"imageLayout":"contained","imageBackground":"none"}'::jsonb,
   status text not null default 'published' check (status in ('draft', 'published')),
   is_featured boolean not null default false,
   display_order integer not null default 0,
@@ -76,6 +77,7 @@ create table if not exists public.projects (
 );
 
 alter table public.projects add column if not exists content_blocks jsonb not null default '[]'::jsonb;
+alter table public.projects add column if not exists content_styles jsonb not null default '{"imageSpacing":24,"imageLayout":"contained","imageBackground":"none"}'::jsonb;
 
 -- 3. Project images table (preview thumbnails & detail gallery slides)
 create table if not exists public.project_images (

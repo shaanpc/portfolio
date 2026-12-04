@@ -48,6 +48,18 @@ export interface ContentBlock {
   title?: string;
 }
 
+export interface ProjectStyles {
+  imageSpacing: number;
+  imageLayout: "full" | "contained";
+  imageBackground: "none" | "surface" | "dark";
+}
+
+export const DEFAULT_PROJECT_STYLES: ProjectStyles = {
+  imageSpacing: 24,
+  imageLayout: "contained",
+  imageBackground: "none",
+};
+
 export interface Work {
   /** Public URL slug used by /work/$projectSlug */
   id: string;
@@ -66,6 +78,7 @@ export interface Work {
   previewImages?: string[];
   gallery?: string[];
   contentBlocks?: ContentBlock[];
+  contentStyles?: ProjectStyles;
   behanceUrl?: string;
   contraUrl?: string;
   featured?: boolean;
@@ -312,6 +325,25 @@ export function resolveEmbedTarget(
   return { kind: "iframe", src: parsed.toString() };
 }
 
+export function normalizeProjectStyles(raw: unknown): ProjectStyles {
+  if (!raw || typeof raw !== "object") {
+    return { ...DEFAULT_PROJECT_STYLES };
+  }
+  const s = raw as Partial<ProjectStyles>;
+  const spacing =
+    typeof s.imageSpacing === "number" && Number.isFinite(s.imageSpacing)
+      ? Math.max(0, Math.min(80, Math.round(s.imageSpacing)))
+      : DEFAULT_PROJECT_STYLES.imageSpacing;
+  return {
+    imageSpacing: spacing,
+    imageLayout: s.imageLayout === "full" ? "full" : "contained",
+    imageBackground:
+      s.imageBackground === "surface" || s.imageBackground === "dark"
+        ? s.imageBackground
+        : "none",
+  };
+}
+
 export function normalizeWork(raw: Partial<Work>, fallbackIndex = 0): Work {
   const title = (raw.title ?? "Untitled Work").trim() || "Untitled Work";
   const gallery = Array.isArray(raw.gallery)
@@ -321,6 +353,9 @@ export function normalizeWork(raw: Partial<Work>, fallbackIndex = 0): Work {
     ? raw.previewImages.map((item) => String(item).trim()).filter(Boolean)
     : undefined;
   const contentBlocks = normalizeContentBlocks(raw.contentBlocks);
+  const contentStyles = raw.contentStyles
+    ? normalizeProjectStyles(raw.contentStyles)
+    : undefined;
 
   return {
     id:
@@ -340,6 +375,7 @@ export function normalizeWork(raw: Partial<Work>, fallbackIndex = 0): Work {
     previewImages: previewImages && previewImages.length > 0 ? previewImages : undefined,
     gallery: gallery && gallery.length > 0 ? gallery : undefined,
     contentBlocks: contentBlocks.length > 0 ? contentBlocks : undefined,
+    contentStyles,
     behanceUrl: raw.behanceUrl?.trim() || undefined,
     contraUrl: raw.contraUrl?.trim() || undefined,
     featured: Boolean(raw.featured),
@@ -370,6 +406,7 @@ interface SupabaseProjectRow {
   behance_url?: string | null;
   contra_url?: string | null;
   content_blocks?: unknown;
+  content_styles?: unknown;
   status?: string | null;
   is_featured?: boolean | null;
   display_order?: number | null;
@@ -399,6 +436,9 @@ export function mapSupabaseRowToWork(row: SupabaseProjectRow, idx = 0): Work {
   });
 
   const contentBlocks = normalizeContentBlocks(row.content_blocks);
+  const contentStyles = row.content_styles
+    ? normalizeProjectStyles(row.content_styles)
+    : undefined;
 
   return normalizeWork(
     {
@@ -417,6 +457,7 @@ export function mapSupabaseRowToWork(row: SupabaseProjectRow, idx = 0): Work {
       previewImages: previewImages.length > 0 ? previewImages : undefined,
       gallery: gallery.length > 0 ? gallery : undefined,
       contentBlocks: contentBlocks.length > 0 ? contentBlocks : undefined,
+      contentStyles,
       behanceUrl: row.behance_url ?? undefined,
       contraUrl: row.contra_url ?? undefined,
       featured: Boolean(row.is_featured),

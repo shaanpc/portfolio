@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowLeft, ArrowUpRight, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import {
+  DEFAULT_PROJECT_STYLES,
   extractGalleryFromBlocks,
   resolveEmbedTarget,
   sanitizeRichTextHtml,
@@ -23,6 +24,7 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
 
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const contentBlocks = work?.contentBlocks ?? [];
+  const contentStyles = work?.contentStyles ?? DEFAULT_PROJECT_STYLES;
   const hasBlocks = contentBlocks.length > 0;
   const blockImages = hasBlocks ? extractGalleryFromBlocks(contentBlocks) : [];
   const allImages = work
@@ -209,30 +211,48 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
       {/* Ordered Content Blocks (Behance-style) or Legacy Multi-plate Gallery */}
       {hasBlocks ? (
         <section className="mt-16 border-t border-rule pt-12 md:mt-20">
-          <div className="space-y-10 md:space-y-14">
+          <div
+            className={
+              contentStyles.imageBackground === "dark"
+                ? "bg-[#0d0d0d] py-6"
+                : contentStyles.imageBackground === "surface"
+                  ? "bg-surface py-6"
+                  : ""
+            }
+          >
             {contentBlocks.map((block: ContentBlock, blockIdx: number) => {
+              const prevBlock = blockIdx > 0 ? contentBlocks[blockIdx - 1] : null;
+              const topMarginPx =
+                blockIdx === 0
+                  ? 0
+                  : prevBlock?.type === "image" && block.type === "image"
+                    ? contentStyles.imageSpacing
+                    : 48;
+
               if (block.type === "image" && block.imageUrl) {
                 const imgIdx = allImages.indexOf(block.imageUrl);
+                const imgMaxWidthClass =
+                  contentStyles.imageLayout === "full"
+                    ? "w-full max-w-none"
+                    : "mx-auto w-full max-w-[1180px]";
                 return (
-                  <Reveal key={block.id} delay={(blockIdx % 2) * 50}>
-                    <figure className="space-y-3">
-                      <div className="bg-surface">
-                        <button
-                          type="button"
-                          onClick={() => setLightboxIndex(imgIdx >= 0 ? imgIdx : 0)}
-                          className="group block w-full cursor-zoom-in overflow-hidden focus-visible:outline-2 focus-visible:outline-primary"
-                          aria-label={`Open ${work.title} image full screen`}
-                        >
-                          <img
-                            src={block.imageUrl}
-                            alt={block.caption || `${work.title} — image ${blockIdx + 1}`}
-                            loading="lazy"
-                            className="mx-auto block w-full max-w-[1180px] object-contain transition-transform duration-500 ease-out group-hover:scale-[1.008]"
-                          />
-                        </button>
-                      </div>
+                  <Reveal key={block.id} delay={(blockIdx % 2) * 40}>
+                    <figure style={{ marginTop: `${topMarginPx}px` }}>
+                      <button
+                        type="button"
+                        onClick={() => setLightboxIndex(imgIdx >= 0 ? imgIdx : 0)}
+                        className="group block w-full cursor-zoom-in overflow-hidden focus-visible:outline-2 focus-visible:outline-primary"
+                        aria-label={`Open ${work.title} image full screen`}
+                      >
+                        <img
+                          src={block.imageUrl}
+                          alt={block.caption || `${work.title} — image ${blockIdx + 1}`}
+                          loading="lazy"
+                          className={`block ${imgMaxWidthClass} object-contain`}
+                        />
+                      </button>
                       {block.caption && (
-                        <figcaption className="text-xs text-muted-foreground">
+                        <figcaption className="mt-3 text-xs text-muted-foreground">
                           {block.caption}
                         </figcaption>
                       )}
@@ -253,6 +273,7 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
                   <Reveal key={block.id} delay={40}>
                     <div
                       style={{
+                        marginTop: `${topMarginPx}px`,
                         textAlign: block.textAlign ?? "left",
                         color: block.textColor || undefined,
                       }}
@@ -270,7 +291,10 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
                     : "grid-cols-1 sm:grid-cols-2";
                 return (
                   <Reveal key={block.id} delay={50}>
-                    <div className={`grid gap-5 md:gap-6 ${colsClass}`}>
+                    <div
+                      style={{ marginTop: `${topMarginPx}px` }}
+                      className={`grid gap-5 md:gap-6 ${colsClass}`}
+                    >
                       {(block.gridImages ?? []).map((url, gIdx) => {
                         const imgIdx = allImages.indexOf(url);
                         return (
@@ -306,7 +330,10 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
                 if (resolved.kind === "invalid") return null;
                 return (
                   <Reveal key={block.id} delay={50}>
-                    <figure className="mx-auto max-w-[1180px] space-y-2.5">
+                    <figure
+                      style={{ marginTop: `${topMarginPx}px` }}
+                      className="mx-auto max-w-[1180px] space-y-2.5"
+                    >
                       {resolved.kind === "video" && (
                         <video
                           src={resolved.src}

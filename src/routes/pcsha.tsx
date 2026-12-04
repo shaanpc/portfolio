@@ -51,6 +51,7 @@ import { isSupabaseConfigured } from "@/lib/supabase";
 import {
   createWorkSlug,
   DEFAULT_COVER_POSITION,
+  DEFAULT_PROJECT_STYLES,
   DEFAULT_SITE_SETTINGS,
   extractGalleryFromBlocks,
   resolveEmbedTarget,
@@ -265,6 +266,7 @@ function PcshaCmsPage() {
       previewImages: work.previewImages ?? [],
       gallery: work.gallery ?? [],
       contentBlocks: hydratedBlocks,
+      contentStyles: work.contentStyles ?? { ...DEFAULT_PROJECT_STYLES },
     });
     setSection("editor");
     setMobileMenuOpen(false);
@@ -761,7 +763,7 @@ function PcshaCmsPage() {
     ).padStart(2, "0");
 
   return (
-    <div className="min-h-screen bg-neutral-50 text-neutral-950 lg:flex">
+    <div className="min-h-screen w-full overflow-x-clip bg-neutral-50 text-neutral-950 lg:flex">
       {/* Toast Notification */}
       {toast && (
         <div
@@ -797,24 +799,24 @@ function PcshaCmsPage() {
 
       {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col justify-between border-r border-neutral-200 bg-white p-5 transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-40 flex w-72 shrink-0 flex-col justify-between border-r border-neutral-200 bg-white p-6 transition-transform duration-200 lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${
           mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
         <div>
-          <div className="flex items-center gap-3 px-2 pb-6">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-neutral-950 text-xs font-semibold text-white">
+          <div className="flex items-center gap-3 px-2 pb-7">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-neutral-950 text-sm font-semibold text-white">
               SP
             </div>
             <div>
-              <p className="font-heading text-sm font-semibold leading-tight">Shan pc CMS</p>
-              <p className="text-[11px] text-neutral-500">
+              <p className="font-heading text-base font-semibold leading-tight">Shan pc CMS</p>
+              <p className="text-xs text-neutral-500">
                 {session.mode === "supabase" ? "Supabase Live" : "Local Studio"}
               </p>
             </div>
           </div>
 
-          <nav aria-label="Dashboard navigation" className="space-y-1">
+          <nav aria-label="Dashboard navigation" className="space-y-1.5">
             {navItems.map((item) => {
               const Icon = item.icon;
               const active = section === item.id;
@@ -830,7 +832,7 @@ function PcshaCmsPage() {
                       setMobileMenuOpen(false);
                     }
                   }}
-                  className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium transition ${
+                  className={`flex w-full items-center gap-3 rounded-lg px-3.5 py-2.5 text-left text-[15px] font-medium transition ${
                     active
                       ? "bg-neutral-950 text-white"
                       : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950"
@@ -867,27 +869,27 @@ function PcshaCmsPage() {
       </aside>
 
       {/* Main Content */}
-      <main className="min-w-0 flex-1 p-5 sm:p-8 lg:p-10">
+      <main className="min-w-0 flex-1 px-5 py-6 sm:px-8 sm:py-8 lg:px-10 lg:py-9 xl:px-12">
         {loadingData ? (
-          <div className="py-20 text-center text-sm text-neutral-500">Loading workspace…</div>
+          <div className="py-24 text-center text-base text-neutral-500">Loading workspace…</div>
         ) : (
           <>
             {/* OVERVIEW */}
             {section === "overview" && (
-              <div className="mx-auto max-w-5xl space-y-8">
+              <div className="w-full space-y-8">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
-                    <h1 className="font-heading text-2xl font-semibold tracking-tight">
+                    <h1 className="font-heading text-3xl font-semibold tracking-tight">
                       Overview
                     </h1>
-                    <p className="mt-1 text-sm text-neutral-500">
+                    <p className="mt-1.5 text-base text-neutral-500">
                       Manage projects, drafts, categories, and cover framing.
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={startCreateNew}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-neutral-950 px-4 py-2.5 text-xs font-medium text-white transition hover:bg-neutral-800"
+                    className="inline-flex items-center gap-2 rounded-lg bg-neutral-950 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-neutral-800"
                   >
                     <Plus className="h-4 w-4" />
                     <span>Add New Project</span>
@@ -895,7 +897,7 @@ function PcshaCmsPage() {
                 </div>
 
                 {/* Stats */}
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
                   {[
                     { label: "Total Projects", value: projects.length },
                     { label: "Published", value: publishedCount },
@@ -904,10 +906,10 @@ function PcshaCmsPage() {
                   ].map((stat) => (
                     <div
                       key={stat.label}
-                      className="rounded-xl border border-neutral-200 bg-white p-5 shadow-xs"
+                      className="rounded-xl border border-neutral-200 bg-white p-6 shadow-xs"
                     >
-                      <p className="text-xs font-medium text-neutral-500">{stat.label}</p>
-                      <p className="mt-2 font-heading text-3xl font-semibold text-neutral-950">
+                      <p className="text-sm font-medium text-neutral-500">{stat.label}</p>
+                      <p className="mt-2 font-heading text-4xl font-semibold text-neutral-950">
                         {stat.value}
                       </p>
                     </div>
@@ -916,12 +918,12 @@ function PcshaCmsPage() {
 
                 {/* Recent Projects */}
                 <div className="rounded-xl border border-neutral-200 bg-white shadow-xs">
-                  <div className="flex items-center justify-between border-b border-neutral-200 px-5 py-4">
-                    <h2 className="text-sm font-semibold text-neutral-950">Recent Projects</h2>
+                  <div className="flex items-center justify-between border-b border-neutral-200 px-6 py-4">
+                    <h2 className="text-base font-semibold text-neutral-950">Recent Projects</h2>
                     <button
                       type="button"
                       onClick={() => setSection("projects")}
-                      className="text-xs font-medium text-neutral-600 hover:text-neutral-950"
+                      className="text-sm font-medium text-neutral-600 hover:text-neutral-950"
                     >
                       View all →
                     </button>
@@ -931,25 +933,25 @@ function PcshaCmsPage() {
                     {projects.slice(0, 6).map((p) => (
                       <div
                         key={p.id}
-                        className="flex flex-wrap items-center justify-between gap-4 px-5 py-3.5"
+                        className="flex flex-wrap items-center justify-between gap-4 px-6 py-4"
                       >
-                        <div className="flex min-w-0 items-center gap-3.5">
+                        <div className="flex min-w-0 items-center gap-4">
                           <img
                             src={p.imageSrc}
                             alt={p.title}
-                            className="h-11 w-14 shrink-0 rounded-lg border border-neutral-200 object-cover"
+                            className="h-14 w-20 shrink-0 rounded-lg border border-neutral-200 object-cover"
                           />
                           <div className="min-w-0">
-                            <p className="truncate text-sm font-medium text-neutral-950">
+                            <p className="truncate text-base font-medium text-neutral-950">
                               {p.title}
                             </p>
-                            <p className="text-xs text-neutral-500">{p.category}</p>
+                            <p className="text-sm text-neutral-500">{p.category}</p>
                           </div>
                         </div>
 
                         <div className="flex items-center gap-3">
                           <span
-                            className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
+                            className={`rounded-full px-3 py-1 text-xs font-medium ${
                               p.status === "draft"
                                 ? "bg-amber-50 text-amber-800"
                                 : "bg-emerald-50 text-emerald-700"
@@ -957,15 +959,15 @@ function PcshaCmsPage() {
                           >
                             {p.status === "draft" ? "Draft" : "Published"}
                           </span>
-                          <span className="hidden text-xs text-neutral-400 sm:inline">
+                          <span className="hidden text-sm text-neutral-400 sm:inline">
                             {p.updatedAt ? new Date(p.updatedAt).toLocaleDateString() : p.year || "—"}
                           </span>
                           <button
                             type="button"
                             onClick={() => startEditProject(p)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-neutral-200 px-2.5 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-50"
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-200 px-3.5 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50"
                           >
-                            <Pencil className="h-3 w-3" />
+                            <Pencil className="h-3.5 w-3.5" />
                             <span>Edit</span>
                           </button>
                         </div>
@@ -978,13 +980,13 @@ function PcshaCmsPage() {
 
             {/* ALL PROJECTS */}
             {section === "projects" && (
-              <div className="mx-auto max-w-6xl space-y-6">
+              <div className="w-full space-y-6">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
-                    <h1 className="font-heading text-2xl font-semibold tracking-tight">
+                    <h1 className="font-heading text-3xl font-semibold tracking-tight">
                       All Projects ({filteredProjects.length})
                     </h1>
-                    <p className="mt-1 text-sm text-neutral-500">
+                    <p className="mt-1.5 text-base text-neutral-500">
                       Drag rows to reorder, toggle publish status, duplicate, or edit.
                     </p>
                   </div>
@@ -1172,32 +1174,32 @@ function PcshaCmsPage() {
 
             {/* ADD / EDIT PROJECT */}
             {section === "editor" && (
-              <div className="mx-auto max-w-5xl space-y-6">
+              <div className="w-full space-y-7">
                 <div className="flex flex-wrap items-center justify-between gap-4">
                   <div>
-                    <h1 className="font-heading text-2xl font-semibold tracking-tight">
+                    <h1 className="font-heading text-3xl font-semibold tracking-tight">
                       {editingOriginalId ? `Edit: ${draft.title || "Project"}` : "Add New Project"}
                     </h1>
-                    <p className="mt-1 text-sm text-neutral-500">
+                    <p className="mt-1.5 text-base text-neutral-500">
                       Project #{editorProjectNum} ·{" "}
                       {draft.status === "published" ? "Published" : "Draft"}
                     </p>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2.5">
+                  <div className="flex flex-wrap items-center gap-3">
                     <button
                       type="button"
                       onClick={() => setPreviewModalWork(draft)}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-3.5 py-2 text-xs font-medium text-neutral-900 transition hover:bg-neutral-50"
+                      className="inline-flex items-center gap-2 rounded-lg border border-neutral-300 bg-white px-4 py-2.5 text-sm font-medium text-neutral-900 transition hover:bg-neutral-50"
                     >
-                      <Eye className="h-3.5 w-3.5" />
+                      <Eye className="h-4 w-4" />
                       <span>Preview Project</span>
                     </button>
                     <button
                       type="button"
                       disabled={savingProject}
                       onClick={() => void handleSaveProject("draft")}
-                      className="rounded-lg border border-neutral-300 bg-white px-4 py-2 text-xs font-medium text-neutral-900 transition hover:bg-neutral-50 disabled:opacity-50"
+                      className="rounded-lg border border-neutral-300 bg-white px-4 py-2.5 text-sm font-medium text-neutral-900 transition hover:bg-neutral-50 disabled:opacity-50"
                     >
                       Save as Draft
                     </button>
@@ -1205,7 +1207,7 @@ function PcshaCmsPage() {
                       type="button"
                       disabled={savingProject}
                       onClick={() => void handleSaveProject("published")}
-                      className="rounded-lg bg-neutral-950 px-4 py-2 text-xs font-medium text-white transition hover:bg-neutral-800 disabled:opacity-50"
+                      className="rounded-lg bg-neutral-950 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-neutral-800 disabled:opacity-50"
                     >
                       {savingProject ? "Saving…" : "Publish Project"}
                     </button>
@@ -1213,8 +1215,8 @@ function PcshaCmsPage() {
                 </div>
 
                 {/* Basic Information */}
-                <div className="space-y-4 rounded-xl border border-neutral-200 bg-white p-5">
-                  <h2 className="text-sm font-semibold text-neutral-950">Basic Information</h2>
+                <div className="space-y-5 rounded-xl border border-neutral-200 bg-white p-6">
+                  <h2 className="text-base font-semibold text-neutral-950">Basic Information</h2>
 
                   <div className="grid gap-4 sm:grid-cols-2">
                     <label className="block">
@@ -1409,6 +1411,13 @@ function PcshaCmsPage() {
                       gallery: extractGalleryFromBlocks(nextBlocks),
                     }))
                   }
+                  styles={draft.contentStyles ?? DEFAULT_PROJECT_STYLES}
+                  onStylesChange={(nextStyles) =>
+                    setDraft((d) => ({ ...d, contentStyles: nextStyles }))
+                  }
+                  featured={Boolean(draft.featured)}
+                  onFeaturedChange={(f) => setDraft((d) => ({ ...d, featured: f }))}
+                  status={draft.status}
                 />
 
                 {/* Live Preview */}
@@ -1418,10 +1427,10 @@ function PcshaCmsPage() {
 
             {/* CATEGORIES */}
             {section === "categories" && (
-              <div className="mx-auto max-w-3xl space-y-6">
+              <div className="w-full space-y-6">
                 <div>
-                  <h1 className="font-heading text-2xl font-semibold tracking-tight">Categories</h1>
-                  <p className="mt-1 text-sm text-neutral-500">
+                  <h1 className="font-heading text-3xl font-semibold tracking-tight">Categories</h1>
+                  <p className="mt-1.5 text-base text-neutral-500">
                     Manage portfolio disciplines available in the project editor and archive filters.
                   </p>
                 </div>
@@ -1477,12 +1486,12 @@ function PcshaCmsPage() {
 
             {/* PROFILE & LINKS */}
             {section === "links" && (
-              <div className="mx-auto max-w-3xl space-y-6">
+              <div className="w-full space-y-7">
                 <div>
-                  <h1 className="font-heading text-2xl font-semibold tracking-tight">
+                  <h1 className="font-heading text-3xl font-semibold tracking-tight">
                     Profile &amp; Links
                   </h1>
-                  <p className="mt-1 text-sm text-neutral-500">
+                  <p className="mt-1.5 text-base text-neutral-500">
                     Manage your public contact links, social profiles, and downloadable resume PDF.
                   </p>
                 </div>
@@ -1759,10 +1768,10 @@ function PcshaCmsPage() {
 
             {/* SETTINGS */}
             {section === "settings" && (
-              <div className="mx-auto max-w-3xl space-y-6">
+              <div className="w-full space-y-7">
                 <div>
-                  <h1 className="font-heading text-2xl font-semibold tracking-tight">Settings</h1>
-                  <p className="mt-1 text-sm text-neutral-500">
+                  <h1 className="font-heading text-3xl font-semibold tracking-tight">Settings</h1>
+                  <p className="mt-1.5 text-base text-neutral-500">
                     Configure owner profile, defaults, numbering, and account details.
                   </p>
                 </div>

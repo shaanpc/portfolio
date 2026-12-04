@@ -16,24 +16,32 @@ import {
   Link2,
   List,
   ListOrdered,
+  Pencil,
   Plus,
-  RefreshCw,
   Smartphone,
   Trash2,
   Type,
+  X,
 } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { deleteCmsStorageFile, uploadCmsImage } from "@/lib/cms";
 import {
+  DEFAULT_PROJECT_STYLES,
   resolveEmbedTarget,
   sanitizeRichTextHtml,
   type ContentBlock,
   type ContentBlockType,
+  type ProjectStyles,
 } from "@/lib/works";
 
 interface ProjectContentBuilderProps {
   blocks: ContentBlock[];
   onChange: (next: ContentBlock[]) => void;
+  styles?: ProjectStyles;
+  onStylesChange?: (next: ProjectStyles) => void;
+  featured?: boolean;
+  onFeaturedChange?: (next: boolean) => void;
+  status?: "published" | "draft";
 }
 
 const BLOCK_CATALOG: {
@@ -374,10 +382,360 @@ function EmbedBlockPreview({
   );
 }
 
-export function ProjectContentBuilder({ blocks, onChange }: ProjectContentBuilderProps) {
+function ImageBlockCanvasItem({
+  block,
+  idx,
+  total,
+  isUploading,
+  onUpload,
+  onUpdate,
+  onMove,
+  onDelete,
+  onDragStart,
+  onDrop,
+}: {
+  block: ContentBlock;
+  idx: number;
+  total: number;
+  isUploading: boolean;
+  onUpload: (file: File | null, prevUrl?: string) => void;
+  onUpdate: (patch: Partial<ContentBlock>) => void;
+  onMove: (dir: -1 | 1) => void;
+  onDelete: () => void;
+  onDragStart: () => void;
+  onDrop: () => void;
+}) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [captionOpen, setCaptionOpen] = useState(false);
+  const [captionDraft, setCaptionDraft] = useState(block.caption ?? "");
+  const [reorderActive, setReorderActive] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    setCaptionDraft(block.caption ?? "");
+  }, [block.caption]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    function onDocPointerDown(e: MouseEvent) {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    }
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") setMenuOpen(false);
+    }
+    document.addEventListener("mousedown", onDocPointerDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onDocPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [menuOpen]);
+
+  if (!block.imageUrl) {
+    return (
+      <div
+        ref={containerRef}
+        draggable
+        onDragStart={onDragStart}
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={onDrop}
+        className="relative"
+      >
+        <button
+          type="button"
+          onClick={onDelete}
+          aria-label="Remove empty image block"
+          className="absolute right-3 top-3 rounded-full bg-white p-1.5 text-neutral-500 shadow-xs hover:text-neutral-950"
+        >
+          <X className="h-3.5 w-3.5" />
+        </button>
+        <label className="flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-neutral-300 bg-neutral-50 px-4 py-10 text-center transition hover:border-neutral-950">
+          <ImageIcon className="mb-2 h-6 w-6 text-neutral-400" />
+          <span className="text-xs font-medium text-neutral-800">
+            {isUploading ? "Uploading image…" : "Click to upload high-resolution image"}
+          </span>
+          <span className="mt-0.5 text-[11px] text-neutral-400">
+            JPG, JPEG, PNG, or WebP
+          </span>
+          <input
+            type="file"
+            accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+            disabled={isUploading}
+            onChange={(e) => {
+              const f = e.target.files?.[0] ?? null;
+              e.target.value = "";
+              onUpload(f);
+            }}
+            className="sr-only"
+          />
+        </label>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      ref={containerRef}
+      draggable={reorderActive}
+      onDragStart={onDragStart}
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={() => {
+        onDrop();
+        setReorderActive(false);
+      }}
+      className={`group relative ${
+        reorderActive ? "ring-2 ring-[#0057ff] ring-offset-2" : ""
+      }`}
+    >
+      {/* Hidden file input for Replace Image */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+        disabled={isUploading}
+        onChange={(e) => {
+          const f = e.target.files?.[0] ?? null;
+          e.target.value = "";
+          onUpload(f, block.imageUrl);
+        }}
+        className="sr-only"
+      />
+
+      {/* Borderless image preserving original aspect ratio */}
+      <img
+        src={block.imageUrl}
+        alt={block.caption || "Project block image"}
+        onClick={() => setMenuOpen((v) => !v)}
+        className="block h-auto w-full cursor-pointer select-none"
+      />
+
+      {/* Uploading indicator */}
+      {isUploading && (
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/35 text-xs font-medium text-white">
+          Uploading replacement…
+        </div>
+      )}
+
+      {/* Behance-style blue edit pencil trigger (visible on hover/focus/open, always visible on mobile) */}
+      <div
+        className={`absolute left-3 top-3 z-20 transition-opacity duration-150 ${
+          menuOpen || reorderActive
+            ? "opacity-100"
+            : "opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
+        }`}
+      >
+        <button
+          type="button"
+          aria-label="Edit image block"
+          aria-expanded={menuOpen}
+          aria-haspopup="menu"
+          onClick={(e) => {
+            e.stopPropagation();
+            setMenuOpen((v) => !v);
+          }}
+          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-[#0057ff] text-white shadow-md transition hover:bg-[#0046d5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0057ff]"
+        >
+          <Pencil className="h-3.5 w-3.5" />
+        </button>
+
+        {menuOpen && (
+          <div
+            role="menu"
+            className="mt-1.5 w-44 rounded-lg border border-neutral-200 bg-white py-1.5 shadow-lg"
+          >
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setMenuOpen(false);
+                setReorderActive((v) => !v);
+              }}
+              className="flex w-full items-center px-3.5 py-2 text-left text-xs font-medium text-neutral-800 transition hover:bg-neutral-100"
+            >
+              Reorder Project
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setMenuOpen(false);
+                setCaptionOpen(true);
+              }}
+              className="flex w-full items-center px-3.5 py-2 text-left text-xs font-medium text-neutral-800 transition hover:bg-neutral-100"
+            >
+              {block.caption ? "Edit Caption" : "Add Caption"}
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setMenuOpen(false);
+                fileInputRef.current?.click();
+              }}
+              className="flex w-full items-center px-3.5 py-2 text-left text-xs font-medium text-neutral-800 transition hover:bg-neutral-100"
+            >
+              Replace Image
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setMenuOpen(false);
+                setConfirmDelete(true);
+              }}
+              className="flex w-full items-center px-3.5 py-2 text-left text-xs font-medium text-red-600 transition hover:bg-red-50"
+            >
+              Delete Image
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Inline Reorder controls when Reorder Project is active */}
+      {reorderActive && (
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#0057ff]/30 bg-[#0057ff]/5 px-3 py-2 text-xs text-neutral-800">
+          <span className="flex items-center gap-1.5 font-medium">
+            <GripVertical className="h-3.5 w-3.5 text-[#0057ff]" />
+            Drag this image onto another block or use arrows to reorder
+          </span>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              disabled={idx === 0}
+              onClick={() => onMove(-1)}
+              className="rounded border border-neutral-200 bg-white px-2 py-1 text-[11px] font-medium hover:bg-neutral-50 disabled:opacity-40"
+            >
+              Move Up
+            </button>
+            <button
+              type="button"
+              disabled={idx === total - 1}
+              onClick={() => onMove(1)}
+              className="rounded border border-neutral-200 bg-white px-2 py-1 text-[11px] font-medium hover:bg-neutral-50 disabled:opacity-40"
+            >
+              Move Down
+            </button>
+            <button
+              type="button"
+              onClick={() => setReorderActive(false)}
+              className="rounded bg-neutral-950 px-2.5 py-1 text-[11px] font-medium text-white"
+            >
+              Done
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Delete confirmation */}
+      {confirmDelete && (
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
+          <span className="font-medium">Delete this image from the project?</span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setConfirmDelete(false)}
+              className="rounded border border-neutral-200 bg-white px-2.5 py-1 text-[11px] font-medium text-neutral-700 hover:bg-neutral-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setConfirmDelete(false);
+                onDelete();
+              }}
+              className="rounded bg-red-600 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-red-700"
+            >
+              Delete
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Caption editor */}
+      {captionOpen ? (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            onUpdate({ caption: captionDraft.trim() });
+            setCaptionOpen(false);
+          }}
+          className="mt-2 flex flex-wrap items-center gap-2"
+        >
+          <input
+            type="text"
+            autoFocus
+            value={captionDraft}
+            onChange={(e) => setCaptionDraft(e.target.value)}
+            placeholder="Add an optional image caption…"
+            className="min-w-[200px] flex-1 rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs outline-none focus:border-neutral-950"
+          />
+          <button
+            type="submit"
+            className="rounded-lg bg-neutral-950 px-3 py-1.5 text-xs font-medium text-white"
+          >
+            Save
+          </button>
+          {block.caption && (
+            <button
+              type="button"
+              onClick={() => {
+                setCaptionDraft("");
+                onUpdate({ caption: "" });
+                setCaptionOpen(false);
+              }}
+              className="rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50"
+            >
+              Remove
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              setCaptionDraft(block.caption ?? "");
+              setCaptionOpen(false);
+            }}
+            className="rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-xs font-medium text-neutral-700"
+          >
+            Cancel
+          </button>
+        </form>
+      ) : (
+        block.caption && (
+          <p className="mt-2 text-xs text-neutral-500">{block.caption}</p>
+        )
+      )}
+    </div>
+  );
+}
+
+export function ProjectContentBuilder({
+  blocks,
+  onChange,
+  styles = DEFAULT_PROJECT_STYLES,
+  onStylesChange,
+  featured = false,
+  onFeaturedChange,
+  status = "draft",
+}: ProjectContentBuilderProps) {
   const [uploadingBlockId, setUploadingBlockId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [rightTab, setRightTab] = useState<"content" | "styles" | "settings">("content");
   const dragIdRef = useRef<string | null>(null);
+
+  const imageContainerClass =
+    styles.imageLayout === "full" ? "w-full" : "mx-auto w-full max-w-[920px]";
+  const imageBgClass =
+    styles.imageBackground === "dark"
+      ? "bg-neutral-950"
+      : styles.imageBackground === "surface"
+        ? "bg-neutral-100"
+        : "";
 
   function reindex(list: ContentBlock[]): ContentBlock[] {
     return list.map((b, idx) => ({ ...b, order: idx }));
@@ -472,17 +830,17 @@ export function ProjectContentBuilder({ blocks, onChange }: ProjectContentBuilde
   }
 
   return (
-    <section className="rounded-xl border border-neutral-200 bg-white p-5">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 pb-4">
+    <section className="rounded-xl border border-neutral-200 bg-white p-6">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 pb-4">
         <div>
-          <h3 className="text-sm font-semibold text-neutral-950">
+          <h3 className="text-base font-semibold text-neutral-950">
             C. Project Content Builder
           </h3>
-          <p className="mt-0.5 text-xs text-neutral-500">
+          <p className="mt-0.5 text-sm text-neutral-500">
             Build your case study with ordered images, rich text, photo grids, media, embeds, prototypes, and 3D blocks.
           </p>
         </div>
-        <span className="rounded-full bg-neutral-100 px-2.5 py-1 text-[11px] font-medium text-neutral-600">
+        <span className="rounded-full bg-neutral-100 px-3 py-1 text-xs font-medium text-neutral-600">
           {blocks.length} {blocks.length === 1 ? "block" : "blocks"}
         </span>
       </div>
@@ -493,9 +851,9 @@ export function ProjectContentBuilder({ blocks, onChange }: ProjectContentBuilde
         </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
+      <div className="grid gap-7 lg:grid-cols-12 lg:items-start">
         {/* Central Editing Canvas */}
-        <div className="space-y-4 lg:col-span-8">
+        <div className={`lg:col-span-9 ${imageBgClass ? `rounded-xl p-4 ${imageBgClass}` : ""}`}>
           {blocks.length === 0 ? (
             <div className="rounded-xl border border-dashed border-neutral-300 bg-neutral-50/70 px-6 py-12 text-center">
               <p className="font-heading text-lg font-medium text-neutral-900">
@@ -526,6 +884,40 @@ export function ProjectContentBuilder({ blocks, onChange }: ProjectContentBuilde
               const metaItem = BLOCK_CATALOG.find((c) => c.type === block.type);
               const Icon = metaItem?.icon ?? ImageIcon;
               const isUploading = uploadingBlockId === block.id;
+              const prevBlock = idx > 0 ? blocks[idx - 1] : null;
+              const topMarginPx =
+                idx === 0
+                  ? 0
+                  : prevBlock?.type === "image" && block.type === "image"
+                    ? styles.imageSpacing
+                    : 24;
+
+              if (block.type === "image") {
+                return (
+                  <div
+                    key={block.id}
+                    style={{ marginTop: `${topMarginPx}px` }}
+                    className={imageContainerClass}
+                  >
+                    <ImageBlockCanvasItem
+                      block={block}
+                      idx={idx}
+                      total={blocks.length}
+                      isUploading={isUploading}
+                      onUpload={(file, prevUrl) =>
+                        void handleSingleImageUpload(block.id, file, prevUrl)
+                      }
+                      onUpdate={(patch) => updateBlock(block.id, patch)}
+                      onMove={(dir) => moveBlock(idx, dir)}
+                      onDelete={() => void removeBlock(idx)}
+                      onDragStart={() => {
+                        dragIdRef.current = block.id;
+                      }}
+                      onDrop={() => handleDropReorder(block.id)}
+                    />
+                  </div>
+                );
+              }
 
               return (
                 <div
@@ -536,6 +928,7 @@ export function ProjectContentBuilder({ blocks, onChange }: ProjectContentBuilde
                   }}
                   onDragOver={(e) => e.preventDefault()}
                   onDrop={() => handleDropReorder(block.id)}
+                  style={{ marginTop: `${topMarginPx}px` }}
                   className="rounded-xl border border-neutral-200 bg-white p-4 shadow-2xs transition hover:border-neutral-300"
                 >
                   {/* Block Toolbar */}
@@ -595,67 +988,6 @@ export function ProjectContentBuilder({ blocks, onChange }: ProjectContentBuilde
                   </div>
 
                   {/* Block Body */}
-                  {block.type === "image" && (
-                    <div className="space-y-3">
-                      {block.imageUrl ? (
-                        <div className="space-y-2.5">
-                          <div className="overflow-hidden rounded-lg border border-neutral-200 bg-neutral-50">
-                            <img
-                              src={block.imageUrl}
-                              alt={block.caption || "Project block image"}
-                              className="mx-auto max-h-[420px] w-full object-contain"
-                            />
-                          </div>
-                          <div className="flex flex-wrap items-center gap-2">
-                            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-50">
-                              <RefreshCw className="h-3 w-3" />
-                              <span>{isUploading ? "Uploading…" : "Replace Image"}</span>
-                              <input
-                                type="file"
-                                accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
-                                disabled={isUploading}
-                                onChange={(e) => {
-                                  const f = e.target.files?.[0] ?? null;
-                                  e.target.value = "";
-                                  void handleSingleImageUpload(block.id, f, block.imageUrl);
-                                }}
-                                className="sr-only"
-                              />
-                            </label>
-                            <input
-                              type="text"
-                              value={block.caption ?? ""}
-                              onChange={(e) => updateBlock(block.id, { caption: e.target.value })}
-                              placeholder="Optional image caption…"
-                              className="flex-1 rounded-lg border border-neutral-200 px-3 py-1.5 text-xs outline-none focus:border-neutral-950"
-                            />
-                          </div>
-                        </div>
-                      ) : (
-                        <label className="flex cursor-pointer flex-col items-center justify-center rounded-lg border border-dashed border-neutral-300 bg-neutral-50 px-4 py-8 text-center transition hover:border-neutral-950">
-                          <ImageIcon className="mb-2 h-6 w-6 text-neutral-400" />
-                          <span className="text-xs font-medium text-neutral-800">
-                            {isUploading ? "Uploading image…" : "Click to upload high-resolution image"}
-                          </span>
-                          <span className="mt-0.5 text-[11px] text-neutral-400">
-                            JPG, JPEG, PNG, or WebP
-                          </span>
-                          <input
-                            type="file"
-                            accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
-                            disabled={isUploading}
-                            onChange={(e) => {
-                              const f = e.target.files?.[0] ?? null;
-                              e.target.value = "";
-                              void handleSingleImageUpload(block.id, f);
-                            }}
-                            className="sr-only"
-                          />
-                        </label>
-                      )}
-                    </div>
-                  )}
-
                   {block.type === "text" && (
                     <RichTextBlockEditor
                       block={block}
@@ -774,35 +1106,211 @@ export function ProjectContentBuilder({ blocks, onChange }: ProjectContentBuilde
           )}
         </div>
 
-        {/* Right Sticky Add Content Panel */}
-        <aside className="rounded-xl border border-neutral-200 bg-neutral-50/60 p-4 lg:sticky lg:top-6 lg:col-span-4">
-          <p className="text-xs font-semibold uppercase tracking-wider text-neutral-500">
-            Add Content
-          </p>
-          <p className="mt-1 text-[11px] text-neutral-500">
-            Click a block to append it to your project canvas.
-          </p>
+        {/* Right Sticky Panel: Add Content + Edit Project (Styles / Settings) */}
+        <aside className="space-y-4 rounded-xl border border-neutral-200 bg-neutral-50/60 p-5 lg:sticky lg:top-6 lg:col-span-3">
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+              Add Content
+            </p>
+            <div className="mt-2.5 grid grid-cols-2 gap-2 lg:grid-cols-1">
+              {BLOCK_CATALOG.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.type}
+                    type="button"
+                    onClick={() => {
+                      setRightTab("content");
+                      addBlock(item.type);
+                    }}
+                    className="flex items-center gap-2.5 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-left transition hover:border-neutral-950 hover:bg-neutral-50"
+                  >
+                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-neutral-100 text-neutral-800">
+                      <Icon className="h-3.5 w-3.5" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-xs font-medium text-neutral-950">{item.label}</p>
+                      <p className="truncate text-[10px] text-neutral-500">{item.description}</p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
-          <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-1">
-            {BLOCK_CATALOG.map((item) => {
-              const Icon = item.icon;
-              return (
-                <button
-                  key={item.type}
-                  type="button"
-                  onClick={() => addBlock(item.type)}
-                  className="flex items-center gap-2.5 rounded-lg border border-neutral-200 bg-white px-3 py-2.5 text-left transition hover:border-neutral-950 hover:bg-neutral-50"
-                >
-                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-neutral-100 text-neutral-800">
-                    <Icon className="h-3.5 w-3.5" />
+          {/* Edit Project: Styles & Settings */}
+          <div className="border-t border-neutral-200 pt-4">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+              Edit Project
+            </p>
+            <div className="mt-2 grid grid-cols-2 gap-1.5 rounded-lg border border-neutral-200 bg-white p-1">
+              <button
+                type="button"
+                onClick={() => setRightTab(rightTab === "styles" ? "content" : "styles")}
+                className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition ${
+                  rightTab === "styles"
+                    ? "bg-neutral-950 text-white"
+                    : "text-neutral-700 hover:bg-neutral-100"
+                }`}
+              >
+                Styles
+              </button>
+              <button
+                type="button"
+                onClick={() => setRightTab(rightTab === "settings" ? "content" : "settings")}
+                className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition ${
+                  rightTab === "settings"
+                    ? "bg-neutral-950 text-white"
+                    : "text-neutral-700 hover:bg-neutral-100"
+                }`}
+              >
+                Settings
+              </button>
+            </div>
+
+            {rightTab === "styles" && onStylesChange && (
+              <div className="mt-3 space-y-4 rounded-lg border border-neutral-200 bg-white p-3.5">
+                <div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-medium text-neutral-800">Image Spacing</span>
+                    <span className="font-mono text-[11px] text-neutral-500">
+                      {styles.imageSpacing}px
+                    </span>
                   </div>
-                  <div className="min-w-0">
-                    <p className="text-xs font-medium text-neutral-950">{item.label}</p>
-                    <p className="truncate text-[10px] text-neutral-500">{item.description}</p>
+
+                  <div className="mt-2 grid grid-cols-2 gap-1.5">
+                    {[
+                      { label: "No spacing (0px)", value: 0 },
+                      { label: "Small (8px)", value: 8 },
+                      { label: "Medium (16px)", value: 16 },
+                      { label: "Large (24px)", value: 24 },
+                    ].map((preset) => (
+                      <button
+                        key={preset.value}
+                        type="button"
+                        onClick={() =>
+                          onStylesChange({ ...styles, imageSpacing: preset.value })
+                        }
+                        className={`rounded-md border px-2 py-1.5 text-[11px] font-medium transition ${
+                          styles.imageSpacing === preset.value
+                            ? "border-neutral-950 bg-neutral-950 text-white"
+                            : "border-neutral-200 text-neutral-700 hover:bg-neutral-50"
+                        }`}
+                      >
+                        {preset.label}
+                      </button>
+                    ))}
                   </div>
-                </button>
-              );
-            })}
+
+                  <div className="mt-2.5 flex items-center gap-2">
+                    <input
+                      type="range"
+                      min={0}
+                      max={80}
+                      step={2}
+                      value={styles.imageSpacing}
+                      onChange={(e) =>
+                        onStylesChange({
+                          ...styles,
+                          imageSpacing: Number(e.target.value),
+                        })
+                      }
+                      aria-label="Custom image spacing slider"
+                      className="flex-1 accent-neutral-950"
+                    />
+                    <input
+                      type="number"
+                      min={0}
+                      max={80}
+                      value={styles.imageSpacing}
+                      onChange={(e) => {
+                        const v = Math.max(0, Math.min(80, Number(e.target.value) || 0));
+                        onStylesChange({ ...styles, imageSpacing: v });
+                      }}
+                      aria-label="Custom image spacing px"
+                      className="w-14 rounded border border-neutral-200 px-2 py-1 text-right font-mono text-xs outline-none focus:border-neutral-950"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <span className="text-xs font-medium text-neutral-800">Image Layout</span>
+                  <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+                    {(
+                      [
+                        { label: "Contained", value: "contained" },
+                        { label: "Full Width", value: "full" },
+                      ] as const
+                    ).map((opt) => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() =>
+                          onStylesChange({ ...styles, imageLayout: opt.value })
+                        }
+                        className={`rounded-md border px-2.5 py-1.5 text-xs font-medium transition ${
+                          styles.imageLayout === opt.value
+                            ? "border-neutral-950 bg-neutral-950 text-white"
+                            : "border-neutral-200 text-neutral-700 hover:bg-neutral-50"
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <span className="text-xs font-medium text-neutral-800">Image Background</span>
+                  <div className="mt-1.5 grid grid-cols-3 gap-1.5">
+                    {(
+                      [
+                        { label: "None", value: "none" },
+                        { label: "Soft", value: "surface" },
+                        { label: "Dark", value: "dark" },
+                      ] as const
+                    ).map((opt) => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() =>
+                          onStylesChange({ ...styles, imageBackground: opt.value })
+                        }
+                        className={`rounded-md border px-2 py-1.5 text-[11px] font-medium transition ${
+                          styles.imageBackground === opt.value
+                            ? "border-neutral-950 bg-neutral-950 text-white"
+                            : "border-neutral-200 text-neutral-700 hover:bg-neutral-50"
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {rightTab === "settings" && (
+              <div className="mt-3 space-y-3 rounded-lg border border-neutral-200 bg-white p-3.5 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="font-medium text-neutral-700">Status</span>
+                  <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 font-medium capitalize text-neutral-800">
+                    {status}
+                  </span>
+                </div>
+                {onFeaturedChange && (
+                  <label className="flex cursor-pointer items-center justify-between gap-2 border-t border-neutral-100 pt-2.5">
+                    <span className="font-medium text-neutral-800">Show on Homepage</span>
+                    <input
+                      type="checkbox"
+                      checked={featured}
+                      onChange={(e) => onFeaturedChange(e.target.checked)}
+                      className="h-4 w-4 accent-neutral-950"
+                    />
+                  </label>
+                )}
+              </div>
+            )}
           </div>
         </aside>
       </div>

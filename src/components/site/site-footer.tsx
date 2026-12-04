@@ -1,19 +1,94 @@
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { motion, useMotionValue, useReducedMotion, useSpring } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { DEFAULT_SITE_SETTINGS, siteSettingsQueryOptions } from "@/lib/works";
 import { Reveal } from "./scroll-reveal";
+
+const MAGNETIC_RADIUS = 170;
 
 function MagneticEmailCta({ email }: { email: string }) {
   const prefersReducedMotion = Boolean(useReducedMotion());
   const ref = useRef<HTMLAnchorElement | null>(null);
+  const hoveredRef = useRef(false);
+
   const rawX = useMotionValue(0);
   const rawY = useMotionValue(0);
-  const x = useSpring(rawX, { stiffness: 260, damping: 20, mass: 0.4 });
-  const y = useSpring(rawY, { stiffness: 260, damping: 20, mass: 0.4 });
+  const textRawX = useMotionValue(0);
+  const textRawY = useMotionValue(0);
+  const arrowRawX = useMotionValue(0);
+  const arrowRawY = useMotionValue(0);
+  const rawScale = useMotionValue(1);
+
+  const x = useSpring(rawX, { stiffness: 170, damping: 11 });
+  const y = useSpring(rawY, { stiffness: 170, damping: 11 });
+  const textX = useSpring(textRawX, { stiffness: 220, damping: 12 });
+  const textY = useSpring(textRawY, { stiffness: 220, damping: 12 });
+  const arrowX = useSpring(arrowRawX, { stiffness: 220, damping: 12 });
+  const arrowY = useSpring(arrowRawY, { stiffness: 220, damping: 12 });
+  const scale = useSpring(rawScale, { stiffness: 400, damping: 16 });
 
   const trimmedEmail = email.trim();
+
+  useEffect(() => {
+    if (prefersReducedMotion || !trimmedEmail) return;
+
+    const reset = () => {
+      hoveredRef.current = false;
+      rawX.set(0);
+      rawY.set(0);
+      textRawX.set(0);
+      textRawY.set(0);
+      arrowRawX.set(0);
+      arrowRawY.set(0);
+      rawScale.set(1);
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse" || !ref.current) return;
+      const rect = ref.current.getBoundingClientRect();
+      const centerX = rect.left + rect.width / 2;
+      const centerY = rect.top + rect.height / 2;
+      const dx = e.clientX - centerX;
+      const dy = e.clientY - centerY;
+      const distance = Math.hypot(dx, dy);
+
+      if (distance > MAGNETIC_RADIUS) {
+        if (hoveredRef.current || rawX.get() !== 0 || rawY.get() !== 0) {
+          reset();
+        }
+        return;
+      }
+
+      const falloff = 1 - distance / MAGNETIC_RADIUS;
+      const isInside =
+        e.clientX >= rect.left &&
+        e.clientX <= rect.right &&
+        e.clientY >= rect.top &&
+        e.clientY <= rect.bottom;
+      hoveredRef.current = isInside;
+
+      const clamp = (v: number, max: number) => Math.max(-max, Math.min(max, v));
+      rawX.set(clamp(dx * 0.34 * (0.55 + falloff * 0.45), 26));
+      rawY.set(clamp(dy * 0.34 * (0.55 + falloff * 0.45), 18));
+
+      textRawX.set(clamp(dx * 0.14 * (0.5 + falloff * 0.5), 11));
+      textRawY.set(clamp(dy * 0.12 * (0.5 + falloff * 0.5), 7));
+
+      arrowRawX.set(clamp(dx * 0.2 * (0.5 + falloff * 0.5) + falloff * 5, 16));
+      arrowRawY.set(clamp(dy * 0.14 * (0.5 + falloff * 0.5), 8));
+
+      rawScale.set(isInside ? 1.04 : 1 + falloff * 0.025);
+    };
+
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    window.addEventListener("blur", reset);
+    return () => {
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("blur", reset);
+    };
+  }, [prefersReducedMotion, trimmedEmail, rawX, rawY, textRawX, textRawY, arrowRawX, arrowRawY, rawScale]);
+
   const baseClass =
     "group inline-flex items-center gap-2.5 rounded-full border border-[var(--contact-link)] bg-[var(--contact-link)] px-7 py-3 text-[15px] font-medium tracking-[-0.01em] text-[var(--contact-bg)] transition-colors duration-300";
 
@@ -38,27 +113,23 @@ function MagneticEmailCta({ email }: { email: string }) {
       ref={ref}
       href={mailtoHref}
       aria-label={`Send email to ${trimmedEmail}`}
-      style={prefersReducedMotion ? undefined : { x, y }}
-      onPointerMove={(e) => {
-        if (prefersReducedMotion || e.pointerType !== "mouse" || !ref.current) return;
-        const rect = ref.current.getBoundingClientRect();
-        const relX = (e.clientX - (rect.left + rect.width / 2)) / (rect.width / 2);
-        const relY = (e.clientY - (rect.top + rect.height / 2)) / (rect.height / 2);
-        rawX.set(relX * 8);
-        rawY.set(relY * 5);
-      }}
-      onPointerLeave={() => {
-        rawX.set(0);
-        rawY.set(0);
-      }}
-      whileTap={prefersReducedMotion ? undefined : { scale: 0.96 }}
+      style={prefersReducedMotion ? undefined : { x, y, scale }}
+      whileTap={prefersReducedMotion ? undefined : { scaleX: 0.96, scaleY: 0.93 }}
       className={`${baseClass} cursor-pointer hover:opacity-90`}
     >
-      <span>Let&apos;s work together.</span>
-      <ArrowRight
-        className="h-4 w-4 transition-transform duration-300 ease-out group-hover:translate-x-1"
+      <motion.span
+        style={prefersReducedMotion ? undefined : { x: textX, y: textY }}
+        className="inline-block"
+      >
+        Let&apos;s work together.
+      </motion.span>
+      <motion.span
+        style={prefersReducedMotion ? undefined : { x: arrowX, y: arrowY }}
+        className="inline-flex items-center"
         aria-hidden="true"
-      />
+      >
+        <ArrowRight className="h-4 w-4" />
+      </motion.span>
     </motion.a>
   );
 }
