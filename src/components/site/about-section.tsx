@@ -114,10 +114,10 @@ export function AboutSection({ works }: AboutSectionProps) {
           const nx = Math.max(-1.25, Math.min(1.25, (tileCenterX - centerX) / halfWidth));
           const nx2 = nx * nx;
 
-          const scale = 0.88 + 0.12 * nx2;
-          const rotateY = -nx * 24;
-          const rotateZ = curveSign * nx * 1.4;
-          const translateY = curveSign * nx2 * 10;
+          const scale = 0.94 + 0.06 * nx2;
+          const rotateY = -nx * 20;
+          const rotateZ = curveSign * nx * 1.1;
+          const translateY = curveSign * nx2 * 6;
 
           tile.style.transform = `perspective(1050px) translate3d(0, ${translateY.toFixed(1)}px, 0) rotateY(${rotateY.toFixed(2)}deg) rotateZ(${rotateZ.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
         }
@@ -146,7 +146,7 @@ export function AboutSection({ works }: AboutSectionProps) {
         <div
           ref={marqueeRef}
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-0 flex flex-col justify-center gap-3 overflow-hidden opacity-[0.42] select-none sm:gap-3.5 md:gap-4 dark:opacity-[0.46]"
+          className="pointer-events-none absolute inset-0 z-0 flex flex-col justify-center gap-3.5 overflow-hidden opacity-[0.42] select-none sm:gap-4 dark:opacity-[0.46]"
         >
           {ROW_CONFIG.map((_, rowIdx) => (
             <div key={rowIdx} className="w-full overflow-visible">
@@ -154,7 +154,7 @@ export function AboutSection({ works }: AboutSectionProps) {
                 ref={(el) => {
                   trackRefs.current[rowIdx] = el;
                 }}
-                className="flex w-max items-center gap-3 will-change-transform sm:gap-3.5 md:gap-4"
+                className="flex w-max items-center gap-2 will-change-transform sm:gap-2.5"
               >
                 {imageRows[rowIdx]?.map((src, imgIdx) => (
                   <div
