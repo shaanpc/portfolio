@@ -35,17 +35,17 @@ export function ProjectCard({
           />
         </Link>
 
-        <div className="mt-4 flex items-baseline justify-between gap-4 border-t border-rule pt-3">
+        <div className="mt-2.5 flex items-baseline justify-between gap-2 border-t border-rule pt-2 sm:mt-4 sm:gap-4 sm:pt-3">
           <Link
             to="/work/$projectSlug"
             params={{ projectSlug: work.id }}
             className="min-w-0 flex-1 focus-visible:outline-2 focus-visible:outline-primary"
           >
-            <p className="font-label text-[11px] text-muted-foreground">
+            <p className="truncate font-label text-[9px] text-muted-foreground sm:text-[11px]">
               <span className="text-primary">{num}</span> · {work.category}
               {work.year ? ` · ${work.year}` : ""}
             </p>
-            <h3 className="mt-1 truncate font-heading text-xl font-medium leading-snug text-foreground transition-colors duration-200 group-hover:text-primary">
+            <h3 className="mt-0.5 truncate font-heading text-sm font-medium leading-snug text-foreground transition-colors duration-200 group-hover:text-primary sm:mt-1 sm:text-xl">
               {work.title}
             </h3>
           </Link>
@@ -56,9 +56,9 @@ export function ProjectCard({
               target="_blank"
               rel="noreferrer"
               aria-label={`View ${work.title} on Behance`}
-              className="inline-flex shrink-0 items-center gap-1 font-label text-[11px] text-muted-foreground transition-colors hover:text-primary"
+              className="inline-flex shrink-0 items-center gap-1 font-label text-[10px] text-muted-foreground transition-colors hover:text-primary sm:text-[11px]"
             >
-              <span>Behance</span>
+              <span className="hidden sm:inline">Behance</span>
               <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
             </a>
           ) : (
