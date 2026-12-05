@@ -404,10 +404,15 @@ function MobileMotionWorkCard({
     offset: ["start end", "end start"],
   });
 
-  const rotateX = useTransform(scrollYProgress, [0, 0.42, 0.58, 1], [10, 0, 0, -8]);
-  const rotateZ = useTransform(scrollYProgress, [0, 0.42, 0.58, 1], [-1.75, 0, 0, 1.5]);
-  const scale = useTransform(scrollYProgress, [0, 0.42, 0.58, 1], [0.92, 1, 1, 0.94]);
-  const opacity = useTransform(scrollYProgress, [0, 0.22, 0.78, 1], [0.65, 1, 1, 0.7]);
+  const rotateX = useTransform(scrollYProgress, [0, 0.38, 0.62, 1], [12, 0, 0, -10]);
+  const rotateZ = useTransform(scrollYProgress, [0, 0.38, 0.62, 1], [-2.2, 0, 0, 2]);
+  const scale = useTransform(scrollYProgress, [0, 0.38, 0.62, 1], [0.9, 1, 1, 0.92]);
+  const opacity = useTransform(scrollYProgress, [0, 0.25, 0.75, 1], [0.55, 1, 1, 0.6]);
+  const filter = useTransform(
+    scrollYProgress,
+    [0, 0.36, 0.64, 1],
+    ["blur(5px)", "blur(0px)", "blur(0px)", "blur(4px)"],
+  );
 
   const num = work.projectNumber || String(pos + 1).padStart(2, "0");
 
@@ -422,8 +427,9 @@ function MobileMotionWorkCard({
                 rotateZ,
                 scale,
                 opacity,
+                filter,
                 transformOrigin: "center center",
-                willChange: "transform, opacity",
+                willChange: "transform, opacity, filter",
               }
         }
         className="group"
@@ -503,6 +509,61 @@ function MobileMotionWorkCard({
           )}
         </div>
       </motion.article>
+    </div>
+  );
+}
+
+interface MobileWorksFeedProps {
+  works: Work[];
+  prefersReducedMotion: boolean;
+  likedSlugs: Set<string>;
+  onLikeSynced: (slug: string, liked: boolean, likesCount: number) => void;
+}
+
+function MobileWorksFeed({
+  works,
+  prefersReducedMotion,
+  likedSlugs,
+  onLikeSynced,
+}: MobileWorksFeedProps) {
+  const feedRef = useRef<HTMLDivElement | null>(null);
+  const { scrollYProgress } = useScroll({
+    target: feedRef,
+    offset: ["start 0.7", "end 0.3"],
+  });
+  const glowTop = useTransform(scrollYProgress, [0, 1], ["0%", "88%"]);
+
+  return (
+    <div ref={feedRef} className="relative mx-auto max-w-[540px] px-4 pb-8 pt-2 md:hidden">
+      {/* Base vertical rope */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-4 left-1/2 w-px -translate-x-1/2 bg-gradient-to-b from-transparent via-foreground/15 to-transparent"
+      />
+      {/* Scroll-driven traveling rope glow passing from card to card */}
+      {!prefersReducedMotion && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-4 left-1/2 w-4 -translate-x-1/2 overflow-hidden"
+        >
+          <motion.div
+            style={{ top: glowTop }}
+            className="absolute left-1/2 h-36 w-[2px] -translate-x-1/2 rounded-full bg-gradient-to-b from-transparent via-[#e05a39] to-transparent shadow-[0_0_14px_3px_rgba(224,90,57,0.65)]"
+          />
+        </div>
+      )}
+      <div className="space-y-14">
+        {works.map((work, pos) => (
+          <MobileMotionWorkCard
+            key={work.id}
+            work={work}
+            pos={pos}
+            prefersReducedMotion={prefersReducedMotion}
+            initialLiked={likedSlugs.has(work.id)}
+            onLikeSynced={onLikeSynced}
+          />
+        ))}
+      </div>
     </div>
   );
 }
@@ -647,29 +708,13 @@ export function SelectedWork({ works, archiveCount }: SelectedWorkProps) {
         </p>
       ) : (
         <>
-          {/* Mobile Vertical Scroll-Tilt Feed with Center Thread (< 768px only) */}
-          <div className="relative mx-auto max-w-[540px] px-4 pb-8 pt-2 md:hidden">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-y-4 left-1/2 w-px -translate-x-1/2 bg-gradient-to-b from-transparent via-foreground/15 to-transparent"
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 top-1/4 mx-auto h-48 w-px bg-gradient-to-b from-transparent via-primary/45 to-transparent"
-            />
-            <div className="space-y-14">
-              {works.map((work, pos) => (
-                <MobileMotionWorkCard
-                  key={work.id}
-                  work={work}
-                  pos={pos}
-                  prefersReducedMotion={prefersReducedMotion}
-                  initialLiked={likedSlugs.has(work.id)}
-                  onLikeSynced={handleLikeSynced}
-                />
-              ))}
-            </div>
-          </div>
+          {/* Mobile Vertical Scroll-Tilt Feed with Traveling Rope Glow (< 768px only) */}
+          <MobileWorksFeed
+            works={works}
+            prefersReducedMotion={prefersReducedMotion}
+            likedSlugs={likedSlugs}
+            onLikeSynced={handleLikeSynced}
+          />
 
           {/* Desktop & Tablet Sticky 3D Stage (unchanged >= 768px) */}
           <div className="hidden md:block">
