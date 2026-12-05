@@ -516,9 +516,9 @@ function MobileWorksFeed({
   const feedRef = useRef<HTMLDivElement | null>(null);
   const { scrollYProgress } = useScroll({
     target: feedRef,
-    offset: ["start 0.7", "end 0.3"],
+    offset: ["start 0.55", "end 0.55"],
   });
-  const glowTop = useTransform(scrollYProgress, [0, 1], ["0%", "88%"]);
+  const glowTop = useTransform(scrollYProgress, [0, 1], ["0%", "calc(100% - 9rem)"]);
 
   return (
     <div ref={feedRef} className="relative mx-auto max-w-[540px] px-4 pb-8 pt-2 md:hidden">
@@ -535,7 +535,7 @@ function MobileWorksFeed({
         >
           <motion.div
             style={{ top: glowTop }}
-            className="absolute left-1/2 h-28 w-px -translate-x-1/2 bg-gradient-to-b from-transparent via-[#e05a39]/80 to-transparent shadow-[0_0_8px_1px_rgba(224,90,57,0.32)]"
+            className="absolute left-1/2 h-36 w-px -translate-x-1/2 bg-gradient-to-b from-transparent via-[#e05a39]/85 to-transparent shadow-[0_0_8px_1px_rgba(224,90,57,0.35)]"
           />
         </div>
       )}
