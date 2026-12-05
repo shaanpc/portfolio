@@ -407,12 +407,7 @@ function MobileMotionWorkCard({
   const rotateX = useTransform(scrollYProgress, [0, 0.38, 0.62, 1], [12, 0, 0, -10]);
   const rotateZ = useTransform(scrollYProgress, [0, 0.38, 0.62, 1], [-2.2, 0, 0, 2]);
   const scale = useTransform(scrollYProgress, [0, 0.38, 0.62, 1], [0.9, 1, 1, 0.92]);
-  const opacity = useTransform(scrollYProgress, [0, 0.25, 0.75, 1], [0.55, 1, 1, 0.6]);
-  const filter = useTransform(
-    scrollYProgress,
-    [0, 0.36, 0.64, 1],
-    ["blur(5px)", "blur(0px)", "blur(0px)", "blur(4px)"],
-  );
+  const opacity = useTransform(scrollYProgress, [0, 0.35, 0.65, 1], [0.32, 1, 1, 0.32]);
 
   const num = work.projectNumber || String(pos + 1).padStart(2, "0");
 
@@ -427,9 +422,8 @@ function MobileMotionWorkCard({
                 rotateZ,
                 scale,
                 opacity,
-                filter,
                 transformOrigin: "center center",
-                willChange: "transform, opacity, filter",
+                willChange: "transform, opacity",
               }
         }
         className="group"
@@ -499,14 +493,7 @@ function MobileMotionWorkCard({
 
           <p className="mt-1 pl-[calc(1.5rem+0.75rem)] font-label text-[10px] tracking-[0.09em] text-muted-foreground">
             {work.subtitle || work.category}
-            {work.year ? ` · ${work.year}` : ""}
           </p>
-
-          {work.description && (
-            <p className="mt-2 line-clamp-2 pl-[calc(1.5rem+0.75rem)] text-[13px] leading-[1.6] text-muted-foreground">
-              {work.description}
-            </p>
-          )}
         </div>
       </motion.article>
     </div>
@@ -548,7 +535,7 @@ function MobileWorksFeed({
         >
           <motion.div
             style={{ top: glowTop }}
-            className="absolute left-1/2 h-36 w-[2px] -translate-x-1/2 rounded-full bg-gradient-to-b from-transparent via-[#e05a39] to-transparent shadow-[0_0_14px_3px_rgba(224,90,57,0.65)]"
+            className="absolute left-1/2 h-28 w-px -translate-x-1/2 bg-gradient-to-b from-transparent via-[#e05a39]/80 to-transparent shadow-[0_0_8px_1px_rgba(224,90,57,0.32)]"
           />
         </div>
       )}
