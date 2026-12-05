@@ -1,6 +1,16 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowLeft, ArrowUpRight, ChevronLeft, ChevronRight, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  ChevronLeft,
+  ChevronRight,
+  Move,
+  RotateCcw,
+  X,
+  ZoomIn,
+  ZoomOut,
+} from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   DEFAULT_PROJECT_STYLES,
@@ -24,6 +34,11 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
   const work = idx >= 0 ? works[idx] : undefined;
 
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [zoom, setZoom] = useState(1);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const [dragMode, setDragMode] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+  const dragStartRef = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null);
   const contentBlocks = work?.contentBlocks ?? [];
   const contentStyles = work?.contentStyles ?? DEFAULT_PROJECT_STYLES;
   const hasBlocks = contentBlocks.length > 0;
@@ -39,6 +54,15 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
     window.scrollTo({ top: 0 });
   }, [projectSlug]);
 
+  // Reset zoom/pan whenever active slide changes or lightbox closes
+  useEffect(() => {
+    setZoom(1);
+    setPan({ x: 0, y: 0 });
+    setDragMode(false);
+    setIsDragging(false);
+    dragStartRef.current = null;
+  }, [lightboxIndex]);
+
   useEffect(() => {
     if (lightboxIndex === null) return;
     function onKeyDown(e: KeyboardEvent) {
@@ -52,6 +76,17 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
         setLightboxIndex((prev) =>
           prev === null ? null : (prev - 1 + allImages.length) % allImages.length,
         );
+      } else if (e.key === "+" || e.key === "=") {
+        setZoom((z) => Math.min(4, Number((z + 0.5).toFixed(2))));
+      } else if (e.key === "-") {
+        setZoom((z) => {
+          const next = Math.max(1, Number((z - 0.5).toFixed(2)));
+          if (next === 1) setPan({ x: 0, y: 0 });
+          return next;
+        });
+      } else if (e.key === "0") {
+        setZoom(1);
+        setPan({ x: 0, y: 0 });
       }
     }
     window.addEventListener("keydown", onKeyDown);
@@ -462,7 +497,18 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
               </button>
             </div>
 
-            <div className="relative flex min-h-0 flex-1 items-center justify-center py-4">
+            <div
+              className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden py-4"
+              onWheel={(e) => {
+                e.preventDefault();
+                const delta = e.deltaY < 0 ? 0.25 : -0.25;
+                setZoom((z) => {
+                  const next = Math.min(4, Math.max(1, Number((z + delta).toFixed(2))));
+                  if (next === 1) setPan({ x: 0, y: 0 });
+                  return next;
+                });
+              }}
+            >
               {allImages.length > 1 && (
                 <button
                   type="button"
@@ -473,7 +519,7 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
                       prev === null ? null : (prev - 1 + allImages.length) % allImages.length,
                     );
                   }}
-                  className="absolute left-2 z-10 inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25"
+                  className="absolute left-2 z-20 inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25"
                 >
                   <ChevronLeft className="h-5 w-5" />
                 </button>
@@ -482,8 +528,64 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
               <img
                 src={allImages[lightboxIndex]}
                 alt={`${work.title} — fullscreen view ${lightboxIndex + 1}`}
+                draggable={false}
                 onClick={(e) => e.stopPropagation()}
-                className="max-h-full max-w-full object-contain"
+                onDoubleClick={(e) => {
+                  e.stopPropagation();
+                  if (zoom > 1) {
+                    setZoom(1);
+                    setPan({ x: 0, y: 0 });
+                  } else {
+                    setZoom(2.2);
+                  }
+                }}
+                onPointerDown={(e) => {
+                  if (zoom <= 1 && !dragMode) return;
+                  e.stopPropagation();
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  setIsDragging(true);
+                  dragStartRef.current = {
+                    x: e.clientX,
+                    y: e.clientY,
+                    panX: pan.x,
+                    panY: pan.y,
+                  };
+                }}
+                onPointerMove={(e) => {
+                  if (!isDragging || !dragStartRef.current) return;
+                  e.stopPropagation();
+                  const dx = e.clientX - dragStartRef.current.x;
+                  const dy = e.clientY - dragStartRef.current.y;
+                  setPan({
+                    x: dragStartRef.current.panX + dx,
+                    y: dragStartRef.current.panY + dy,
+                  });
+                }}
+                onPointerUp={(e) => {
+                  if (!isDragging) return;
+                  e.stopPropagation();
+                  if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                    e.currentTarget.releasePointerCapture(e.pointerId);
+                  }
+                  setIsDragging(false);
+                  dragStartRef.current = null;
+                }}
+                onPointerCancel={() => {
+                  setIsDragging(false);
+                  dragStartRef.current = null;
+                }}
+                style={{
+                  transform: `translate3d(${pan.x}px, ${pan.y}px, 0) scale(${zoom})`,
+                  transition: isDragging ? "none" : "transform 160ms ease-out",
+                  touchAction: zoom > 1 || dragMode ? "none" : "auto",
+                }}
+                className={`max-h-full max-w-full select-none object-contain ${
+                  zoom > 1 || dragMode
+                    ? isDragging
+                      ? "cursor-grabbing"
+                      : "cursor-grab"
+                    : "cursor-zoom-in"
+                }`}
               />
 
               {allImages.length > 1 && (
@@ -496,11 +598,102 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
                       prev === null ? null : (prev + 1) % allImages.length,
                     );
                   }}
-                  className="absolute right-2 z-10 inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25"
+                  className="absolute right-2 z-20 inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25"
                 >
                   <ChevronRight className="h-5 w-5" />
                 </button>
               )}
+
+              {/* Right-side Zoom & Drag Controls */}
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="absolute bottom-3 right-3 z-20 flex flex-col items-center gap-1.5 rounded-2xl border border-white/15 bg-black/75 p-1.5 text-white shadow-xl backdrop-blur-md sm:bottom-5 sm:right-5"
+              >
+                <button
+                  type="button"
+                  aria-label="Zoom in"
+                  title="Zoom in (+)"
+                  disabled={zoom >= 4}
+                  onClick={() => setZoom((z) => Math.min(4, Number((z + 0.5).toFixed(2))))}
+                  className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl transition hover:bg-white/15 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <ZoomIn className="h-4 w-4" aria-hidden="true" />
+                </button>
+
+                <button
+                  type="button"
+                  aria-label="Reset zoom"
+                  title="Reset zoom (0)"
+                  onClick={() => {
+                    setZoom(1);
+                    setPan({ x: 0, y: 0 });
+                    setDragMode(false);
+                  }}
+                  className="inline-flex h-7 w-9 cursor-pointer items-center justify-center rounded-lg text-[11px] font-medium tabular-nums text-white/80 transition hover:bg-white/15 hover:text-white"
+                >
+                  {Math.round(zoom * 100)}%
+                </button>
+
+                <button
+                  type="button"
+                  aria-label="Zoom out"
+                  title="Zoom out (-)"
+                  disabled={zoom <= 1}
+                  onClick={() =>
+                    setZoom((z) => {
+                      const next = Math.max(1, Number((z - 0.5).toFixed(2)));
+                      if (next === 1) {
+                        setPan({ x: 0, y: 0 });
+                        setDragMode(false);
+                      }
+                      return next;
+                    })
+                  }
+                  className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl transition hover:bg-white/15 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <ZoomOut className="h-4 w-4" aria-hidden="true" />
+                </button>
+
+                <span className="h-px w-6 bg-white/15" aria-hidden="true" />
+
+                <button
+                  type="button"
+                  aria-label="Toggle drag and move"
+                  aria-pressed={dragMode || zoom > 1}
+                  title="Drag / Move image"
+                  onClick={() => {
+                    if (dragMode) {
+                      setDragMode(false);
+                    } else {
+                      setDragMode(true);
+                      if (zoom <= 1) setZoom(1.8);
+                    }
+                  }}
+                  className={`inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl transition ${
+                    dragMode || zoom > 1
+                      ? "bg-white text-black"
+                      : "text-white hover:bg-white/15"
+                  }`}
+                >
+                  <Move className="h-4 w-4" aria-hidden="true" />
+                </button>
+
+                {(zoom > 1 || pan.x !== 0 || pan.y !== 0) && (
+                  <button
+                    type="button"
+                    aria-label="Reset view"
+                    title="Reset position"
+                    onClick={() => {
+                      setZoom(1);
+                      setPan({ x: 0, y: 0 });
+                      setDragMode(false);
+                    }}
+                    className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl text-white/80 transition hover:bg-white/15 hover:text-white"
+                  >
+                    <RotateCcw className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
             </div>
           </div>,
           document.body,
