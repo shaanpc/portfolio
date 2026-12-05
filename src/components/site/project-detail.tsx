@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowLeft, ArrowUpRight, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   DEFAULT_PROJECT_STYLES,
   extractGalleryFromBlocks,
@@ -82,7 +83,7 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
   const gallerySlides = work.gallery ?? [];
 
   return (
-    <main className="mx-auto w-full max-w-[1800px] px-4 pb-18 pt-6 sm:px-6 md:px-10 md:pb-24 md:pt-8 lg:px-12">
+    <main className="mx-auto w-full max-w-[1360px] px-4 pb-18 pt-6 sm:px-6 md:px-12 md:pb-24 md:pt-8 lg:px-16 2xl:max-w-[1680px]">
       {/* Top Bar */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-rule pb-4">
         <Link
@@ -430,68 +431,80 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
 
       {!previewMode && <ProjectNavigation prevWork={prevWork} nextWork={nextWork} />}
 
-      {/* Lightbox */}
-      {lightboxIndex !== null && allImages[lightboxIndex] && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={`${work.title} image viewer`}
-          className="fixed inset-0 z-50 flex flex-col bg-foreground/95 p-4 text-background md:p-8"
-        >
-          <div className="flex items-center justify-between">
-            <span className="font-label text-[11px] text-background/75">
-              {work.title} — {String(lightboxIndex + 1).padStart(2, "0")} /{" "}
-              {String(allImages.length).padStart(2, "0")}
-            </span>
-            <button
-              type="button"
-              onClick={() => setLightboxIndex(null)}
-              aria-label="Close image viewer"
-              className="inline-flex h-10 w-10 cursor-pointer items-center justify-center text-background/80 transition-colors hover:text-background"
+      {/* Lightbox (portaled to body so it sits above SiteNav and FloatingDock) */}
+      {lightboxIndex !== null &&
+        allImages[lightboxIndex] &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${work.title} image viewer`}
+            onClick={() => setLightboxIndex(null)}
+            className="fixed inset-0 z-[100] flex flex-col bg-black/95 p-4 text-white backdrop-blur-xs md:p-8"
+          >
+            <div
+              className="flex items-center justify-between gap-4"
+              onClick={(e) => e.stopPropagation()}
             >
-              <X className="h-5 w-5" />
-            </button>
-          </div>
-
-          <div className="relative flex min-h-0 flex-1 items-center justify-center py-4">
-            {allImages.length > 1 && (
+              <span className="font-label text-[11px] text-white/75">
+                {work.title} — {String(lightboxIndex + 1).padStart(2, "0")} /{" "}
+                {String(allImages.length).padStart(2, "0")}
+              </span>
               <button
                 type="button"
-                aria-label="Previous image"
-                onClick={() =>
-                  setLightboxIndex((prev) =>
-                    prev === null ? null : (prev - 1 + allImages.length) % allImages.length,
-                  )
-                }
-                className="absolute left-2 z-10 inline-flex h-11 w-11 cursor-pointer items-center justify-center bg-background/10 text-background transition-colors hover:bg-background/20"
+                onClick={() => setLightboxIndex(null)}
+                aria-label="Close image viewer"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/25 bg-white/10 px-3.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-white"
               >
-                <ChevronLeft className="h-5 w-5" />
+                <X className="h-4 w-4" aria-hidden="true" />
+                <span>Close</span>
               </button>
-            )}
+            </div>
 
-            <img
-              src={allImages[lightboxIndex]}
-              alt={`${work.title} — fullscreen view ${lightboxIndex + 1}`}
-              className="max-h-full max-w-full object-contain"
-            />
+            <div className="relative flex min-h-0 flex-1 items-center justify-center py-4">
+              {allImages.length > 1 && (
+                <button
+                  type="button"
+                  aria-label="Previous image"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setLightboxIndex((prev) =>
+                      prev === null ? null : (prev - 1 + allImages.length) % allImages.length,
+                    );
+                  }}
+                  className="absolute left-2 z-10 inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25"
+                >
+                  <ChevronLeft className="h-5 w-5" />
+                </button>
+              )}
 
-            {allImages.length > 1 && (
-              <button
-                type="button"
-                aria-label="Next image"
-                onClick={() =>
-                  setLightboxIndex((prev) =>
-                    prev === null ? null : (prev + 1) % allImages.length,
-                  )
-                }
-                className="absolute right-2 z-10 inline-flex h-11 w-11 cursor-pointer items-center justify-center bg-background/10 text-background transition-colors hover:bg-background/20"
-              >
-                <ChevronRight className="h-5 w-5" />
-              </button>
-            )}
-          </div>
-        </div>
-      )}
+              <img
+                src={allImages[lightboxIndex]}
+                alt={`${work.title} — fullscreen view ${lightboxIndex + 1}`}
+                onClick={(e) => e.stopPropagation()}
+                className="max-h-full max-w-full object-contain"
+              />
+
+              {allImages.length > 1 && (
+                <button
+                  type="button"
+                  aria-label="Next image"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setLightboxIndex((prev) =>
+                      prev === null ? null : (prev + 1) % allImages.length,
+                    );
+                  }}
+                  className="absolute right-2 z-10 inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25"
+                >
+                  <ChevronRight className="h-5 w-5" />
+                </button>
+              )}
+            </div>
+          </div>,
+          document.body,
+        )}
     </main>
   );
 }

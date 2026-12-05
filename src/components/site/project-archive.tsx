@@ -38,7 +38,7 @@ export function ProjectArchive({ works, initialCategory = "All" }: ProjectArchiv
   );
 
   return (
-    <main className="mx-auto max-w-[1360px] px-6 pb-24 pt-10 md:px-12 md:pb-32 md:pt-14 lg:px-16">
+    <main className="mx-auto max-w-[1360px] px-4 pb-24 pt-10 sm:px-6 md:px-12 md:pb-32 md:pt-14 lg:px-16">
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-rule pb-5">
         <Link
           to="/"
