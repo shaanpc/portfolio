@@ -214,9 +214,9 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
           <div
             className={
               contentStyles.imageBackground === "dark"
-                ? "bg-[#0d0d0d] py-6"
+                ? "bg-[#0d0d0d]"
                 : contentStyles.imageBackground === "surface"
-                  ? "bg-surface py-6"
+                  ? "bg-surface"
                   : ""
             }
           >
@@ -231,10 +231,7 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
 
               if (block.type === "image" && block.imageUrl) {
                 const imgIdx = allImages.indexOf(block.imageUrl);
-                const imgMaxWidthClass =
-                  contentStyles.imageLayout === "full"
-                    ? "w-full max-w-none"
-                    : "mx-auto w-full max-w-[1180px]";
+                const imgMaxWidthClass = "w-full";
                 const sidePadPx =
                   block.imageLayout === "padded" ? (block.horizontalPadding ?? 48) : 0;
                 return (

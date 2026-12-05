@@ -30,6 +30,8 @@
         "type": "image",
         "order": 0,
         "imageUrl": "/projects/gallery/Z6bFvPkv-traces-illustrated-storybook/slide-01.webp",
+        "imageLayout": "padded",
+        "horizontalPadding": 48,
         "textVariant": "paragraph",
         "textAlign": "left",
         "gridColumns": 2,
@@ -87,9 +89,9 @@
       }
     ],
     "contentStyles": {
-      "imageSpacing": 0,
+      "imageSpacing": 26,
       "imageLayout": "contained",
-      "imageBackground": "none"
+      "imageBackground": "dark"
     },
     "behanceUrl": "https://www.behance.net/gallery/253401545/Traces-Illustration-story",
     "contraUrl": "https://contra.com/p/Z6bFvPkv-traces-illustrated-storybook",
@@ -99,7 +101,7 @@
     "projectNumber": "01",
     "likesCount": 0,
     "createdAt": "2026-11-30T17:20:54.686Z",
-    "updatedAt": "2026-12-04T11:24:52.318Z"
+    "updatedAt": "2026-12-05T09:27:29.768Z"
   },
   {
     "id": "dot-to-dot-event-branding",
@@ -122,6 +124,7 @@
       "/projects/gallery/XEElQFU7-dot-to-dot-event-branding/slide-07.webp",
       "/projects/gallery/XEElQFU7-dot-to-dot-event-branding/slide-08.webp"
     ],
+    "contentBlocks": [],
     "behanceUrl": "https://www.behance.net/gallery/256860059/Dot-To-Dot-Event-branding",
     "contraUrl": "https://contra.com/p/XEElQFU7-dot-to-dot-event-branding",
     "featured": false,
@@ -149,6 +152,7 @@
       "/projects/gallery/vLO2PROk-plug-packaging-design/slide-03.webp",
       "/projects/gallery/vLO2PROk-plug-packaging-design/slide-04.webp"
     ],
+    "contentBlocks": [],
     "behanceUrl": "https://www.behance.net/gallery/254051627/Plug-Packaging-design",
     "contraUrl": "https://contra.com/p/vLO2PROk-plug-packaging-design",
     "featured": false,
@@ -184,6 +188,7 @@
       "/uploads/1796037413941-slide-03.webp",
       "/uploads/1796037413972-slide-04.webp"
     ],
+    "contentBlocks": [],
     "behanceUrl": "https://www.behance.net/gallery/254721883/Philips-Social-media-carousel",
     "featured": false,
     "status": "published",
@@ -210,6 +215,7 @@
       "/projects/gallery/ObPkcmoU-max-builders-brand-identity/slide-03.webp",
       "/projects/gallery/ObPkcmoU-max-builders-brand-identity/slide-04.webp"
     ],
+    "contentBlocks": [],
     "behanceUrl": "https://www.behance.net/gallery/255201235/Max-Builders-Branding",
     "contraUrl": "https://contra.com/p/ObPkcmoU-max-builders-brand-identity",
     "featured": false,
@@ -230,6 +236,7 @@
     "description": "A nostalgic print and digital campaign capturing the childhood taste of Thaen Mittai through an elderly couple reliving school-day memories.",
     "story": "As an elderly couple shares the traditional Keralam sweet in classic school uniforms, old-school styling and an explosive pop-art backdrop take them back to their childhood — celebrating how a familiar sweet brings cherished school days back to life.",
     "imageSrc": "/projects/covers/traditional-keralam-sweet-campaign.png",
+    "contentBlocks": [],
     "behanceUrl": "https://www.behance.net/gallery/256773481/Campaign-traditional-keralam-sweet",
     "featured": false,
     "status": "published",
@@ -249,6 +256,7 @@
     "description": "The Dyson Supersonic retold through weather and scale — swapping technical specifications for visual metaphors you can feel.",
     "story": "A wind turbine stands in for powerful airflow, a miniature tornado for power under control, a passing cloud for gentle drying, and the dryer's signature ring becomes a lounge for the smooth finish it leaves behind.",
     "imageSrc": "/projects/covers/dyson-social-media-campaign.png",
+    "contentBlocks": [],
     "behanceUrl": "https://www.behance.net/gallery/258747007/Dyson-social-mediacampaign",
     "featured": false,
     "status": "published",
@@ -268,6 +276,7 @@
     "description": "Inspired by Disney's Aladdin, this photo manipulation reimagines the Arabian night adventure with a classic convertible under a moonlit sky.",
     "story": "Replacing the legendary magic carpet with a vintage convertible flying across a luminous full moon, the composite blends fantasy and photographic realism while preserving the enchanting atmosphere of Agrabah.",
     "imageSrc": "/projects/covers/aladin-manipulation.jpg",
+    "contentBlocks": [],
     "behanceUrl": "https://www.behance.net/gallery/253825153/Aladin-Manipulation",
     "featured": false,
     "status": "published",
@@ -287,6 +296,7 @@
     "description": "A cinematic photo manipulation inspired by Pixar's Ratatouille, blending multiple elements into the golden warmth of a Parisian kitchen.",
     "story": "Every photographic and character asset was composited, color graded, and lit around an open Parisian window overlooking the Eiffel Tower — capturing the spirit of cooking, friendship, and imagination.",
     "imageSrc": "/projects/covers/ratatouille-manipulation.png",
+    "contentBlocks": [],
     "behanceUrl": "https://www.behance.net/gallery/253526125/Manipulation-Ratatouille",
     "featured": false,
     "status": "published",
@@ -305,6 +315,7 @@
     "client": "Concept Ad",
     "description": "A Republic Day social media advertisement concept built on Fevicol's unmistakable visual humour and iconic brand mark.",
     "imageSrc": "/projects/covers/fevicol-social-media-ad.png",
+    "contentBlocks": [],
     "behanceUrl": "https://www.behance.net/gallery/258792687/Fevicol-social-media-ad",
     "featured": false,
     "status": "published",
@@ -323,6 +334,7 @@
     "client": "Concept Ad",
     "description": "An Independence Day social media advertising concept created for Happydent.",
     "imageSrc": "/projects/covers/happydent-ad.png",
+    "contentBlocks": [],
     "behanceUrl": "https://www.behance.net/gallery/258793745/Happydent-ad",
     "featured": false,
     "status": "published",
@@ -341,6 +353,7 @@
     "client": "Personal Archive",
     "description": "A personal creative archive capturing hands-on artistic craft, portraiture, and visual experimentation.",
     "imageSrc": "/projects/covers/art-portfolio.png",
+    "contentBlocks": [],
     "behanceUrl": "https://www.behance.net/gallery/226023145/Art-portfolio",
     "featured": false,
     "status": "published",
@@ -348,5 +361,48 @@
     "projectNumber": "12",
     "likesCount": 0,
     "updatedAt": "2026-11-30T11:17:08.043Z"
+  },
+  {
+    "id": "untitled-draft",
+    "title": "Untitled Draft",
+    "category": "Branding & Identity",
+    "year": "2026",
+    "imageSrc": "",
+    "coverPosition": {
+      "x": 50,
+      "y": 50,
+      "zoom": 1,
+      "fit": "cover"
+    },
+    "gallery": [
+      "/uploads/1796462327076-screenshot-2026-12-05-135211.png"
+    ],
+    "contentBlocks": [
+      {
+        "id": "blk-1796462309568-t7q8l",
+        "type": "image",
+        "order": 0,
+        "imageUrl": "/uploads/1796462327076-screenshot-2026-12-05-135211.png",
+        "caption": "",
+        "imageLayout": "padded",
+        "horizontalPadding": 48,
+        "textVariant": "paragraph",
+        "textAlign": "left",
+        "gridColumns": 2,
+        "mediaKind": "video"
+      }
+    ],
+    "contentStyles": {
+      "imageSpacing": 38,
+      "imageLayout": "contained",
+      "imageBackground": "dark"
+    },
+    "featured": false,
+    "status": "draft",
+    "sortOrder": 12,
+    "projectNumber": "13",
+    "likesCount": 0,
+    "createdAt": "2026-12-05T09:19:25.492Z",
+    "updatedAt": "2026-12-05T09:19:25.492Z"
   }
 ]

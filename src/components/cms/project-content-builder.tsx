@@ -804,8 +804,7 @@ export function ProjectContentBuilder({
   const activeImageBlock =
     imageBlocks.find((b) => b.id === selectedImageId) ?? imageBlocks[0] ?? null;
 
-  const imageContainerClass =
-    styles.imageLayout === "full" ? "w-full" : "mx-auto w-full max-w-[920px]";
+  const imageContainerClass = "w-full";
   const imageBgClass =
     styles.imageBackground === "dark"
       ? "bg-neutral-950"
@@ -948,7 +947,7 @@ export function ProjectContentBuilder({
 
       <div className="grid gap-7 lg:grid-cols-12 lg:items-start">
         {/* Central Editing Canvas */}
-        <div className={`lg:col-span-9 ${imageBgClass ? `rounded-xl p-4 ${imageBgClass}` : ""}`}>
+        <div className={`lg:col-span-9 ${imageBgClass ? `overflow-hidden rounded-xl ${imageBgClass}` : ""}`}>
           {blocks.length === 0 ? (
             <div className="rounded-xl border border-dashed border-neutral-300 bg-neutral-50/70 px-6 py-12 text-center">
               <p className="font-heading text-lg font-medium text-neutral-900">
