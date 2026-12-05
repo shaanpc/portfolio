@@ -23,6 +23,8 @@ const MOBILE_ROWS: RowSpec[] = [
   { speed: -0.015, aspectPattern: [1.55, 0.88, 1.5, 1.15, 1.6], imageOffset: 0 },
   { speed: 0.012, aspectPattern: [1.15, 1.6, 0.9, 1.5, 1.35], imageOffset: 2 },
   { speed: -0.014, aspectPattern: [1.5, 1.1, 1.65, 0.9, 1.4], imageOffset: 4 },
+  { speed: 0.016, aspectPattern: [0.95, 1.55, 1.25, 1.6, 1.05], imageOffset: 1 },
+  { speed: -0.013, aspectPattern: [1.45, 1.0, 1.6, 0.9, 1.5], imageOffset: 3 },
 ];
 
 function drawImageCover(
@@ -32,12 +34,14 @@ function drawImageCover(
   y: number,
   w: number,
   h: number,
+  worldAspectRatio: number,
 ) {
   const iw = img.naturalWidth || img.width;
   const ih = img.naturalHeight || img.height;
   if (!iw || !ih) return;
 
-  const targetRatio = w / h;
+  // Use the true 3D world aspect ratio so cylinder UV mapping never stretches the photo
+  const targetRatio = worldAspectRatio;
   const srcRatio = iw / ih;
   let sx = 0;
   let sy = 0;
@@ -61,6 +65,7 @@ function buildRowAtlas(
   canvasWidth: number,
   canvasHeight: number,
   gutterPx: number,
+  worldRowAspect: number,
   onTextureUpdate: () => void,
 ): { canvas: HTMLCanvasElement; texture: THREE.CanvasTexture; disposed: { value: boolean } } {
   const canvas = document.createElement("canvas");
@@ -77,21 +82,23 @@ function buildRowAtlas(
 
   const disposed = { value: false };
   const pattern = spec.aspectPattern;
-  const rawWidths = pattern.map((ratio) => ratio * canvasHeight);
+  const pxPerWorldHeight = canvasWidth / worldRowAspect;
+  const rawWidths = pattern.map((ratio) => ratio * pxPerWorldHeight);
   const totalGutter = gutterPx * pattern.length;
   const usableWidth = Math.max(200, canvasWidth - totalGutter);
   const rawSum = rawWidths.reduce((acc, w) => acc + w, 0);
   const scale = usableWidth / rawSum;
 
-  const rects: { x: number; w: number; src: string }[] = [];
+  const rects: { x: number; w: number; worldAspect: number; src: string }[] = [];
   let cursorX = 0;
   for (let i = 0; i < pattern.length; i += 1) {
     const w =
       i === pattern.length - 1
         ? Math.max(40, canvasWidth - gutterPx - cursorX)
         : Math.round(rawWidths[i] * scale);
+    const worldAspect = (w / canvasWidth) * worldRowAspect;
     const src = images[(spec.imageOffset + i) % images.length];
-    rects.push({ x: cursorX, w, src });
+    rects.push({ x: cursorX, w, worldAspect, src });
     cursorX += w + gutterPx;
   }
 
@@ -111,7 +118,7 @@ function buildRowAtlas(
     img.decoding = "async";
     img.onload = () => {
       if (disposed.value || !ctx) return;
-      drawImageCover(ctx, img, rect.x, 0, rect.w, canvasHeight);
+      drawImageCover(ctx, img, rect.x, 0, rect.w, canvasHeight, rect.worldAspect);
       texture.needsUpdate = true;
       onTextureUpdate();
     };
@@ -162,25 +169,26 @@ export function CurvedPanoramicGallery({
     camera.lookAt(0, 0, -1);
 
     const rows = isMobile ? MOBILE_ROWS : DESKTOP_ROWS;
-    // Flat mode uses a very large radius so the arc appears flat while keeping identical equal gutters
-    const radius = styleMode === "flat" ? 60 : isMobile ? 11.5 : isTablet ? 10 : 8.5;
+    // Balanced cylindrical arc so edge images recede symmetrically without wide-angle corner stretch
+    const radius = styleMode === "flat" ? 60 : isMobile ? 14 : isTablet ? 13 : 12;
     const thetaLength =
       styleMode === "flat"
         ? 0.24
         : isMobile
-          ? Math.PI * 0.52
+          ? Math.PI * 0.34
           : isTablet
-            ? Math.PI * 0.64
-            : Math.PI * 0.78;
+            ? Math.PI * 0.4
+            : Math.PI * 0.46;
     const thetaStart = Math.PI - thetaLength / 2;
 
-    const rowHeight = isMobile ? 1.35 : isTablet ? 1.48 : 1.58;
-    const gutterWorld = isMobile ? 0.11 : 0.13;
+    const rowHeight = isMobile ? 1.15 : isTablet ? 1.55 : 1.68;
+    const gutterWorld = isMobile ? 0.095 : 0.14;
     const rowStep = rowHeight + gutterWorld;
 
     const canvasW = isMobile ? 2048 : 4096;
     const canvasH = isMobile ? 256 : 512;
     const arcWorldLength = radius * thetaLength;
+    const worldRowAspect = arcWorldLength / rowHeight;
     const gutterPx = Math.max(
       8,
       Math.round((gutterWorld / arcWorldLength) * canvasW),
@@ -208,6 +216,7 @@ export function CurvedPanoramicGallery({
         canvasW,
         canvasH,
         gutterPx,
+        worldRowAspect,
         renderOnce,
       );
       atlases.push({
