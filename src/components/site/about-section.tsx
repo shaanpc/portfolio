@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useRef, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { Reveal } from "@/components/site/scroll-reveal";
 import { ScrambleText } from "@/components/site/scramble-text";
 import { WeightWave } from "@/components/site/weight-wave";
@@ -14,23 +14,17 @@ interface AboutSectionProps {
 }
 
 const ROW_CONFIG = [
-  { dir: "left" as const, duration: "42s", offsetClass: "pl-0" },
-  { dir: "right" as const, duration: "48s", offsetClass: "pl-10 sm:pl-20" },
-  { dir: "left" as const, duration: "44s", offsetClass: "pl-4 sm:pl-10" },
-  { dir: "right" as const, duration: "50s", offsetClass: "pl-14 sm:pl-28" },
-];
-
-const TILE_TILTS = [
-  "-rotate-[1.6deg]",
-  "rotate-[1.3deg]",
-  "rotate-0",
-  "-rotate-[1.2deg]",
-  "rotate-[1.5deg]",
-  "-rotate-[1deg]",
-];
+  { dir: -1, speed: 34, curveSign: -1, offsetRatio: 0 },
+  { dir: 1, speed: 28, curveSign: -0.45, offsetRatio: 0.35 },
+  { dir: -1, speed: 30, curveSign: 0.45, offsetRatio: 0.15 },
+  { dir: 1, speed: 36, curveSign: 1, offsetRatio: 0.5 },
+] as const;
 
 export function AboutSection({ works }: AboutSectionProps) {
   const cardRef = useRef<HTMLDivElement | null>(null);
+  const marqueeRef = useRef<HTMLDivElement | null>(null);
+  const trackRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const tileRefs = useRef<(HTMLDivElement | null)[][]>([[], [], [], []]);
   const { data: settings } = useQuery(siteSettingsQueryOptions());
 
   const imageRows = useMemo(() => {
@@ -60,41 +54,113 @@ export function AboutSection({ works }: AboutSectionProps) {
     });
   }, [settings?.aboutGalleryImages, works]);
 
+  // 60fps curved panoramic display projection (alternating left/right rows, zero overlap)
+  useEffect(() => {
+    const container = marqueeRef.current;
+    if (!container) return;
+
+    const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let rafId = 0;
+    let lastTime = performance.now();
+    const offsets = ROW_CONFIG.map(() => 0);
+    let initialized = false;
+
+    const applyCurveFrame = (now: number) => {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      const containerRect = container.getBoundingClientRect();
+      const centerX = containerRect.left + containerRect.width / 2;
+      const halfWidth = Math.max(180, containerRect.width / 2);
+
+      for (let r = 0; r < ROW_CONFIG.length; r += 1) {
+        const track = trackRefs.current[r];
+        if (!track) continue;
+
+        const loopWidth = track.scrollWidth / 2;
+        if (loopWidth <= 0) continue;
+
+        if (!initialized) {
+          offsets[r] = -loopWidth * ROW_CONFIG[r].offsetRatio;
+        }
+
+        if (!motionQuery.matches) {
+          offsets[r] += ROW_CONFIG[r].dir * ROW_CONFIG[r].speed * dt;
+          if (offsets[r] <= -loopWidth) offsets[r] += loopWidth;
+          if (offsets[r] >= 0) offsets[r] -= loopWidth;
+        }
+
+        track.style.transform = `translate3d(${offsets[r].toFixed(2)}px, 0, 0)`;
+
+        const tiles = tileRefs.current[r];
+        const curveSign = ROW_CONFIG[r].curveSign;
+
+        for (let i = 0; i < tiles.length; i += 1) {
+          const tile = tiles[i];
+          if (!tile) continue;
+          const tileCenterX =
+            containerRect.left + offsets[r] + tile.offsetLeft + tile.offsetWidth / 2;
+          const nx = Math.max(-1.25, Math.min(1.25, (tileCenterX - centerX) / halfWidth));
+          const nx2 = nx * nx;
+
+          const scale = 0.88 + 0.13 * nx2;
+          const rotateY = -nx * 22;
+          const rotateZ = curveSign * nx * 2.4;
+          const translateY = curveSign * nx2 * 12;
+
+          tile.style.transform = `perspective(1100px) translate3d(0, ${translateY.toFixed(1)}px, 0) rotateY(${rotateY.toFixed(2)}deg) rotateZ(${rotateZ.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
+        }
+      }
+
+      initialized = true;
+      if (!motionQuery.matches) {
+        rafId = window.requestAnimationFrame(applyCurveFrame);
+      }
+    };
+
+    rafId = window.requestAnimationFrame(applyCurveFrame);
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, [imageRows]);
+
   return (
     <section
       id="about"
       aria-labelledby="about-heading"
       className="relative scroll-mt-20 overflow-hidden border-t border-rule bg-[var(--color-section-alt)] py-20 sm:py-24 md:py-32"
     >
-      {/* Background Alternating Left/Right Collage Marquee */}
+      {/* Background Alternating Left/Right Curved Display Collage */}
       <div
+        ref={marqueeRef}
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-0 flex flex-col justify-center gap-6 overflow-hidden opacity-[0.42] select-none sm:gap-7 md:gap-8 dark:opacity-[0.46]"
       >
-        {ROW_CONFIG.map((row, rowIdx) => (
-          <div key={rowIdx} className={`w-full overflow-visible ${row.offsetClass}`}>
+        {ROW_CONFIG.map((_, rowIdx) => (
+          <div key={rowIdx} className="w-full overflow-visible">
             <div
-              style={{ "--marquee-duration": row.duration } as CSSProperties}
-              className={`flex w-max items-center gap-5 sm:gap-6 md:gap-7 ${
-                row.dir === "left" ? "about-marquee-left" : "about-marquee-right"
-              }`}
+              ref={(el) => {
+                trackRefs.current[rowIdx] = el;
+              }}
+              className="flex w-max items-center gap-5 will-change-transform sm:gap-6 md:gap-7"
             >
-              {imageRows[rowIdx]?.map((src, imgIdx) => {
-                const tiltClass = TILE_TILTS[(rowIdx * 3 + imgIdx) % TILE_TILTS.length];
-                return (
-                  <div
-                    key={`${rowIdx}-${imgIdx}`}
-                    className={`h-24 w-40 shrink-0 overflow-hidden rounded-[2px] bg-[#141413] shadow-md sm:h-32 sm:w-56 md:h-40 md:w-72 lg:h-44 lg:w-80 ${tiltClass}`}
-                  >
-                    <img
-                      src={src}
-                      alt=""
-                      loading="lazy"
-                      className="h-full w-full object-cover"
-                    />
-                  </div>
-                );
-              })}
+              {imageRows[rowIdx]?.map((src, imgIdx) => (
+                <div
+                  key={`${rowIdx}-${imgIdx}`}
+                  ref={(el) => {
+                    if (!tileRefs.current[rowIdx]) tileRefs.current[rowIdx] = [];
+                    tileRefs.current[rowIdx][imgIdx] = el;
+                  }}
+                  className="h-24 w-40 shrink-0 overflow-hidden rounded-[2px] bg-[#141413] shadow-md will-change-transform sm:h-32 sm:w-56 md:h-40 md:w-72 lg:h-44 lg:w-80"
+                >
+                  <img
+                    src={src}
+                    alt=""
+                    loading="lazy"
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+              ))}
             </div>
           </div>
         ))}
