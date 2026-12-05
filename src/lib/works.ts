@@ -115,6 +115,7 @@ export interface SiteSettings {
   defaultCoverPosition: CoverPosition;
   autoNumbering: boolean;
   showFeaturedOnly: boolean;
+  aboutGalleryImages: string[];
   links: ProfileLinksSettings;
 }
 
@@ -139,6 +140,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   defaultCoverPosition: { ...DEFAULT_COVER_POSITION },
   autoNumbering: true,
   showFeaturedOnly: false,
+  aboutGalleryImages: [],
   links: { ...DEFAULT_PROFILE_LINKS },
 };
 
@@ -788,6 +790,9 @@ export function mapSupabaseSettingsRow(
     ),
     autoNumbering: Boolean(row.auto_numbering ?? true),
     showFeaturedOnly: Boolean(row.show_featured_only ?? false),
+    aboutGalleryImages: Array.isArray(row.about_gallery_images)
+      ? row.about_gallery_images.map((u) => String(u).trim()).filter(Boolean)
+      : [],
     links: {
       email: str("email", DEFAULT_PROFILE_LINKS.email),
       behance: str("behance_url", DEFAULT_PROFILE_LINKS.behance),
@@ -810,6 +815,9 @@ export function normalizeSiteSettings(
     ...DEFAULT_SITE_SETTINGS,
     ...raw,
     defaultCoverPosition: normalizeCoverPosition(raw?.defaultCoverPosition),
+    aboutGalleryImages: Array.isArray(raw?.aboutGalleryImages)
+      ? raw.aboutGalleryImages.map((u) => String(u).trim()).filter(Boolean)
+      : [],
     links: {
       ...DEFAULT_PROFILE_LINKS,
       ...(raw?.links ?? {}),

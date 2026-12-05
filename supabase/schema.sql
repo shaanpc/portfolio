@@ -204,6 +204,7 @@ create table if not exists public.site_settings (
   resume_url text not null default '/resume.pdf',
   resume_filename text not null default 'Shan_Mohammed_PC_Resume.pdf',
   resume_updated_at timestamptz,
+  about_gallery_images jsonb not null default '[]'::jsonb,
   updated_at timestamptz not null default now()
 );
 
@@ -216,6 +217,7 @@ alter table public.site_settings add column if not exists contra_url text not nu
 alter table public.site_settings add column if not exists resume_url text not null default '/resume.pdf';
 alter table public.site_settings add column if not exists resume_filename text not null default 'Shan_Mohammed_PC_Resume.pdf';
 alter table public.site_settings add column if not exists resume_updated_at timestamptz;
+alter table public.site_settings add column if not exists about_gallery_images jsonb not null default '[]'::jsonb;
 
 insert into public.site_settings (id) values ('default') on conflict (id) do nothing;
 

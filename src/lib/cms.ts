@@ -846,9 +846,21 @@ export async function saveCmsMeta(meta: CmsMeta): Promise<CmsMeta> {
       resume_url: normalizedSettings.links.resumeUrl.trim(),
       resume_filename: normalizedSettings.links.resumeFilename.trim(),
       resume_updated_at: normalizedSettings.links.resumeUpdatedAt ?? null,
+      about_gallery_images: normalizedSettings.aboutGalleryImages,
       updated_at: new Date().toISOString(),
     });
-    if (setErr) throw new Error(setErr.message);
+    if (setErr) {
+      if (
+        setErr.code === "PGRST204" ||
+        setErr.code === "42703" ||
+        /about_gallery_images/i.test(setErr.message)
+      ) {
+        throw new Error(
+          `${setErr.message} — Run supabase/add_about_gallery.sql in Supabase SQL Editor to add the about_gallery_images column.`,
+        );
+      }
+      throw new Error(setErr.message);
+    }
     return { ...meta, settings: normalizedSettings };
   }
 

@@ -2145,6 +2145,23 @@ function PcshaCmsPage() {
                     </label>
                   </div>
 
+                  {/* About Section Background Collage Photos */}
+                  <div className="border-t border-neutral-200 pt-5">
+                    <MultiImageManager
+                      title="About Section Background Photos"
+                      subtitle="Upload photos for the moving left/right collage background behind the About card. Drag to reorder, then click Save Settings."
+                      images={meta.settings.aboutGalleryImages ?? []}
+                      folder="projects/gallery"
+                      onChange={(nextImages) =>
+                        setMeta((prev) => ({
+                          ...prev,
+                          settings: { ...prev.settings, aboutGalleryImages: nextImages },
+                        }))
+                      }
+                      aspectClass="aspect-[16/10]"
+                    />
+                  </div>
+
                   <div className="flex items-center justify-between border-t border-neutral-200 pt-4">
                     <p className="text-xs text-neutral-500">
                       Signed in ({session.mode === "supabase" ? session.email : "Local Studio"})

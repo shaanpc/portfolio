@@ -1,9 +1,10 @@
+import { useQuery } from "@tanstack/react-query";
 import { useMemo, useRef, type CSSProperties } from "react";
 import { Reveal } from "@/components/site/scroll-reveal";
 import { ScrambleText } from "@/components/site/scramble-text";
 import { WeightWave } from "@/components/site/weight-wave";
 import seedWorks from "@/data/works.json";
-import type { Work } from "@/lib/works";
+import { siteSettingsQueryOptions, type Work } from "@/lib/works";
 
 const ABOUT_BIO =
   "I'm Shan, a graphic designer from Kozhikode, India. I design logos, brand identities, packaging and posters for startups and creators. I give brands a strong visual identity that sets them apart.";
@@ -13,22 +14,40 @@ interface AboutSectionProps {
 }
 
 const ROW_CONFIG = [
-  { dir: "left" as const, tilt: "-rotate-[2deg]", duration: "40s" },
-  { dir: "right" as const, tilt: "rotate-[1.5deg]", duration: "46s" },
-  { dir: "left" as const, tilt: "-rotate-[1.2deg]", duration: "42s" },
-  { dir: "right" as const, tilt: "rotate-[1.8deg]", duration: "48s" },
+  { dir: "left" as const, duration: "40s" },
+  { dir: "right" as const, duration: "46s" },
+  { dir: "left" as const, duration: "42s" },
+  { dir: "right" as const, duration: "48s" },
+];
+
+const TILE_TILTS = [
+  "-rotate-[2.2deg]",
+  "rotate-[1.6deg]",
+  "-rotate-[1.2deg]",
+  "rotate-[2.1deg]",
+  "-rotate-[1.8deg]",
+  "rotate-[1.2deg]",
 ];
 
 export function AboutSection({ works }: AboutSectionProps) {
   const cardRef = useRef<HTMLDivElement | null>(null);
+  const { data: settings } = useQuery(siteSettingsQueryOptions());
 
   const imageRows = useMemo(() => {
-    const sourceImages = (works && works.length > 0 ? works : (seedWorks as Partial<Work>[]))
-      .map((w) => w.imageSrc)
-      .filter((src): src is string => Boolean(src && src.trim()));
+    const customPhotos = (settings?.aboutGalleryImages ?? []).filter((src) =>
+      Boolean(src && src.trim()),
+    );
+    const sourceImages =
+      customPhotos.length > 0
+        ? customPhotos
+        : (works && works.length > 0 ? works : (seedWorks as Partial<Work>[]))
+            .map((w) => w.imageSrc)
+            .filter((src): src is string => Boolean(src && src.trim()));
 
-    const pool = sourceImages.length > 0 ? sourceImages : ["/projects/covers/traces-illustration-story.jpg"];
-    // Ensure at least 6 tiles per row before duplicating for seamless loop
+    const pool =
+      sourceImages.length > 0
+        ? sourceImages
+        : ["/projects/covers/traces-illustration-story.jpg"];
     const padded: string[] = [];
     while (padded.length < 8) {
       padded.push(...pool);
@@ -39,7 +58,7 @@ export function AboutSection({ works }: AboutSectionProps) {
       const rotated = [...padded.slice(offset), ...padded.slice(0, offset)].slice(0, 8);
       return [...rotated, ...rotated];
     });
-  }, [works]);
+  }, [settings?.aboutGalleryImages, works]);
 
   return (
     <section
@@ -50,29 +69,32 @@ export function AboutSection({ works }: AboutSectionProps) {
       {/* Background Alternating Left/Right Collage Marquee */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-0 flex flex-col justify-center gap-3 overflow-hidden opacity-[0.22] select-none sm:gap-4 dark:opacity-[0.26]"
+        className="pointer-events-none absolute inset-0 z-0 flex flex-col justify-center gap-3 overflow-hidden opacity-[0.42] select-none sm:gap-4 dark:opacity-[0.46]"
       >
         {ROW_CONFIG.map((row, rowIdx) => (
-          <div key={rowIdx} className={`w-full overflow-visible ${row.tilt}`}>
+          <div key={rowIdx} className="w-full overflow-visible">
             <div
               style={{ "--marquee-duration": row.duration } as CSSProperties}
-              className={`flex w-max gap-3 sm:gap-4 ${
+              className={`flex w-max items-center gap-3.5 sm:gap-5 ${
                 row.dir === "left" ? "about-marquee-left" : "about-marquee-right"
               }`}
             >
-              {imageRows[rowIdx]?.map((src, imgIdx) => (
-                <div
-                  key={`${rowIdx}-${imgIdx}`}
-                  className="h-24 w-40 shrink-0 overflow-hidden rounded-lg bg-[#141413] shadow-md sm:h-32 sm:w-52 md:h-40 md:w-64 lg:h-44 lg:w-72"
-                >
-                  <img
-                    src={src}
-                    alt=""
-                    loading="lazy"
-                    className="h-full w-full object-cover"
-                  />
-                </div>
-              ))}
+              {imageRows[rowIdx]?.map((src, imgIdx) => {
+                const tiltClass = TILE_TILTS[(rowIdx * 3 + imgIdx) % TILE_TILTS.length];
+                return (
+                  <div
+                    key={`${rowIdx}-${imgIdx}`}
+                    className={`h-24 w-40 shrink-0 overflow-hidden rounded-sm bg-[#141413] shadow-lg sm:h-32 sm:w-52 sm:rounded-md md:h-40 md:w-64 lg:h-44 lg:w-72 ${tiltClass}`}
+                  >
+                    <img
+                      src={src}
+                      alt=""
+                      loading="lazy"
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                );
+              })}
             </div>
           </div>
         ))}
