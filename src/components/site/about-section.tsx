@@ -63,7 +63,7 @@ export function AboutSection({ works }: AboutSectionProps) {
     <section
       id="about"
       aria-labelledby="about-heading"
-      className="relative scroll-mt-20 overflow-hidden bg-[var(--color-section-alt)] py-14 sm:py-24 md:py-32"
+      className="relative scroll-mt-20 overflow-hidden bg-[var(--color-section-alt)] py-16 sm:py-24 md:py-32"
     >
       {/* Mobile (< 768px): 4-row horizontal alternating gallery (Rows 1 & 3 right, Rows 2 & 4 left) */}
       {bgAnimation.enabled && (
@@ -122,24 +122,24 @@ export function AboutSection({ works }: AboutSectionProps) {
       />
 
       <div className="relative z-10 mx-auto max-w-[1360px] px-4 sm:px-6 md:px-12 lg:px-16">
-        <Reveal variant="up" className="mx-auto max-w-[1040px]">
+        <Reveal variant="up" className="mx-auto max-w-[305px] sm:max-w-[1040px]">
           <div
             ref={cardRef}
-            className="rounded-[20px] border border-[var(--color-section-card-border)] bg-[var(--color-section-card)]/92 px-5 py-7 shadow-[0_14px_38px_-6px_rgba(0,0,0,0.09),0_4px_14px_-2px_rgba(0,0,0,0.05)] backdrop-blur-md dark:shadow-[0_18px_44px_-8px_rgba(0,0,0,0.55)] sm:rounded-[28px] sm:px-12 sm:py-14 md:px-16 md:py-16 lg:px-20 lg:py-20"
+            className="rounded-[18px] border border-[var(--color-section-card-border)] bg-[var(--color-section-card)]/92 px-4 py-5 shadow-[0_14px_38px_-6px_rgba(0,0,0,0.09),0_4px_14px_-2px_rgba(0,0,0,0.05)] backdrop-blur-md dark:shadow-[0_18px_44px_-8px_rgba(0,0,0,0.55)] sm:rounded-[28px] sm:px-12 sm:py-14 md:px-16 md:py-16 lg:px-20 lg:py-20"
           >
             {/* Subtle section label */}
             <Reveal variant="fade" delay={40}>
-              <p className="font-label text-primary">02 / About</p>
+              <p className="font-label text-[10px] text-primary sm:text-xs">02 / About</p>
             </Reveal>
 
             {/* Interactive Weight Wave Prominent Line */}
-            <Reveal variant="up" delay={90} className="mt-4 overflow-x-clip">
+            <Reveal variant="up" delay={90} className="mt-2.5 overflow-x-clip sm:mt-4">
               <div id="about-heading">
                 <WeightWave
                   as="h2"
                   text="Design with purpose."
                   activeContainerRef={cardRef}
-                  className="font-['Funnel_Display','Manrope',sans-serif] text-[clamp(1.6rem,3.8vw,3.15rem)] font-medium leading-[1.14] tracking-[-0.025em] text-foreground"
+                  className="font-['Funnel_Display','Manrope',sans-serif] text-[1.25rem] font-medium leading-[1.14] tracking-[-0.025em] text-foreground sm:text-[clamp(1.6rem,3.8vw,3.15rem)]"
                 />
               </div>
             </Reveal>
@@ -148,7 +148,7 @@ export function AboutSection({ works }: AboutSectionProps) {
             <Reveal variant="fade" delay={160}>
               <ScrambleText
                 text={ABOUT_BIO}
-                className="mt-6 max-w-[44ch] font-heading text-[clamp(1.12rem,1.95vw,1.5rem)] font-normal leading-[1.6] tracking-[-0.015em] text-[#4a4a48] dark:text-foreground/80"
+                className="mt-3 max-w-[44ch] font-heading text-[12.5px] font-normal leading-[1.55] tracking-[-0.015em] text-[#4a4a48] dark:text-foreground/80 sm:mt-6 sm:text-[clamp(1.12rem,1.95vw,1.5rem)] sm:leading-[1.6]"
               />
             </Reveal>
           </div>
