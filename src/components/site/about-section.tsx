@@ -4,7 +4,11 @@ import { Reveal } from "@/components/site/scroll-reveal";
 import { ScrambleText } from "@/components/site/scramble-text";
 import { WeightWave } from "@/components/site/weight-wave";
 import seedWorks from "@/data/works.json";
-import { siteSettingsQueryOptions, type Work } from "@/lib/works";
+import {
+  DEFAULT_ABOUT_BACKGROUND_ANIMATION,
+  siteSettingsQueryOptions,
+  type Work,
+} from "@/lib/works";
 
 const ABOUT_BIO =
   "I'm Shan, a graphic designer from Kozhikode, India. I design logos, brand identities, packaging and posters for startups and creators. I give brands a strong visual identity that sets them apart.";
@@ -14,10 +18,10 @@ interface AboutSectionProps {
 }
 
 const ROW_CONFIG = [
-  { dir: -1, speed: 34, curveSign: -1, offsetRatio: 0 },
-  { dir: 1, speed: 28, curveSign: -0.45, offsetRatio: 0.35 },
-  { dir: -1, speed: 30, curveSign: 0.45, offsetRatio: 0.15 },
-  { dir: 1, speed: 36, curveSign: 1, offsetRatio: 0.5 },
+  { dir: -1, speed: 46, curveSign: -1, offsetRatio: 0 },
+  { dir: 1, speed: 38, curveSign: -0.35, offsetRatio: 0.35 },
+  { dir: -1, speed: 42, curveSign: 0.35, offsetRatio: 0.15 },
+  { dir: 1, speed: 50, curveSign: 1, offsetRatio: 0.5 },
 ] as const;
 
 export function AboutSection({ works }: AboutSectionProps) {
@@ -26,6 +30,7 @@ export function AboutSection({ works }: AboutSectionProps) {
   const trackRefs = useRef<(HTMLDivElement | null)[]>([]);
   const tileRefs = useRef<(HTMLDivElement | null)[][]>([[], [], [], []]);
   const { data: settings } = useQuery(siteSettingsQueryOptions());
+  const bgAnimation = settings?.aboutBackgroundAnimation ?? DEFAULT_ABOUT_BACKGROUND_ANIMATION;
 
   const imageRows = useMemo(() => {
     const customPhotos = (settings?.aboutGalleryImages ?? []).filter((src) =>
@@ -54,8 +59,9 @@ export function AboutSection({ works }: AboutSectionProps) {
     });
   }, [settings?.aboutGalleryImages, works]);
 
-  // 60fps curved panoramic display projection (alternating left/right rows, zero overlap)
+  // 60fps curved or flat alternating marquee projection (zero overlap)
   useEffect(() => {
+    if (!bgAnimation.enabled) return;
     const container = marqueeRef.current;
     if (!container) return;
 
@@ -64,6 +70,7 @@ export function AboutSection({ works }: AboutSectionProps) {
     let lastTime = performance.now();
     const offsets = ROW_CONFIG.map(() => 0);
     let initialized = false;
+    const isCurved = bgAnimation.style !== "flat";
 
     const applyCurveFrame = (now: number) => {
       const dt = Math.min(0.05, (now - lastTime) / 1000);
@@ -98,17 +105,21 @@ export function AboutSection({ works }: AboutSectionProps) {
         for (let i = 0; i < tiles.length; i += 1) {
           const tile = tiles[i];
           if (!tile) continue;
+          if (!isCurved) {
+            tile.style.transform = "";
+            continue;
+          }
           const tileCenterX =
             containerRect.left + offsets[r] + tile.offsetLeft + tile.offsetWidth / 2;
           const nx = Math.max(-1.25, Math.min(1.25, (tileCenterX - centerX) / halfWidth));
           const nx2 = nx * nx;
 
-          const scale = 0.88 + 0.13 * nx2;
-          const rotateY = -nx * 22;
-          const rotateZ = curveSign * nx * 2.4;
-          const translateY = curveSign * nx2 * 12;
+          const scale = 0.88 + 0.12 * nx2;
+          const rotateY = -nx * 24;
+          const rotateZ = curveSign * nx * 1.4;
+          const translateY = curveSign * nx2 * 10;
 
-          tile.style.transform = `perspective(1100px) translate3d(0, ${translateY.toFixed(1)}px, 0) rotateY(${rotateY.toFixed(2)}deg) rotateZ(${rotateZ.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
+          tile.style.transform = `perspective(1050px) translate3d(0, ${translateY.toFixed(1)}px, 0) rotateY(${rotateY.toFixed(2)}deg) rotateZ(${rotateZ.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
         }
       }
 
@@ -122,7 +133,7 @@ export function AboutSection({ works }: AboutSectionProps) {
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
     };
-  }, [imageRows]);
+  }, [imageRows, bgAnimation.enabled, bgAnimation.style]);
 
   return (
     <section
@@ -131,40 +142,42 @@ export function AboutSection({ works }: AboutSectionProps) {
       className="relative scroll-mt-20 overflow-hidden border-t border-rule bg-[var(--color-section-alt)] py-20 sm:py-24 md:py-32"
     >
       {/* Background Alternating Left/Right Curved Display Collage */}
-      <div
-        ref={marqueeRef}
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-0 flex flex-col justify-center gap-6 overflow-hidden opacity-[0.42] select-none sm:gap-7 md:gap-8 dark:opacity-[0.46]"
-      >
-        {ROW_CONFIG.map((_, rowIdx) => (
-          <div key={rowIdx} className="w-full overflow-visible">
-            <div
-              ref={(el) => {
-                trackRefs.current[rowIdx] = el;
-              }}
-              className="flex w-max items-center gap-5 will-change-transform sm:gap-6 md:gap-7"
-            >
-              {imageRows[rowIdx]?.map((src, imgIdx) => (
-                <div
-                  key={`${rowIdx}-${imgIdx}`}
-                  ref={(el) => {
-                    if (!tileRefs.current[rowIdx]) tileRefs.current[rowIdx] = [];
-                    tileRefs.current[rowIdx][imgIdx] = el;
-                  }}
-                  className="h-24 w-40 shrink-0 overflow-hidden rounded-[2px] bg-[#141413] shadow-md will-change-transform sm:h-32 sm:w-56 md:h-40 md:w-72 lg:h-44 lg:w-80"
-                >
-                  <img
-                    src={src}
-                    alt=""
-                    loading="lazy"
-                    className="h-full w-full object-cover"
-                  />
-                </div>
-              ))}
+      {bgAnimation.enabled && (
+        <div
+          ref={marqueeRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-0 flex flex-col justify-center gap-3 overflow-hidden opacity-[0.42] select-none sm:gap-3.5 md:gap-4 dark:opacity-[0.46]"
+        >
+          {ROW_CONFIG.map((_, rowIdx) => (
+            <div key={rowIdx} className="w-full overflow-visible">
+              <div
+                ref={(el) => {
+                  trackRefs.current[rowIdx] = el;
+                }}
+                className="flex w-max items-center gap-3 will-change-transform sm:gap-3.5 md:gap-4"
+              >
+                {imageRows[rowIdx]?.map((src, imgIdx) => (
+                  <div
+                    key={`${rowIdx}-${imgIdx}`}
+                    ref={(el) => {
+                      if (!tileRefs.current[rowIdx]) tileRefs.current[rowIdx] = [];
+                      tileRefs.current[rowIdx][imgIdx] = el;
+                    }}
+                    className="h-24 w-40 shrink-0 overflow-hidden rounded-none bg-[#141413] shadow-md will-change-transform sm:h-32 sm:w-56 md:h-40 md:w-72 lg:h-44 lg:w-80"
+                  >
+                    <img
+                      src={src}
+                      alt=""
+                      loading="lazy"
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
 
       {/* Soft edge fade so top/bottom blend cleanly into adjacent sections */}
       <div

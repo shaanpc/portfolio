@@ -2145,8 +2145,102 @@ function PcshaCmsPage() {
                     </label>
                   </div>
 
-                  {/* About Section Background Collage Photos */}
-                  <div className="border-t border-neutral-200 pt-5">
+                  {/* About Section Background Animation & Collage Photos */}
+                  <div className="space-y-5 border-t border-neutral-200 pt-5">
+                    <div className="space-y-3 rounded-xl border border-neutral-200 bg-neutral-50/70 p-4">
+                      <label className="flex items-center justify-between gap-4">
+                        <div>
+                          <span className="text-xs font-semibold text-neutral-900">
+                            About Background Animation
+                          </span>
+                          <p className="text-xs text-neutral-500">
+                            Enable or disable the moving photo collage behind the About section.
+                          </p>
+                        </div>
+                        <input
+                          type="checkbox"
+                          checked={meta.settings.aboutBackgroundAnimation?.enabled ?? true}
+                          onChange={(e) =>
+                            setMeta((prev) => ({
+                              ...prev,
+                              settings: {
+                                ...prev.settings,
+                                aboutBackgroundAnimation: {
+                                  ...(prev.settings.aboutBackgroundAnimation ?? {
+                                    enabled: true,
+                                    style: "curved",
+                                  }),
+                                  enabled: e.target.checked,
+                                },
+                              },
+                            }))
+                          }
+                          className="h-4 w-4 accent-neutral-950"
+                        />
+                      </label>
+
+                      {(meta.settings.aboutBackgroundAnimation?.enabled ?? true) && (
+                        <div className="border-t border-neutral-200 pt-3">
+                          <span className="text-xs font-medium text-neutral-700">
+                            Animation Style
+                          </span>
+                          <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                            {(
+                              [
+                                {
+                                  value: "curved",
+                                  label: "Curved Panoramic",
+                                  hint: "3D curved cinema wall moving left & right",
+                                },
+                                {
+                                  value: "flat",
+                                  label: "Flat Marquee",
+                                  hint: "Clean horizontal rows moving left & right",
+                                },
+                              ] as const
+                            ).map((opt) => {
+                              const currentStyle =
+                                meta.settings.aboutBackgroundAnimation?.style ?? "curved";
+                              const active = currentStyle === opt.value;
+                              return (
+                                <button
+                                  key={opt.value}
+                                  type="button"
+                                  onClick={() =>
+                                    setMeta((prev) => ({
+                                      ...prev,
+                                      settings: {
+                                        ...prev.settings,
+                                        aboutBackgroundAnimation: {
+                                          enabled:
+                                            prev.settings.aboutBackgroundAnimation?.enabled ?? true,
+                                          style: opt.value,
+                                        },
+                                      },
+                                    }))
+                                  }
+                                  className={`rounded-lg border px-3 py-2 text-left transition ${
+                                    active
+                                      ? "border-neutral-950 bg-neutral-950 text-white"
+                                      : "border-neutral-200 bg-white text-neutral-800 hover:border-neutral-400"
+                                  }`}
+                                >
+                                  <p className="text-xs font-medium">{opt.label}</p>
+                                  <p
+                                    className={`mt-0.5 text-[11px] ${
+                                      active ? "text-white/75" : "text-neutral-500"
+                                    }`}
+                                  >
+                                    {opt.hint}
+                                  </p>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
                     <MultiImageManager
                       title="About Section Background Photos"
                       subtitle="Upload photos for the moving left/right collage background behind the About card. Drag to reorder, then click Save Settings."

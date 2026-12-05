@@ -106,6 +106,31 @@ export interface ProfileLinksSettings {
   resumeUpdatedAt?: string | null;
 }
 
+export type AboutBackgroundAnimationStyle = "curved" | "flat";
+
+export interface AboutBackgroundAnimationSettings {
+  enabled: boolean;
+  style: AboutBackgroundAnimationStyle;
+}
+
+export const DEFAULT_ABOUT_BACKGROUND_ANIMATION: AboutBackgroundAnimationSettings = {
+  enabled: true,
+  style: "curved",
+};
+
+export function normalizeAboutBackgroundAnimation(
+  raw: unknown,
+): AboutBackgroundAnimationSettings {
+  if (!raw || typeof raw !== "object") {
+    return { ...DEFAULT_ABOUT_BACKGROUND_ANIMATION };
+  }
+  const r = raw as Partial<AboutBackgroundAnimationSettings>;
+  return {
+    enabled: typeof r.enabled === "boolean" ? r.enabled : true,
+    style: r.style === "flat" ? "flat" : "curved",
+  };
+}
+
 export interface SiteSettings {
   ownerName: string;
   ownerRole: string;
@@ -116,6 +141,7 @@ export interface SiteSettings {
   autoNumbering: boolean;
   showFeaturedOnly: boolean;
   aboutGalleryImages: string[];
+  aboutBackgroundAnimation: AboutBackgroundAnimationSettings;
   links: ProfileLinksSettings;
 }
 
@@ -141,6 +167,7 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   autoNumbering: true,
   showFeaturedOnly: false,
   aboutGalleryImages: [],
+  aboutBackgroundAnimation: { ...DEFAULT_ABOUT_BACKGROUND_ANIMATION },
   links: { ...DEFAULT_PROFILE_LINKS },
 };
 
@@ -793,6 +820,7 @@ export function mapSupabaseSettingsRow(
     aboutGalleryImages: Array.isArray(row.about_gallery_images)
       ? row.about_gallery_images.map((u) => String(u).trim()).filter(Boolean)
       : [],
+    aboutBackgroundAnimation: normalizeAboutBackgroundAnimation(row.about_bg_animation),
     links: {
       email: str("email", DEFAULT_PROFILE_LINKS.email),
       behance: str("behance_url", DEFAULT_PROFILE_LINKS.behance),
@@ -818,6 +846,7 @@ export function normalizeSiteSettings(
     aboutGalleryImages: Array.isArray(raw?.aboutGalleryImages)
       ? raw.aboutGalleryImages.map((u) => String(u).trim()).filter(Boolean)
       : [],
+    aboutBackgroundAnimation: normalizeAboutBackgroundAnimation(raw?.aboutBackgroundAnimation),
     links: {
       ...DEFAULT_PROFILE_LINKS,
       ...(raw?.links ?? {}),

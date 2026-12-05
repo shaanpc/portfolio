@@ -205,6 +205,7 @@ create table if not exists public.site_settings (
   resume_filename text not null default 'Shan_Mohammed_PC_Resume.pdf',
   resume_updated_at timestamptz,
   about_gallery_images jsonb not null default '[]'::jsonb,
+  about_bg_animation jsonb not null default '{"enabled":true,"style":"curved"}'::jsonb,
   updated_at timestamptz not null default now()
 );
 
@@ -218,6 +219,7 @@ alter table public.site_settings add column if not exists resume_url text not nu
 alter table public.site_settings add column if not exists resume_filename text not null default 'Shan_Mohammed_PC_Resume.pdf';
 alter table public.site_settings add column if not exists resume_updated_at timestamptz;
 alter table public.site_settings add column if not exists about_gallery_images jsonb not null default '[]'::jsonb;
+alter table public.site_settings add column if not exists about_bg_animation jsonb not null default '{"enabled":true,"style":"curved"}'::jsonb;
 
 insert into public.site_settings (id) values ('default') on conflict (id) do nothing;
 

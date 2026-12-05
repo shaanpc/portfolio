@@ -827,7 +827,7 @@ export async function saveCmsMeta(meta: CmsMeta): Promise<CmsMeta> {
     }
 
     const normalizedSettings = normalizeSiteSettings(meta.settings);
-    const { error: setErr } = await sb.from("site_settings").upsert({
+    const settingsPayload: Record<string, unknown> = {
       id: "default",
       owner_name: normalizedSettings.ownerName,
       owner_role: normalizedSettings.ownerRole,
@@ -847,19 +847,52 @@ export async function saveCmsMeta(meta: CmsMeta): Promise<CmsMeta> {
       resume_filename: normalizedSettings.links.resumeFilename.trim(),
       resume_updated_at: normalizedSettings.links.resumeUpdatedAt ?? null,
       about_gallery_images: normalizedSettings.aboutGalleryImages,
+      about_bg_animation: normalizedSettings.aboutBackgroundAnimation,
       updated_at: new Date().toISOString(),
-    });
-    if (setErr) {
+    };
+
+    const optionalFallbackCols = new Set([
+      "email",
+      "behance_url",
+      "instagram_url",
+      "linkedin_url",
+      "x_url",
+      "contra_url",
+      "resume_url",
+      "resume_filename",
+      "resume_updated_at",
+    ]);
+
+    let lastSetErr: { code?: string; message?: string } | null = null;
+    for (let attempt = 0; attempt < 10; attempt += 1) {
+      const { error: setErr } = await sb.from("site_settings").upsert(settingsPayload);
+      if (!setErr) {
+        lastSetErr = null;
+        break;
+      }
+      lastSetErr = setErr;
+      const missingColMatch = setErr.message?.match(
+        /Could not find the '([^']+)' column of 'site_settings'/i,
+      );
+      const missingCol = missingColMatch?.[1];
+      if (missingCol && optionalFallbackCols.has(missingCol) && missingCol in settingsPayload) {
+        delete settingsPayload[missingCol];
+        continue;
+      }
+      break;
+    }
+
+    if (lastSetErr) {
       if (
-        setErr.code === "PGRST204" ||
-        setErr.code === "42703" ||
-        /about_gallery_images/i.test(setErr.message)
+        lastSetErr.code === "PGRST204" ||
+        lastSetErr.code === "42703" ||
+        /about_gallery_images|about_bg_animation|schema cache/i.test(lastSetErr.message ?? "")
       ) {
         throw new Error(
-          `${setErr.message} — Run supabase/add_about_gallery.sql in Supabase SQL Editor to add the about_gallery_images column.`,
+          `${lastSetErr.message} — Run supabase/add_about_gallery.sql in Supabase SQL Editor (${getSupabaseHost()}) to ensure site_settings columns exist and reload the schema cache.`,
         );
       }
-      throw new Error(setErr.message);
+      throw new Error(lastSetErr.message || "Failed to save site settings");
     }
     return { ...meta, settings: normalizedSettings };
   }
