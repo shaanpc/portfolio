@@ -48,11 +48,11 @@ function Index() {
       {/* Hero — Minimalist Monochrome Studio Composition matching Reference */}
       <section
         id="overview"
-        className="mx-auto flex min-h-[calc(100vh-5rem)] max-w-[1360px] flex-col justify-end overflow-x-clip px-4 pb-0 pt-4 sm:px-6 md:px-12 md:pt-6 lg:justify-between lg:px-16"
+        className="mx-auto flex max-w-[1360px] flex-col justify-start overflow-x-clip px-4 pb-0 pt-2 sm:px-6 md:px-12 md:pt-6 lg:min-h-[calc(100vh-5rem)] lg:justify-between lg:px-16"
       >
-        <div className="grid flex-1 items-stretch gap-6 sm:gap-8 lg:min-h-[calc(100vh-5.5rem)] lg:grid-cols-12 lg:gap-8">
+        <div className="grid content-start gap-5 sm:gap-6 lg:min-h-[calc(100vh-5.5rem)] lg:flex-1 lg:grid-cols-12 lg:items-stretch lg:gap-8">
           {/* Left Typographic Identity (Vertically Balanced) + Bottom-Left Description */}
-          <div className="flex flex-col justify-between gap-6 pb-2 pt-4 sm:gap-10 sm:pt-10 lg:col-span-6 lg:gap-8 lg:pb-[180px] lg:pt-[200px] xl:pb-[196px] xl:pt-[215px]">
+          <div className="flex flex-col justify-start gap-4 pb-0 pt-2 sm:gap-6 sm:pt-6 lg:col-span-6 lg:justify-between lg:gap-8 lg:pb-[180px] lg:pt-[200px] xl:pb-[196px] xl:pt-[215px]">
             <h1 className="font-hero text-[clamp(1.75rem,7.2vw,2.35rem)] font-medium uppercase leading-[1.06] tracking-[-0.015em] text-foreground sm:text-[clamp(2.1rem,5vw,4.45rem)]">
               <span className="block overflow-hidden">
                 <span className="animate-hero-line block">SHAN</span>
