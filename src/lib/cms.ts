@@ -8,6 +8,7 @@ import {
 } from "./supabase";
 import {
   DEFAULT_CATEGORIES,
+  DEFAULT_PROJECT_STYLES,
   mapSupabaseRowToWork,
   mapSupabaseSettingsRow,
   normalizeCoverPosition,
@@ -108,6 +109,28 @@ async function resolveCategoryIdMap(
   return map;
 }
 
+function formatSupabaseProjectError(
+  error: { code?: string; message?: string } | null | undefined,
+  fallback: string,
+): Error {
+  const code = error?.code ?? "";
+  const message = error?.message?.trim() || fallback;
+  const host = getSupabaseHost();
+
+  if (
+    code === "PGRST204" ||
+    code === "42703" ||
+    /schema cache/i.test(message) ||
+    /column .* does not exist/i.test(message)
+  ) {
+    return new Error(
+      `${message} (Supabase host: ${host}). Run supabase/fix_content_blocks_cache.sql in this project's SQL Editor to ensure content_blocks/content_styles exist and reload the PostgREST schema cache (NOTIFY pgrst, 'reload schema';).`,
+    );
+  }
+
+  return new Error(message);
+}
+
 function buildProjectPayload(w: Work, idx: number, categoryId?: string | null) {
   const pos = normalizeCoverPosition(w.coverPosition);
   return {
@@ -128,8 +151,8 @@ function buildProjectPayload(w: Work, idx: number, categoryId?: string | null) {
     cover_crop_metadata: pos,
     behance_url: w.behanceUrl ?? null,
     contra_url: w.contraUrl ?? null,
-    content_blocks: w.contentBlocks ?? [],
-    content_styles: w.contentStyles ?? null,
+    content_blocks: Array.isArray(w.contentBlocks) ? w.contentBlocks : [],
+    content_styles: w.contentStyles ?? { ...DEFAULT_PROJECT_STYLES },
     status: w.status === "draft" ? "draft" : "published",
     is_featured: Boolean(w.featured),
     display_order: typeof w.sortOrder === "number" ? w.sortOrder : idx,
@@ -576,7 +599,7 @@ export async function fetchAllProjectsAdmin(): Promise<Work[]> {
       .select("*, categories(name), project_images(image_url, image_type, display_order)")
       .order("display_order", { ascending: true })
       .order("created_at", { ascending: true });
-    if (error) throw new Error(error.message);
+    if (error) throw formatSupabaseProjectError(error, "Failed to load projects");
 
     if (data && data.length > 0) {
       return data.map((row, idx) => mapSupabaseRowToWork(row as never, idx));
@@ -626,7 +649,7 @@ export async function saveAllProjectsAdmin(projects: Work[]): Promise<Work[]> {
       const { error } = await sb
         .from("projects")
         .upsert(payload, { onConflict: "slug" });
-      if (error) throw new Error(error.message);
+      if (error) throw formatSupabaseProjectError(error, "Failed to save projects");
     }
     return normalized;
   }
@@ -670,11 +693,16 @@ export async function upsertProjectAdmin(project: Work, currentList: Work[]): Pr
     const { data: savedRow, error } = await sb
       .from("projects")
       .upsert(payload, { onConflict: "slug" })
-      .select("id")
+      .select("id, slug, content_blocks, content_styles, status, updated_at")
       .single();
-    if (error || !savedRow?.id) throw new Error(error?.message || "Failed to save project");
+    if (error || !savedRow?.id) {
+      throw formatSupabaseProjectError(error, "Failed to save project");
+    }
 
     updatedItem.dbId = String(savedRow.id);
+    if (typeof savedRow.updated_at === "string") {
+      updatedItem.updatedAt = savedRow.updated_at;
+    }
     await syncProjectImages(String(savedRow.id), updatedItem);
   }
 

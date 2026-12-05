@@ -28,7 +28,7 @@ import { CmsLivePreview } from "@/components/cms/cms-live-preview";
 import { CoverImageEditor } from "@/components/cms/cover-image-editor";
 import { MultiImageManager } from "@/components/cms/multi-image-manager";
 import { ProjectContentBuilder } from "@/components/cms/project-content-builder";
-import { ToolsMultiSelect } from "@/components/cms/tools-multi-select";
+import { parseToolsValue, ToolsMultiSelect } from "@/components/cms/tools-multi-select";
 import { ProjectDetail } from "@/components/site/project-detail";
 import {
   deleteProjectAdmin,
@@ -523,13 +523,14 @@ function PcshaCmsPage() {
 
       clearAutosaveTimers();
       const nextList = await upsertProjectAdmin(toSave, projects);
+      const savedItem = nextList.find((item) => item.id === finalId) ?? toSave;
       setProjects(nextList);
       projectsRef.current = nextList;
       setEditingOriginalId(finalId);
       editingIdRef.current = finalId;
-      setDraft(toSave);
-      draftRef.current = toSave;
-      lastSavedSnapshotRef.current = JSON.stringify(toSave);
+      setDraft(savedItem);
+      draftRef.current = savedItem;
+      lastSavedSnapshotRef.current = JSON.stringify(savedItem);
       setAutosaveStatus("saved");
       setAutosaveError(null);
       setLastSavedAt(new Date());
@@ -541,7 +542,10 @@ function PcshaCmsPage() {
           : "Project saved as draft.",
       );
     } catch (err) {
-      showToast("error", err instanceof Error ? err.message : "Failed to save project");
+      const msg = err instanceof Error ? err.message : "Failed to save project";
+      setAutosaveStatus("error");
+      setAutosaveError(msg);
+      showToast("error", msg);
     } finally {
       setSavingProject(false);
     }
@@ -1561,6 +1565,7 @@ function PcshaCmsPage() {
                       <ToolsMultiSelect
                         value={draft.medium ?? ""}
                         onChange={(nextMedium) => setDraft({ ...draft, medium: nextMedium })}
+                        savedCustomTools={projects.flatMap((p) => parseToolsValue(p.medium ?? ""))}
                       />
                     </div>
                   </div>

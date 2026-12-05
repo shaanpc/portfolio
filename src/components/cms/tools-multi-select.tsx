@@ -42,17 +42,24 @@ const TOOL_GROUPS: ToolGroup[] = [
 
 const ALL_PREDEFINED_TOOLS = TOOL_GROUPS.flatMap((group) => group.options);
 
+export function cleanToolName(raw: string): string {
+  return raw
+    .trim()
+    .replace(/\s*·\s*/g, " ")
+    .replace(/\s+/g, " ");
+}
+
 export function parseToolsValue(raw: string): string[] {
   if (!raw.trim()) return [];
   const seen = new Set<string>();
   const result: string[] = [];
   for (const part of raw.split(/\s*·\s*/)) {
-    const trimmed = part.trim();
-    if (!trimmed) continue;
-    const key = trimmed.toLowerCase();
+    const cleaned = cleanToolName(part);
+    if (!cleaned) continue;
+    const key = cleaned.toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
-    result.push(trimmed);
+    result.push(cleaned);
   }
   return result;
 }
@@ -64,23 +71,26 @@ export function serializeToolsValue(tools: string[]): string {
 interface ToolsMultiSelectProps {
   value: string;
   onChange: (nextValue: string) => void;
+  savedCustomTools?: string[];
   placeholder?: string;
 }
 
 export function ToolsMultiSelect({
   value,
   onChange,
+  savedCustomTools = [],
   placeholder = "Select tools or mediums…",
 }: ToolsMultiSelectProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [sessionCustomTools, setSessionCustomTools] = useState<string[]>([]);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const listboxId = useId();
 
   const selected = useMemo(() => parseToolsValue(value), [value]);
   const selectedKeys = useMemo(
-    () => new Set(selected.map((item) => item.toLowerCase())),
+    () => new Set(selected.map((item) => cleanToolName(item).toLowerCase())),
     [selected],
   );
 
@@ -120,39 +130,61 @@ export function ToolsMultiSelect({
   }, [open]);
 
   function toggleTool(tool: string) {
-    const key = tool.toLowerCase();
+    const key = cleanToolName(tool).toLowerCase();
     const exists = selectedKeys.has(key);
     const next = exists
-      ? selected.filter((item) => item.toLowerCase() !== key)
+      ? selected.filter((item) => cleanToolName(item).toLowerCase() !== key)
       : [...selected, tool];
     onChange(serializeToolsValue(next));
   }
 
   function removeTool(tool: string) {
-    const key = tool.toLowerCase();
-    const next = selected.filter((item) => item.toLowerCase() !== key);
+    const key = cleanToolName(tool).toLowerCase();
+    const next = selected.filter((item) => cleanToolName(item).toLowerCase() !== key);
     onChange(serializeToolsValue(next));
   }
 
   function addCustomTool(rawName: string) {
-    const trimmed = rawName.trim().replace(/\s*·\s*/g, " ");
-    if (!trimmed) return;
-    if (!selectedKeys.has(trimmed.toLowerCase())) {
-      // Match predefined casing if it exists
-      const predefinedMatch = ALL_PREDEFINED_TOOLS.find(
-        (item) => item.toLowerCase() === trimmed.toLowerCase(),
+    const cleaned = cleanToolName(rawName);
+    if (!cleaned) return;
+    const key = cleaned.toLowerCase();
+
+    const predefinedMatch = ALL_PREDEFINED_TOOLS.find(
+      (item) => item.toLowerCase() === key,
+    );
+    const customMatch = knownCustomTools.find(
+      (item) => cleanToolName(item).toLowerCase() === key,
+    );
+    const resolvedName = predefinedMatch ?? customMatch ?? cleaned;
+
+    if (!predefinedMatch && !customMatch) {
+      setSessionCustomTools((prev) =>
+        prev.some((item) => cleanToolName(item).toLowerCase() === key)
+          ? prev
+          : [...prev, resolvedName],
       );
-      onChange(serializeToolsValue([...selected, predefinedMatch ?? trimmed]));
+    }
+
+    if (!selectedKeys.has(key)) {
+      onChange(serializeToolsValue([...selected, resolvedName]));
     }
     setQuery("");
   }
 
-  const normalizedQuery = query.trim().toLowerCase();
+  const normalizedQuery = cleanToolName(query).toLowerCase();
 
-  const customSelected = useMemo(() => {
+  const knownCustomTools = useMemo(() => {
     const predefinedSet = new Set(ALL_PREDEFINED_TOOLS.map((t) => t.toLowerCase()));
-    return selected.filter((item) => !predefinedSet.has(item.toLowerCase()));
-  }, [selected]);
+    const map = new Map<string, string>();
+    for (const candidate of [...savedCustomTools, ...sessionCustomTools, ...selected]) {
+      const cleaned = cleanToolName(candidate);
+      if (!cleaned) continue;
+      const key = cleaned.toLowerCase();
+      if (predefinedSet.has(key) || map.has(key)) continue;
+      map.set(key, cleaned);
+    }
+    return Array.from(map.values());
+  }, [savedCustomTools, sessionCustomTools, selected]);
 
   const filteredGroups = useMemo(() => {
     return TOOL_GROUPS.map((group) => ({
@@ -164,18 +196,22 @@ export function ToolsMultiSelect({
   }, [normalizedQuery]);
 
   const filteredCustom = useMemo(() => {
-    if (!normalizedQuery) return customSelected;
-    return customSelected.filter((item) => item.toLowerCase().includes(normalizedQuery));
-  }, [customSelected, normalizedQuery]);
+    if (!normalizedQuery) return knownCustomTools;
+    return knownCustomTools.filter((item) => item.toLowerCase().includes(normalizedQuery));
+  }, [knownCustomTools, normalizedQuery]);
+
+  const cleanedQuery = cleanToolName(query);
 
   const canAddCustom = useMemo(() => {
-    const trimmed = query.trim();
-    if (!trimmed) return false;
-    const key = trimmed.toLowerCase();
+    if (!cleanedQuery) return false;
+    const key = cleanedQuery.toLowerCase();
     const inPredefined = ALL_PREDEFINED_TOOLS.some((opt) => opt.toLowerCase() === key);
+    const inKnownCustom = knownCustomTools.some(
+      (item) => cleanToolName(item).toLowerCase() === key,
+    );
     const inSelected = selectedKeys.has(key);
-    return !inPredefined && !inSelected;
-  }, [query, selectedKeys]);
+    return !inPredefined && !inKnownCustom && !inSelected;
+  }, [cleanedQuery, knownCustomTools, selectedKeys]);
 
   return (
     <div ref={containerRef} className="relative mt-1.5 w-full">
@@ -274,17 +310,6 @@ export function ToolsMultiSelect({
 
           {/* Options List */}
           <div className="max-h-64 overflow-y-auto p-1.5">
-            {canAddCustom && (
-              <button
-                type="button"
-                onClick={() => addCustomTool(query)}
-                className="mb-1 flex w-full items-center gap-2 rounded-lg border border-dashed border-neutral-300 bg-neutral-50 px-2.5 py-2 text-left text-xs font-medium text-neutral-900 transition hover:border-neutral-900 hover:bg-neutral-100"
-              >
-                <Plus className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>Add &ldquo;{query.trim()}&rdquo;</span>
-              </button>
-            )}
-
             {filteredCustom.length > 0 && (
               <div className="mb-1.5">
                 <p className="px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
@@ -353,6 +378,25 @@ export function ToolsMultiSelect({
               <p className="px-3 py-4 text-center text-xs text-neutral-400">
                 No matching tools found.
               </p>
+            )}
+
+            {canAddCustom && (
+              <div
+                className={
+                  filteredGroups.length > 0 || filteredCustom.length > 0
+                    ? "mt-1.5 border-t border-neutral-100 pt-1.5"
+                    : ""
+                }
+              >
+                <button
+                  type="button"
+                  onClick={() => addCustomTool(query)}
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs font-medium text-neutral-900 transition hover:bg-neutral-100"
+                >
+                  <Plus className="h-3.5 w-3.5 shrink-0 text-neutral-600" aria-hidden="true" />
+                  <span>Add &ldquo;{cleanedQuery}&rdquo;</span>
+                </button>
+              </div>
             )}
           </div>
         </div>

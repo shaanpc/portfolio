@@ -375,3 +375,6 @@ create policy "Admin delete portfolio-assets"
   on storage.objects for delete
   to authenticated
   using (bucket_id = 'portfolio-assets' and public.is_cms_admin());
+
+-- 8. Refresh PostgREST schema cache so newly added columns are immediately visible
+notify pgrst, 'reload schema';
