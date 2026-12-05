@@ -14,19 +14,19 @@ interface AboutSectionProps {
 }
 
 const ROW_CONFIG = [
-  { dir: "left" as const, duration: "40s" },
-  { dir: "right" as const, duration: "46s" },
-  { dir: "left" as const, duration: "42s" },
-  { dir: "right" as const, duration: "48s" },
+  { dir: "left" as const, duration: "42s", offsetClass: "pl-0" },
+  { dir: "right" as const, duration: "48s", offsetClass: "pl-10 sm:pl-20" },
+  { dir: "left" as const, duration: "44s", offsetClass: "pl-4 sm:pl-10" },
+  { dir: "right" as const, duration: "50s", offsetClass: "pl-14 sm:pl-28" },
 ];
 
 const TILE_TILTS = [
-  "-rotate-[2.2deg]",
-  "rotate-[1.6deg]",
+  "-rotate-[1.6deg]",
+  "rotate-[1.3deg]",
+  "rotate-0",
   "-rotate-[1.2deg]",
-  "rotate-[2.1deg]",
-  "-rotate-[1.8deg]",
-  "rotate-[1.2deg]",
+  "rotate-[1.5deg]",
+  "-rotate-[1deg]",
 ];
 
 export function AboutSection({ works }: AboutSectionProps) {
@@ -69,13 +69,13 @@ export function AboutSection({ works }: AboutSectionProps) {
       {/* Background Alternating Left/Right Collage Marquee */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-0 flex flex-col justify-center gap-3 overflow-hidden opacity-[0.42] select-none sm:gap-4 dark:opacity-[0.46]"
+        className="pointer-events-none absolute inset-0 z-0 flex flex-col justify-center gap-6 overflow-hidden opacity-[0.42] select-none sm:gap-7 md:gap-8 dark:opacity-[0.46]"
       >
         {ROW_CONFIG.map((row, rowIdx) => (
-          <div key={rowIdx} className="w-full overflow-visible">
+          <div key={rowIdx} className={`w-full overflow-visible ${row.offsetClass}`}>
             <div
               style={{ "--marquee-duration": row.duration } as CSSProperties}
-              className={`flex w-max items-center gap-3.5 sm:gap-5 ${
+              className={`flex w-max items-center gap-5 sm:gap-6 md:gap-7 ${
                 row.dir === "left" ? "about-marquee-left" : "about-marquee-right"
               }`}
             >
@@ -84,7 +84,7 @@ export function AboutSection({ works }: AboutSectionProps) {
                 return (
                   <div
                     key={`${rowIdx}-${imgIdx}`}
-                    className={`h-24 w-40 shrink-0 overflow-hidden rounded-sm bg-[#141413] shadow-lg sm:h-32 sm:w-52 sm:rounded-md md:h-40 md:w-64 lg:h-44 lg:w-72 ${tiltClass}`}
+                    className={`h-24 w-40 shrink-0 overflow-hidden rounded-[2px] bg-[#141413] shadow-md sm:h-32 sm:w-56 md:h-40 md:w-72 lg:h-44 lg:w-80 ${tiltClass}`}
                   >
                     <img
                       src={src}
