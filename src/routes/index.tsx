@@ -80,10 +80,10 @@ function Index() {
 
           {/* Right Portrait Cutout (object-contain) with Smooth Bottom White Gradient Fade */}
           <div
-            className="flex min-w-0 w-full items-end justify-center self-end lg:col-span-6 lg:justify-end lg:pb-0 lg:pr-0 animate-soft-enter"
+            className="-mt-14 flex min-w-0 w-full items-end justify-end self-end min-[400px]:-mt-20 sm:-mt-28 md:-mt-36 lg:col-span-6 lg:mt-0 lg:justify-end lg:pb-0 lg:pr-0 animate-soft-enter"
             style={{ animationDelay: "140ms" }}
           >
-            <div className="relative flex h-[300px] w-full min-w-0 items-end justify-center min-[400px]:h-[340px] sm:h-[460px] md:h-[520px] lg:h-[clamp(600px,90vh,860px)] lg:justify-end lg:-translate-y-[80px] lg:translate-x-[112px] xl:-translate-y-[85px] xl:translate-x-[150px]">
+            <div className="relative flex h-[270px] w-full min-w-0 translate-x-3 items-end justify-end min-[400px]:h-[310px] sm:h-[420px] sm:translate-x-4 md:h-[480px] lg:h-[clamp(600px,90vh,860px)] lg:justify-end lg:-translate-y-[80px] lg:translate-x-[112px] xl:-translate-y-[85px] xl:translate-x-[150px]">
               {/* Light theme portrait */}
               <img
                 src="/shan-portrait.png"
