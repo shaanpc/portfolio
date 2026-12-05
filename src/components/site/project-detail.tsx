@@ -172,17 +172,17 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
       </dl>
 
       {/* Hero Artwork */}
-      <div className="mt-12 bg-surface md:mt-16">
+      <div className="mx-auto mt-10 flex w-fit max-w-full items-center justify-center overflow-hidden rounded-[20px] bg-[#141413] sm:mt-12 sm:rounded-[24px] md:mt-16">
         <button
           type="button"
           onClick={() => setLightboxIndex(0)}
-          className="group block w-full cursor-zoom-in overflow-hidden text-left focus-visible:outline-2 focus-visible:outline-primary"
+          className="group flex max-w-full cursor-zoom-in items-center justify-center overflow-hidden focus-visible:outline-2 focus-visible:outline-primary"
           aria-label={`Inspect ${work.title} artwork full screen`}
         >
           <img
             src={work.imageSrc}
             alt={`${work.title}${work.subtitle ? ` — ${work.subtitle}` : ""}`}
-            className="mx-auto block max-h-[82vh] w-full object-contain transition-transform duration-700 ease-out group-hover:scale-[1.01]"
+            className="block h-auto max-h-[calc(100svh-7rem)] w-auto max-w-full object-contain transition-transform duration-700 ease-out group-hover:scale-[1.01] sm:max-h-[calc(100svh-8rem)]"
           />
         </button>
       </div>

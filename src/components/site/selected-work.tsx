@@ -11,6 +11,7 @@ import {
 import { ArrowRight, ThumbsUp } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import {
+  fetchProjectLikeCounts,
   fetchVisitorLikedProjects,
   getCoverImageStyle,
   subscribeToProjectLikes,
@@ -183,6 +184,7 @@ export function WorksCoverCard({
 
         <button
           type="button"
+          onPointerDown={(e) => e.stopPropagation()}
           onClick={handleLikeClick}
           disabled={previewOnly || pendingLike}
           aria-pressed={liked}
@@ -372,14 +374,45 @@ export function SelectedWork({ works, archiveCount }: SelectedWorkProps) {
     };
   }, []);
 
-  // Subscribe to real-time like count updates across all visitors/browsers
+  // Subscribe to real-time like count updates across all visitors/browsers + resync on focus
   useEffect(() => {
-    return subscribeToProjectLikes(({ slug, likesCount }) => {
+    const syncCounts = () => {
+      void fetchProjectLikeCounts().then((counts) => {
+        if (!counts) return;
+        const patch = (list?: Work[]) =>
+          list?.map((item) =>
+            typeof counts[item.id] === "number"
+              ? { ...item, likesCount: counts[item.id] }
+              : item,
+          );
+        queryClient.setQueryData<Work[]>(["works", "homepage"], patch);
+        queryClient.setQueryData<Work[]>(["works"], patch);
+      });
+    };
+
+    syncCounts();
+
+    const onFocusOrVisible = () => {
+      if (document.visibilityState === "visible") {
+        syncCounts();
+      }
+    };
+
+    window.addEventListener("focus", syncCounts);
+    document.addEventListener("visibilitychange", onFocusOrVisible);
+
+    const unsubscribe = subscribeToProjectLikes(({ slug, likesCount }) => {
       const patch = (list?: Work[]) =>
         list?.map((item) => (item.id === slug ? { ...item, likesCount } : item));
       queryClient.setQueryData<Work[]>(["works", "homepage"], patch);
       queryClient.setQueryData<Work[]>(["works"], patch);
     });
+
+    return () => {
+      window.removeEventListener("focus", syncCounts);
+      document.removeEventListener("visibilitychange", onFocusOrVisible);
+      unsubscribe();
+    };
   }, [queryClient]);
 
   function handleLikeSynced(slug: string, liked: boolean, likesCount: number) {

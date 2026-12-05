@@ -647,20 +647,54 @@ export async function toggleProjectLike(
   if (!isSupabaseConfigured || !visitorId) return null;
   const sb = getSupabaseClient();
   if (!sb) return null;
-  try {
-    const { data, error } = await sb.rpc("toggle_project_like", {
-      p_slug: slug,
-      p_visitor_id: visitorId,
-    });
-    if (error || !data || typeof data !== "object") return null;
-    const record = data as { liked?: unknown; likesCount?: unknown };
-    if (typeof record.liked !== "boolean" || typeof record.likesCount !== "number") {
+
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const { data, error } = await sb.rpc("toggle_project_like", {
+        p_slug: slug,
+        p_visitor_id: visitorId,
+      });
+      if (error) {
+        console.warn("[likes] toggle_project_like error:", error.message);
+        return null;
+      }
+      if (!data || typeof data !== "object") return null;
+      const record = data as { liked?: unknown; likesCount?: unknown };
+      if (typeof record.liked !== "boolean" || typeof record.likesCount !== "number") {
+        return null;
+      }
+      return {
+        liked: record.liked,
+        likesCount: Math.max(0, record.likesCount),
+      };
+    } catch {
+      if (attempt === 0) {
+        await new Promise((resolve) => setTimeout(resolve, 450));
+        continue;
+      }
       return null;
     }
-    return {
-      liked: record.liked,
-      likesCount: Math.max(0, record.likesCount),
-    };
+  }
+  return null;
+}
+
+export async function fetchProjectLikeCounts(): Promise<Record<string, number> | null> {
+  if (!isSupabaseConfigured) return null;
+  const sb = getSupabaseClient();
+  if (!sb) return null;
+  try {
+    const { data, error } = await sb
+      .from("projects")
+      .select("slug, likes_count")
+      .eq("status", "published");
+    if (error || !Array.isArray(data)) return null;
+    const map: Record<string, number> = {};
+    for (const row of data) {
+      if (typeof row.slug === "string") {
+        map[row.slug] = typeof row.likes_count === "number" ? Math.max(0, row.likes_count) : 0;
+      }
+    }
+    return map;
   } catch {
     return null;
   }
