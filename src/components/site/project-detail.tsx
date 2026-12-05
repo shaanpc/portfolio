@@ -28,7 +28,9 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
   const hasBlocks = contentBlocks.length > 0;
   const blockImages = hasBlocks ? extractGalleryFromBlocks(contentBlocks) : [];
   const allImages = work
-    ? [work.imageSrc, ...(hasBlocks ? blockImages : work.gallery ?? [])]
+    ? hasBlocks
+      ? blockImages
+      : work.gallery ?? []
     : [];
 
   useEffect(() => {
@@ -171,25 +173,9 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
         )}
       </dl>
 
-      {/* Hero Artwork */}
-      <div className="mx-auto mt-10 flex w-fit max-w-full items-center justify-center overflow-hidden rounded-[20px] bg-[#141413] sm:mt-12 sm:rounded-[24px] md:mt-16">
-        <button
-          type="button"
-          onClick={() => setLightboxIndex(0)}
-          className="group flex max-w-full cursor-zoom-in items-center justify-center overflow-hidden focus-visible:outline-2 focus-visible:outline-primary"
-          aria-label={`Inspect ${work.title} artwork full screen`}
-        >
-          <img
-            src={work.imageSrc}
-            alt={`${work.title}${work.subtitle ? ` — ${work.subtitle}` : ""}`}
-            className="block h-auto max-h-[calc(100svh-7rem)] w-auto max-w-full object-contain transition-transform duration-700 ease-out group-hover:scale-[1.01] sm:max-h-[calc(100svh-8rem)]"
-          />
-        </button>
-      </div>
-
       {/* Authentic Process & Story */}
       {work.story && (
-        <section className="mt-14 grid gap-8 border-t border-rule pt-12 md:mt-20 md:grid-cols-12 md:gap-12">
+        <section className="mt-12 grid gap-8 md:mt-16 md:grid-cols-12 md:gap-12">
           <div className="md:col-span-4">
             <Reveal>
               <p className="font-label text-primary">Creative Process</p>
@@ -210,7 +196,7 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
 
       {/* Ordered Content Blocks (Behance-style) or Legacy Multi-plate Gallery */}
       {hasBlocks ? (
-        <section className="mt-16 border-t border-rule pt-12 md:mt-20">
+        <section className={work.story ? "mt-16 border-t border-rule pt-12 md:mt-20" : "mt-12 md:mt-16"}>
           <div
             className={
               contentStyles.imageBackground === "dark"
@@ -403,7 +389,7 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
                     <div className="bg-surface">
                       <button
                         type="button"
-                        onClick={() => setLightboxIndex(i + 1)}
+                        onClick={() => setLightboxIndex(i)}
                         className="group block w-full cursor-zoom-in overflow-hidden focus-visible:outline-2 focus-visible:outline-primary"
                         aria-label={`Open ${work.title} plate ${i + 1} full screen`}
                       >
