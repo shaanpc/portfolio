@@ -82,9 +82,9 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
   const gallerySlides = work.gallery ?? [];
 
   return (
-    <main className="mx-auto max-w-[1360px] px-4 pb-16 pt-4 sm:px-6 md:px-12 md:pb-24 md:pt-6 lg:px-16">
+    <main className="mx-auto w-full max-w-[1800px] px-4 pb-18 pt-6 sm:px-6 md:px-10 md:pb-24 md:pt-8 lg:px-12">
       {/* Top Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-rule pb-3.5">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-rule pb-4">
         <Link
           to="/"
           className="group inline-flex items-center gap-2.5 rounded-full border border-foreground/30 bg-transparent px-7 py-2.5 text-[15px] font-medium tracking-[-0.01em] text-foreground transition-all duration-300 ease-out hover:border-foreground/65 hover:bg-surface"
@@ -123,7 +123,7 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
       </div>
 
       {/* Header */}
-      <header className="mt-6 grid gap-6 md:mt-8 md:grid-cols-12 md:gap-8">
+      <header className="mt-8 grid gap-7 md:mt-10 md:grid-cols-12 md:gap-10">
         <div className="md:col-span-7">
           <p className="font-label text-muted-foreground">
             <span className="text-primary">{String(idx + 1).padStart(2, "0")}</span> /{" "}
@@ -148,7 +148,7 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
       </header>
 
       {/* Metadata Strip */}
-      <dl className="mt-6 grid grid-cols-2 gap-4 border-y border-rule py-4 sm:grid-cols-4 sm:gap-6">
+      <dl className="mt-8 grid grid-cols-2 gap-5 border-y border-rule py-5 sm:grid-cols-4 sm:gap-6">
         <div>
           <dt className="font-label text-[10px] text-muted-foreground">Category</dt>
           <dd className="mt-1.5 text-sm font-medium text-foreground">{work.category}</dd>
@@ -175,7 +175,7 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
 
       {/* Authentic Process & Story */}
       {work.story && (
-        <section className="mt-7 grid gap-4 md:mt-9 md:grid-cols-12 md:gap-8">
+        <section className="mt-9 grid gap-5 md:mt-11 md:grid-cols-12 md:gap-10">
           <div className="md:col-span-4">
             <Reveal>
               <p className="font-label text-primary">Creative Process</p>
@@ -199,8 +199,8 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
         <section
           className={
             work.story
-              ? "mt-8 border-t border-rule pt-8 md:mt-10 md:pt-10"
-              : "mt-6 md:mt-8"
+              ? "mt-10 border-t border-rule pt-10 md:mt-12 md:pt-12"
+              : "mt-8 md:mt-10"
           }
         >
           <div
@@ -378,8 +378,8 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
           <section
             className={
               work.story
-                ? "mt-8 border-t border-rule pt-8 md:mt-10 md:pt-10"
-                : "mt-6 md:mt-8"
+                ? "mt-10 border-t border-rule pt-10 md:mt-12 md:pt-12"
+                : "mt-8 md:mt-10"
             }
           >
             <div className="mb-6 flex flex-wrap items-baseline justify-between gap-4">
