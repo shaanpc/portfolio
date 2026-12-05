@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useRef } from "react";
+import { useMemo, useRef, type CSSProperties } from "react";
 import { CurvedPanoramicGallery } from "@/components/site/curved-panoramic-gallery";
 import { Reveal } from "@/components/site/scroll-reveal";
 import { ScrambleText } from "@/components/site/scramble-text";
@@ -17,6 +17,14 @@ const ABOUT_BIO =
 interface AboutSectionProps {
   works?: Work[];
 }
+
+// Mobile (< 768px): Row 1 & 3 move right, Row 2 & 4 move left
+const MOBILE_MARQUEE_ROWS = [
+  { dir: "right" as const, duration: "36s" },
+  { dir: "left" as const, duration: "40s" },
+  { dir: "right" as const, duration: "38s" },
+  { dir: "left" as const, duration: "42s" },
+];
 
 export function AboutSection({ works }: AboutSectionProps) {
   const cardRef = useRef<HTMLDivElement | null>(null);
@@ -39,32 +47,85 @@ export function AboutSection({ works }: AboutSectionProps) {
       : ["/projects/covers/traces-illustration-story.jpg"];
   }, [settings?.aboutGalleryImages, works]);
 
+  const mobileRows = useMemo(() => {
+    const padded: string[] = [];
+    while (padded.length < 8) {
+      padded.push(...poolImages);
+    }
+    return MOBILE_MARQUEE_ROWS.map((_, rowIdx) => {
+      const offset = (rowIdx * 2) % padded.length;
+      const slice = [...padded.slice(offset), ...padded.slice(0, offset)].slice(0, 8);
+      return [...slice, ...slice];
+    });
+  }, [poolImages]);
+
   return (
     <section
       id="about"
       aria-labelledby="about-heading"
-      className="relative scroll-mt-20 overflow-hidden bg-[var(--color-section-alt)] py-20 sm:py-24 md:py-32"
+      className="relative scroll-mt-20 overflow-hidden bg-[var(--color-section-alt)] py-14 sm:py-24 md:py-32"
     >
-      {/* Background 3D Curved Panoramic Gallery */}
+      {/* Mobile (< 768px): 4-row horizontal alternating gallery (Rows 1 & 3 right, Rows 2 & 4 left) */}
       {bgAnimation.enabled && (
-        <CurvedPanoramicGallery images={poolImages} styleMode={bgAnimation.style} />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-0 flex flex-col justify-center gap-3 overflow-hidden opacity-[0.4] select-none md:hidden dark:opacity-[0.44]"
+        >
+          {MOBILE_MARQUEE_ROWS.map((row, rowIdx) => (
+            <div key={rowIdx} className="w-full overflow-hidden">
+              <div
+                style={{ "--marquee-duration": row.duration } as CSSProperties}
+                className={`flex w-max items-center gap-3 ${
+                  row.dir === "right" ? "about-marquee-right" : "about-marquee-left"
+                }`}
+              >
+                {mobileRows[rowIdx]?.map((src, imgIdx) => (
+                  <div
+                    key={`${rowIdx}-${imgIdx}`}
+                    className="h-20 w-32 shrink-0 overflow-hidden rounded-[2px] bg-[#141413]"
+                  >
+                    <img
+                      src={src}
+                      alt=""
+                      loading="lazy"
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
       )}
 
-      {/* Subtle top/bottom edge blend so photos reach cleanly to the section edges */}
+      {/* Desktop & Tablet (>= 768px): Preserved 3D Curved Panoramic Gallery */}
+      {bgAnimation.enabled && (
+        <div className="hidden md:block">
+          <CurvedPanoramicGallery images={poolImages} styleMode={bgAnimation.style} />
+        </div>
+      )}
+
+      {/* Mobile vertical top/bottom opacity fade (< 768px) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-10 bg-gradient-to-b from-[var(--color-section-alt)] to-transparent"
+        className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-b from-[var(--color-section-alt)] via-transparent to-[var(--color-section-alt)] md:hidden"
+      />
+
+      {/* Desktop subtle top/bottom edge blend (>= 768px, unchanged) */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 z-[1] hidden h-10 bg-gradient-to-b from-[var(--color-section-alt)] to-transparent md:block"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-10 bg-gradient-to-t from-[var(--color-section-alt)] to-transparent"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] hidden h-10 bg-gradient-to-t from-[var(--color-section-alt)] to-transparent md:block"
       />
 
       <div className="relative z-10 mx-auto max-w-[1360px] px-4 sm:px-6 md:px-12 lg:px-16">
         <Reveal variant="up" className="mx-auto max-w-[1040px]">
           <div
             ref={cardRef}
-            className="rounded-[24px] border border-[var(--color-section-card-border)] bg-[var(--color-section-card)]/92 px-7 py-10 shadow-[0_14px_38px_-6px_rgba(0,0,0,0.09),0_4px_14px_-2px_rgba(0,0,0,0.05)] backdrop-blur-md dark:shadow-[0_18px_44px_-8px_rgba(0,0,0,0.55)] sm:rounded-[28px] sm:px-12 sm:py-14 md:px-16 md:py-16 lg:px-20 lg:py-20"
+            className="rounded-[20px] border border-[var(--color-section-card-border)] bg-[var(--color-section-card)]/92 px-5 py-7 shadow-[0_14px_38px_-6px_rgba(0,0,0,0.09),0_4px_14px_-2px_rgba(0,0,0,0.05)] backdrop-blur-md dark:shadow-[0_18px_44px_-8px_rgba(0,0,0,0.55)] sm:rounded-[28px] sm:px-12 sm:py-14 md:px-16 md:py-16 lg:px-20 lg:py-20"
           >
             {/* Subtle section label */}
             <Reveal variant="fade" delay={40}>
