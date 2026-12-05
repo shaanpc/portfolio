@@ -11,7 +11,9 @@ import {
   DEFAULT_PROJECT_STYLES,
   mapSupabaseRowToWork,
   mapSupabaseSettingsRow,
+  normalizeContentBlocks,
   normalizeCoverPosition,
+  normalizeProjectStyles,
   normalizeSiteSettings,
   normalizeWork,
   type SiteSettings,
@@ -151,8 +153,8 @@ function buildProjectPayload(w: Work, idx: number, categoryId?: string | null) {
     cover_crop_metadata: pos,
     behance_url: w.behanceUrl ?? null,
     contra_url: w.contraUrl ?? null,
-    content_blocks: Array.isArray(w.contentBlocks) ? w.contentBlocks : [],
-    content_styles: w.contentStyles ?? { ...DEFAULT_PROJECT_STYLES },
+    content_blocks: normalizeContentBlocks(w.contentBlocks ?? []),
+    content_styles: normalizeProjectStyles(w.contentStyles ?? DEFAULT_PROJECT_STYLES),
     status: w.status === "draft" ? "draft" : "published",
     is_featured: Boolean(w.featured),
     display_order: typeof w.sortOrder === "number" ? w.sortOrder : idx,
@@ -164,7 +166,10 @@ async function syncProjectImages(projectUuid: string, work: Work) {
   const sb = getSupabaseClient();
   if (!sb) return;
 
-  await sb.from("project_images").delete().eq("project_id", projectUuid);
+  const { error: delErr } = await sb.from("project_images").delete().eq("project_id", projectUuid);
+  if (delErr) {
+    throw new Error(`Failed to clear project_images: ${delErr.message}`);
+  }
 
   const rows: {
     project_id: string;
@@ -563,6 +568,24 @@ export async function migrateSeedWorksToSupabase(): Promise<MigrationReport> {
         gallery: migratedGallery,
       };
 
+      if (existing) {
+        // Existing project with local cover: upgrade cover URL without overwriting CMS edits, crops, or content_blocks
+        if (coverUrl !== existing.coverUrl) {
+          const { error: patchErr } = await sb
+            .from("projects")
+            .update({ cover_image_url: coverUrl, updated_at: new Date().toISOString() })
+            .eq("id", existing.id);
+          if (patchErr) {
+            report.errors.push(
+              `${w.id}: ${formatSupabaseProjectError(patchErr, "Update failed").message}`,
+            );
+            continue;
+          }
+        }
+        report.projectsMigrated += 1;
+        continue;
+      }
+
       const payload = buildProjectPayload(
         migratedWork,
         typeof w.sortOrder === "number" ? w.sortOrder : i,
@@ -576,7 +599,9 @@ export async function migrateSeedWorksToSupabase(): Promise<MigrationReport> {
         .single();
 
       if (upErr || !savedRow?.id) {
-        report.errors.push(`${w.id}: ${upErr?.message ?? "Upsert failed"}`);
+        report.errors.push(
+          `${w.id}: ${formatSupabaseProjectError(upErr, "Upsert failed").message}`,
+        );
         continue;
       }
 

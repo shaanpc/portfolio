@@ -2213,14 +2213,28 @@ function PcshaCmsPage() {
                           <strong>{migrationReport.galleryImagesUploaded}</strong>
                         </p>
                         {migrationReport.failedAssets.length > 0 && (
-                          <p className="text-red-600">
-                            Failed assets: {migrationReport.failedAssets.join("; ")}
-                          </p>
+                          <div className="space-y-1 text-red-600">
+                            <p className="font-medium">
+                              Failed assets ({migrationReport.failedAssets.length}):
+                            </p>
+                            <ul className="list-disc space-y-0.5 pl-4">
+                              {migrationReport.failedAssets.map((item) => (
+                                <li key={item}>{item}</li>
+                              ))}
+                            </ul>
+                          </div>
                         )}
                         {migrationReport.errors.length > 0 && (
-                          <p className="text-red-600">
-                            Errors: {migrationReport.errors.join("; ")}
-                          </p>
+                          <div className="space-y-1 text-red-600">
+                            <p className="font-medium">
+                              Project errors ({migrationReport.errors.length}):
+                            </p>
+                            <ul className="list-disc space-y-0.5 pl-4">
+                              {migrationReport.errors.map((item) => (
+                                <li key={item}>{item}</li>
+                              ))}
+                            </ul>
+                          </div>
                         )}
                       </div>
                     )}
