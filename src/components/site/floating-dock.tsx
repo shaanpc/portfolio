@@ -114,15 +114,15 @@ export function FloatingDock() {
   }
 
   const iconButtonClass =
-    "floating-dock-icon relative z-10 inline-flex h-8 w-8 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full transition-colors duration-200 active:scale-95 focus-visible:outline-2 focus-visible:outline-foreground";
+    "floating-dock-icon relative z-10 inline-flex h-8 w-8 max-[374px]:h-7 max-[374px]:w-7 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full transition-colors duration-200 active:scale-95 focus-visible:outline-2 focus-visible:outline-foreground";
 
   return (
     <div
-      className="pointer-events-none fixed bottom-6 left-1/2 z-50 w-max max-w-[calc(100vw-1rem)] -translate-x-1/2"
+      className="pointer-events-none fixed bottom-6 left-1/2 z-50 w-max max-w-[calc(100vw-1rem)] -translate-x-1/2 max-[374px]:bottom-4"
       role="region"
       aria-label="Quick links and appearance"
     >
-      <div className="floating-dock-pill dock-enter pointer-events-auto flex items-center gap-0.5 rounded-full p-1.5 sm:gap-1.5 sm:p-2">
+      <div className="floating-dock-pill dock-enter pointer-events-auto flex items-center gap-0.5 rounded-full p-1.5 max-[374px]:gap-0 max-[374px]:p-1 sm:gap-1.5 sm:p-2">
         <span aria-hidden="true" className="dock-dark-surface" />
 
         {/* Black Resume pill button */}
@@ -132,7 +132,7 @@ export function FloatingDock() {
           rel="noopener noreferrer"
           onClick={handleResumeClick}
           aria-label="View and download Resume PDF"
-          className="floating-dock-resume relative z-10 mr-0.5 inline-flex h-8 shrink-0 items-center justify-center rounded-full px-3.5 text-xs font-medium tracking-[-0.01em] transition-colors duration-200 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground sm:mr-1.5 sm:h-10 sm:px-6 sm:text-[13px]"
+          className="floating-dock-resume relative z-10 mr-0.5 inline-flex h-8 shrink-0 items-center justify-center rounded-full px-3.5 text-xs font-medium tracking-[-0.01em] transition-colors duration-200 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground max-[374px]:h-7 max-[374px]:px-2.5 max-[374px]:text-[11px] sm:mr-1.5 sm:h-10 sm:px-6 sm:text-[13px]"
         >
           Resume
         </a>

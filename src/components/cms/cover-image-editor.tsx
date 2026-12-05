@@ -1,20 +1,24 @@
-import { Check, Crop, GripHorizontal, Minus, Plus, RotateCcw, Upload, X } from "lucide-react";
+import { Check, Crop, GripHorizontal, Minus, Plus, RotateCcw, ThumbsUp, Upload, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { WorksCoverCard } from "@/components/site/selected-work";
 import { deleteCmsStorageFile, uploadCmsImage } from "@/lib/cms";
 import {
   DEFAULT_COVER_POSITION,
-  getCoverImageStyle,
   type CoverPosition,
+  type Work,
 } from "@/lib/works";
 
 interface CoverImageEditorProps {
+  work: Work;
   imageSrc: string;
   position: CoverPosition;
   onImageChange: (url: string) => void;
   onPositionChange: (pos: CoverPosition) => void;
+  onTitleChange?: (title: string) => void;
+  onSubtitleChange?: (subtitle: string) => void;
 }
 
-const CARD_ASPECT = 616 / 630;
+const CARD_ASPECT = 1.9;
 const MIN_ZOOM = 0.25;
 const MAX_ZOOM = 3.0;
 const ZOOM_STOPS = [0.25, 0.35, 0.5, 0.65, 0.75, 0.85, 1.0, 1.25, 1.5, 2.0, 3.0];
@@ -28,10 +32,13 @@ function clampOrdered(v: number, a: number, b: number) {
 }
 
 export function CoverImageEditor({
+  work,
   imageSrc,
   position,
   onImageChange,
   onPositionChange,
+  onTitleChange,
+  onSubtitleChange,
 }: CoverImageEditorProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -278,7 +285,7 @@ export function CoverImageEditor({
             A. Main Cover Image &amp; Positioning
           </h3>
           <p className="mt-0.5 text-sm text-neutral-500">
-            Exact 50/50 Works card frame. Drag image or move the crop frame inside &ldquo;Adjust Crop&rdquo;.
+            Exact 1.9:1 Homepage Works card frame. Drag image or move the crop frame inside &ldquo;Adjust Crop&rdquo;.
           </p>
         </div>
 
@@ -347,32 +354,60 @@ export function CoverImageEditor({
         </p>
       )}
 
-      {/* Card Frame Summary Preview */}
-      <div className="mx-auto max-w-md">
-        <div
-          onClick={() => {
-            if (imageSrc) setModalOpen(true);
-          }}
-          className={`relative aspect-[616/630] max-h-[340px] w-full overflow-hidden rounded-2xl border border-neutral-200 bg-[#242421] ${
-            imageSrc ? "cursor-pointer" : ""
-          }`}
-        >
-          {imageSrc ? (
-            <img
-              src={imageSrc}
-              alt="Cover focal preview"
-              onLoad={(e) => {
-                const img = e.currentTarget;
-                setDimensions({ w: img.naturalWidth, h: img.naturalHeight });
-              }}
-              style={getCoverImageStyle(position)}
-              className="h-full w-full"
-            />
-          ) : (
-            <div className="flex h-full items-center justify-center text-xs text-neutral-400">
-              Upload a cover image to frame it
-            </div>
-          )}
+      {/* Exact Homepage Works Cover Card Preview */}
+      <div className="mx-auto w-full max-w-[1040px]">
+        <WorksCoverCard
+          work={{ ...work, imageSrc, coverPosition: position }}
+          previewOnly
+          onImageClick={imageSrc ? () => setModalOpen(true) : () => fileInputRef.current?.click()}
+        />
+        {imageSrc && (
+          <img
+            src={imageSrc}
+            alt=""
+            onLoad={(e) => {
+              const img = e.currentTarget;
+              setDimensions({ w: img.naturalWidth, h: img.naturalHeight });
+            }}
+            className="hidden"
+          />
+        )}
+      </div>
+
+      {/* Cover Card Fields: Title, Subtitle, Read-only Like Count */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-12">
+        <div className="sm:col-span-5">
+          <label className="mb-1.5 block text-xs font-medium text-neutral-600">
+            Card Title
+          </label>
+          <input
+            type="text"
+            value={work.title}
+            onChange={(e) => onTitleChange?.(e.target.value)}
+            placeholder="e.g. Dyson Supersonic"
+            className="w-full rounded-lg border border-neutral-200 bg-white px-3.5 py-2.5 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none"
+          />
+        </div>
+        <div className="sm:col-span-5">
+          <label className="mb-1.5 block text-xs font-medium text-neutral-600">
+            Card Subtitle
+          </label>
+          <input
+            type="text"
+            value={work.subtitle}
+            onChange={(e) => onSubtitleChange?.(e.target.value)}
+            placeholder="e.g. Social Media Campaign"
+            className="w-full rounded-lg border border-neutral-200 bg-white px-3.5 py-2.5 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none"
+          />
+        </div>
+        <div className="sm:col-span-2">
+          <label className="mb-1.5 block text-xs font-medium text-neutral-600">
+            Likes
+          </label>
+          <div className="flex h-[42px] items-center gap-2 rounded-lg border border-neutral-200 bg-neutral-50 px-3.5 text-sm font-medium text-neutral-700">
+            <ThumbsUp className="h-4 w-4 text-neutral-500" />
+            <span>{work.likesCount ?? 0}</span>
+          </div>
         </div>
       </div>
 

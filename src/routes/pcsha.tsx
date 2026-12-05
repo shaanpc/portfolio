@@ -28,6 +28,7 @@ import { CmsLivePreview } from "@/components/cms/cms-live-preview";
 import { CoverImageEditor } from "@/components/cms/cover-image-editor";
 import { MultiImageManager } from "@/components/cms/multi-image-manager";
 import { ProjectContentBuilder } from "@/components/cms/project-content-builder";
+import { ToolsMultiSelect } from "@/components/cms/tools-multi-select";
 import { ProjectDetail } from "@/components/site/project-detail";
 import {
   deleteProjectAdmin,
@@ -1553,18 +1554,15 @@ function PcshaCmsPage() {
                       />
                     </label>
 
-                    <label className="block">
+                    <div className="block">
                       <span className="text-xs font-medium text-neutral-700">
-                        Tools / Medium (separated by ·)
+                        Tools / Medium
                       </span>
-                      <input
-                        type="text"
+                      <ToolsMultiSelect
                         value={draft.medium ?? ""}
-                        onChange={(e) => setDraft({ ...draft, medium: e.target.value })}
-                        placeholder="Adobe Illustrator · Adobe Photoshop"
-                        className="mt-1.5 w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm outline-none focus:border-neutral-950"
+                        onChange={(nextMedium) => setDraft({ ...draft, medium: nextMedium })}
                       />
-                    </label>
+                    </div>
                   </div>
 
                   <label className="block">
@@ -1632,10 +1630,13 @@ function PcshaCmsPage() {
 
                 {/* A. Main Cover Image & Positioning */}
                 <CoverImageEditor
+                  work={draft}
                   imageSrc={draft.imageSrc}
                   position={draft.coverPosition ?? DEFAULT_COVER_POSITION}
                   onImageChange={(url) => setDraft((d) => ({ ...d, imageSrc: url }))}
                   onPositionChange={(pos) => setDraft((d) => ({ ...d, coverPosition: pos }))}
+                  onTitleChange={(title) => setDraft((d) => ({ ...d, title }))}
+                  onSubtitleChange={(subtitle) => setDraft((d) => ({ ...d, subtitle }))}
                 />
 
                 {/* B. Project Preview Images */}

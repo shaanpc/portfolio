@@ -593,23 +593,131 @@ export async function ensureWorksData(queryClient: QueryClient): Promise<Work[]>
   return queryClient.ensureQueryData(worksQueryOptions());
 }
 
+const VISITOR_ID_KEY = "shan_pc_visitor_id";
+
+function readVisitorCookie(): string | null {
+  if (typeof document === "undefined") return null;
+  const match = document.cookie.match(new RegExp(`(?:^|; )${VISITOR_ID_KEY}=([^;]*)`));
+  return match?.[1] ? decodeURIComponent(match[1]).trim() : null;
+}
+
+function writeVisitorCookie(id: string) {
+  if (typeof document === "undefined") return;
+  try {
+    document.cookie = `${VISITOR_ID_KEY}=${encodeURIComponent(id)}; path=/; max-age=315360000; SameSite=Lax`;
+  } catch {
+    // Ignore cookie errors
+  }
+}
+
+export function getOrCreateVisitorId(): string {
+  if (typeof window === "undefined") return "";
+  try {
+    const fromStorage = window.localStorage.getItem(VISITOR_ID_KEY)?.trim();
+    if (fromStorage && fromStorage.length >= 8) {
+      writeVisitorCookie(fromStorage);
+      return fromStorage;
+    }
+    const fromCookie = readVisitorCookie();
+    if (fromCookie && fromCookie.length >= 8) {
+      window.localStorage.setItem(VISITOR_ID_KEY, fromCookie);
+      return fromCookie;
+    }
+    const generated =
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `v_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 14)}`;
+    window.localStorage.setItem(VISITOR_ID_KEY, generated);
+    writeVisitorCookie(generated);
+    return generated;
+  } catch {
+    return readVisitorCookie() ?? "";
+  }
+}
+
+export interface ToggleLikeResult {
+  liked: boolean;
+  likesCount: number;
+}
+
 export async function toggleProjectLike(
   slug: string,
-  delta: 1 | -1,
-): Promise<number | null> {
-  if (!isSupabaseConfigured) return null;
+  visitorId = getOrCreateVisitorId(),
+): Promise<ToggleLikeResult | null> {
+  if (!isSupabaseConfigured || !visitorId) return null;
   const sb = getSupabaseClient();
   if (!sb) return null;
   try {
     const { data, error } = await sb.rpc("toggle_project_like", {
       p_slug: slug,
-      p_delta: delta,
+      p_visitor_id: visitorId,
     });
-    if (error || typeof data !== "number") return null;
-    return data;
+    if (error || !data || typeof data !== "object") return null;
+    const record = data as { liked?: unknown; likesCount?: unknown };
+    if (typeof record.liked !== "boolean" || typeof record.likesCount !== "number") {
+      return null;
+    }
+    return {
+      liked: record.liked,
+      likesCount: Math.max(0, record.likesCount),
+    };
   } catch {
     return null;
   }
+}
+
+export async function fetchVisitorLikedProjects(
+  visitorId = getOrCreateVisitorId(),
+): Promise<string[] | null> {
+  if (!isSupabaseConfigured || !visitorId) return null;
+  const sb = getSupabaseClient();
+  if (!sb) return null;
+  try {
+    const { data, error } = await sb.rpc("get_visitor_liked_projects", {
+      p_visitor_id: visitorId,
+    });
+    if (error || !Array.isArray(data)) return null;
+    return data.map(String);
+  } catch {
+    return null;
+  }
+}
+
+export function subscribeToProjectLikes(
+  onUpdate: (payload: { slug: string; likesCount: number }) => void,
+): () => void {
+  if (!isSupabaseConfigured) return () => {};
+  const sb = getSupabaseClient();
+  if (!sb) return () => {};
+
+  const channel = sb
+    .channel("public:projects-likes")
+    .on(
+      "postgres_changes",
+      {
+        event: "UPDATE",
+        schema: "public",
+        table: "projects",
+      },
+      (payload) => {
+        const next = payload.new as { slug?: unknown; likes_count?: unknown } | null;
+        if (
+          next &&
+          typeof next.slug === "string" &&
+          typeof next.likes_count === "number"
+        ) {
+          onUpdate({
+            slug: next.slug,
+            likesCount: Math.max(0, next.likes_count),
+          });
+        }
+      },
+    )
+    .subscribe();
+
+  return () => {
+    void sb.removeChannel(channel);
+  };
 }
 
 export const homepageWorksQueryOptions = () =>
