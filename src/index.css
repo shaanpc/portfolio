@@ -35,18 +35,18 @@
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --color-background: #0c0c0b;
+  --color-background: #000000;
   --color-foreground: #f1efe9;
   --color-primary: #e05a39;
-  --color-primary-foreground: #0c0c0b;
-  --color-surface: #161615;
-  --color-muted: #1e1e1c;
+  --color-primary-foreground: #000000;
+  --color-surface: #0f0f0f;
+  --color-muted: #171717;
   --color-muted-foreground: #9b978f;
   --color-rule: rgba(241, 239, 233, 0.11);
   --color-rule-strong: rgba(241, 239, 233, 0.24);
-  --color-card: #141413;
-  --color-section-alt: #121210;
-  --color-section-card: #181816;
+  --color-card: #0a0a0a;
+  --color-section-alt: #000000;
+  --color-section-card: #0e0e0e;
   --color-section-card-border: rgba(241, 239, 233, 0.09);
   --dock-bg: rgba(18, 18, 20, 0.8);
   --dock-border: rgba(255, 255, 255, 0.11);

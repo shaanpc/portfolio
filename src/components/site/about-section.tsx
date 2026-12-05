@@ -50,10 +50,14 @@ export function AboutSection({ works }: AboutSectionProps) {
         <CurvedPanoramicGallery images={poolImages} styleMode={bgAnimation.style} />
       )}
 
-      {/* Soft edge fade so top/bottom blend cleanly into adjacent sections */}
+      {/* Subtle top/bottom edge blend so photos reach cleanly to the section edges */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-b from-[var(--color-section-alt)] via-transparent to-[var(--color-section-alt)]"
+        className="pointer-events-none absolute inset-x-0 top-0 z-[1] h-10 bg-gradient-to-b from-[var(--color-section-alt)] to-transparent"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-10 bg-gradient-to-t from-[var(--color-section-alt)] to-transparent"
       />
 
       <div className="relative z-10 mx-auto max-w-[1360px] px-4 sm:px-6 md:px-12 lg:px-16">

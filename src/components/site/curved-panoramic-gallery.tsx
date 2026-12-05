@@ -17,6 +17,7 @@ const DESKTOP_ROWS: RowSpec[] = [
   { speed: 0.011, aspectPattern: [1.2, 1.65, 0.85, 1.55, 1.4, 1.05, 1.6, 0.92, 1.45], imageOffset: 2 },
   { speed: -0.013, aspectPattern: [1.55, 1.1, 1.7, 0.88, 1.45, 1.3, 1.65, 0.95, 1.5], imageOffset: 4 },
   { speed: 0.015, aspectPattern: [0.92, 1.6, 1.35, 1.7, 1.05, 1.55, 1.25, 1.65, 0.9], imageOffset: 6 },
+  { speed: -0.012, aspectPattern: [1.45, 1.0, 1.65, 0.9, 1.5, 1.2, 1.7, 0.95, 1.4], imageOffset: 1 },
 ];
 
 const MOBILE_ROWS: RowSpec[] = [
@@ -24,7 +25,6 @@ const MOBILE_ROWS: RowSpec[] = [
   { speed: 0.012, aspectPattern: [1.15, 1.6, 0.9, 1.5, 1.35, 1.6, 1.05], imageOffset: 2 },
   { speed: -0.014, aspectPattern: [1.5, 1.1, 1.65, 0.9, 1.4, 1.55, 1.1], imageOffset: 4 },
   { speed: 0.016, aspectPattern: [0.95, 1.55, 1.25, 1.6, 1.05, 1.5, 0.9], imageOffset: 1 },
-  { speed: -0.013, aspectPattern: [1.45, 1.0, 1.6, 0.9, 1.5, 1.2, 1.6], imageOffset: 3 },
 ];
 
 function drawImageCover(
@@ -169,20 +169,20 @@ export function CurvedPanoramicGallery({
     camera.lookAt(0, 0, -1);
 
     const rows = isMobile ? MOBILE_ROWS : DESKTOP_ROWS;
-    // Span wider than the camera's horizontal FOV so the curved wall fills 100% of the About section edge-to-edge
-    const radius = styleMode === "flat" ? 60 : isMobile ? 12 : isTablet ? 11.5 : 11;
+    // Larger radius = gentler curve while still spanning edge-to-edge
+    const radius = styleMode === "flat" ? 60 : isMobile ? 17 : isTablet ? 16.5 : 16;
     const thetaLength =
       styleMode === "flat"
         ? 0.45
         : isMobile
-          ? Math.PI * 0.65
+          ? Math.PI * 0.48
           : isTablet
-            ? Math.PI * 0.72
-            : Math.PI * 0.82;
+            ? Math.PI * 0.54
+            : Math.PI * 0.6;
     const thetaStart = Math.PI - thetaLength / 2;
 
-    const rowHeight = isMobile ? 1.15 : isTablet ? 1.58 : 1.78;
-    const gutterWorld = isMobile ? 0.095 : 0.14;
+    const rowHeight = isMobile ? 1.85 : isTablet ? 2.1 : 2.35;
+    const gutterWorld = isMobile ? 0.15 : 0.18;
     const rowStep = rowHeight + gutterWorld;
 
     const canvasW = isMobile ? 2048 : 4096;
