@@ -43,7 +43,7 @@ export function AboutSection({ works }: AboutSectionProps) {
     <section
       id="about"
       aria-labelledby="about-heading"
-      className="relative scroll-mt-20 overflow-hidden border-t border-rule bg-[var(--color-section-alt)] py-20 sm:py-24 md:py-32"
+      className="relative scroll-mt-20 overflow-hidden bg-[var(--color-section-alt)] py-20 sm:py-24 md:py-32"
     >
       {/* Background 3D Curved Panoramic Gallery */}
       {bgAnimation.enabled && (
