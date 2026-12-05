@@ -771,10 +771,13 @@ export async function fetchCmsMeta(): Promise<CmsMeta> {
   if (isSupabaseConfigured) {
     const sb = getSupabaseClient();
     if (sb) {
-      const [{ data: catRows }, { data: settingsRow }] = await Promise.all([
-        sb.from("categories").select("name").order("display_order", { ascending: true }),
-        sb.from("site_settings").select("*").eq("id", "default").maybeSingle(),
-      ]);
+      const [{ data: catRows, error: catErr }, { data: settingsRow, error: settingsErr }] =
+        await Promise.all([
+          sb.from("categories").select("name").order("display_order", { ascending: true }),
+          sb.from("site_settings").select("*").eq("id", "default").maybeSingle(),
+        ]);
+      if (catErr) throw formatSiteSettingsError(catErr, "Failed to load categories");
+      if (settingsErr) throw formatSiteSettingsError(settingsErr, "Failed to load site settings");
       const categories =
         catRows && catRows.length > 0
           ? catRows.map((c) => String(c.name))
@@ -798,6 +801,43 @@ export async function fetchCmsMeta(): Promise<CmsMeta> {
     categories: body.categories ?? [...DEFAULT_CATEGORIES],
     settings: normalizeSiteSettings(body.settings),
   };
+}
+
+function formatSiteSettingsError(
+  error: { code?: string; message?: string } | null | undefined,
+  fallback: string,
+): Error {
+  const code = error?.code ?? "";
+  const message = error?.message?.trim() || fallback;
+  const host = getSupabaseHost();
+
+  if (
+    code === "PGRST204" ||
+    code === "42703" ||
+    /schema cache/i.test(message) ||
+    /column .* does not exist/i.test(message)
+  ) {
+    return new Error(
+      `Schema cache mismatch on ${host}: ${message}. If the column already exists in public.site_settings, run "NOTIFY pgrst, 'reload schema';" in that project's SQL Editor.`,
+    );
+  }
+
+  if (
+    code === "42501" ||
+    /row-level security|permission denied|not authorized|jwt/i.test(message)
+  ) {
+    return new Error(
+      `Permissions error on ${host}: ${message}. Verify your admin email is listed in public.cms_admins.`,
+    );
+  }
+
+  if (/failed to fetch|networkerror|fetch failed|load failed/i.test(message)) {
+    return new Error(
+      `Network error reaching Supabase (${host}): ${message}. Check your connection and try again.`,
+    );
+  }
+
+  return new Error(message);
 }
 
 export async function saveCmsMeta(meta: CmsMeta): Promise<CmsMeta> {
@@ -864,37 +904,44 @@ export async function saveCmsMeta(meta: CmsMeta): Promise<CmsMeta> {
     ]);
 
     let lastSetErr: { code?: string; message?: string } | null = null;
+    let savedRow: Record<string, unknown> | null = null;
     for (let attempt = 0; attempt < 10; attempt += 1) {
-      const { error: setErr } = await sb.from("site_settings").upsert(settingsPayload);
-      if (!setErr) {
-        lastSetErr = null;
+      try {
+        const { data, error: setErr } = await sb
+          .from("site_settings")
+          .upsert(settingsPayload, { onConflict: "id" })
+          .select("*")
+          .single();
+        if (!setErr) {
+          lastSetErr = null;
+          savedRow = (data as Record<string, unknown> | null) ?? null;
+          break;
+        }
+        lastSetErr = setErr;
+        const missingColMatch = setErr.message?.match(
+          /Could not find the '([^']+)' column of 'site_settings'/i,
+        );
+        const missingCol = missingColMatch?.[1];
+        if (missingCol && optionalFallbackCols.has(missingCol) && missingCol in settingsPayload) {
+          delete settingsPayload[missingCol];
+          continue;
+        }
         break;
+      } catch (networkErr) {
+        throw formatSiteSettingsError(
+          { message: networkErr instanceof Error ? networkErr.message : String(networkErr) },
+          "Network error saving site settings",
+        );
       }
-      lastSetErr = setErr;
-      const missingColMatch = setErr.message?.match(
-        /Could not find the '([^']+)' column of 'site_settings'/i,
-      );
-      const missingCol = missingColMatch?.[1];
-      if (missingCol && optionalFallbackCols.has(missingCol) && missingCol in settingsPayload) {
-        delete settingsPayload[missingCol];
-        continue;
-      }
-      break;
     }
 
     if (lastSetErr) {
-      if (
-        lastSetErr.code === "PGRST204" ||
-        lastSetErr.code === "42703" ||
-        /about_gallery_images|about_bg_animation|schema cache/i.test(lastSetErr.message ?? "")
-      ) {
-        throw new Error(
-          `${lastSetErr.message} — Run supabase/add_about_gallery.sql in Supabase SQL Editor (${getSupabaseHost()}) to ensure site_settings columns exist and reload the schema cache.`,
-        );
-      }
-      throw new Error(lastSetErr.message || "Failed to save site settings");
+      throw formatSiteSettingsError(lastSetErr, "Failed to save site settings");
     }
-    return { ...meta, settings: normalizedSettings };
+    return {
+      ...meta,
+      settings: savedRow ? mapSupabaseSettingsRow(savedRow) : normalizedSettings,
+    };
   }
 
   const res = await fetch("/api/cms/meta", {
