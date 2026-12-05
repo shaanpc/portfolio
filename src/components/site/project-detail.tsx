@@ -77,7 +77,7 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
           prev === null ? null : (prev - 1 + allImages.length) % allImages.length,
         );
       } else if (e.key === "+" || e.key === "=") {
-        setZoom((z) => Math.min(4, Number((z + 0.5).toFixed(2))));
+        setZoom((z) => Math.min(5, Number((z + 0.5).toFixed(2))));
       } else if (e.key === "-") {
         setZoom((z) => {
           const next = Math.max(1, Number((z - 0.5).toFixed(2)));
@@ -503,7 +503,7 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
                 e.preventDefault();
                 const delta = e.deltaY < 0 ? 0.25 : -0.25;
                 setZoom((z) => {
-                  const next = Math.min(4, Math.max(1, Number((z + delta).toFixed(2))));
+                  const next = Math.min(5, Math.max(1, Number((z + delta).toFixed(2))));
                   if (next === 1) setPan({ x: 0, y: 0 });
                   return next;
                 });
@@ -613,8 +613,8 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
                   type="button"
                   aria-label="Zoom in"
                   title="Zoom in (+)"
-                  disabled={zoom >= 4}
-                  onClick={() => setZoom((z) => Math.min(4, Number((z + 0.5).toFixed(2))))}
+                  disabled={zoom >= 5}
+                  onClick={() => setZoom((z) => Math.min(5, Number((z + 0.5).toFixed(2))))}
                   className="inline-flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl transition hover:bg-white/15 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <ZoomIn className="h-4 w-4" aria-hidden="true" />

@@ -57,14 +57,12 @@ interface WorksCoverCardProps {
   onLikeSynced?: (slug: string, liked: boolean, likesCount: number) => void;
 }
 
-export function WorksCoverCard({
-  work,
-  eager,
+function useProjectLike(
+  work: Work,
   previewOnly = false,
-  initialLiked,
-  onImageClick,
-  onLikeSynced,
-}: WorksCoverCardProps) {
+  initialLiked?: boolean,
+  onLikeSynced?: (slug: string, liked: boolean, likesCount: number) => void,
+) {
   const [liked, setLiked] = useState<boolean>(() => {
     if (previewOnly) return false;
     if (typeof initialLiked === "boolean") return initialLiked;
@@ -133,7 +131,6 @@ export function WorksCoverCard({
         writeLikedSet(syncedSet);
         onLikeSynced?.(work.id, result.liked, result.likesCount);
       } else {
-        // Roll back optimistic update on network/database error
         setLiked(prevLiked);
         setLikeCount(prevCount);
         const rollbackSet = readLikedSet();
@@ -148,6 +145,31 @@ export function WorksCoverCard({
       setPendingLike(false);
     }
   }
+
+  return {
+    liked,
+    displayCount,
+    pendingLike,
+    animatePop,
+    handleLikeClick,
+  };
+}
+
+export function WorksCoverCard({
+  work,
+  eager,
+  previewOnly = false,
+  initialLiked,
+  onImageClick,
+  onLikeSynced,
+}: WorksCoverCardProps) {
+  const {
+    liked,
+    displayCount,
+    pendingLike,
+    animatePop,
+    handleLikeClick,
+  } = useProjectLike(work, previewOnly, initialLiked, onLikeSynced);
 
   const innerContent = (
     <>
@@ -353,6 +375,138 @@ function ScrollStageCard({
   );
 }
 
+interface MobileMotionWorkCardProps {
+  work: Work;
+  pos: number;
+  prefersReducedMotion: boolean;
+  initialLiked?: boolean;
+  onLikeSynced?: (slug: string, liked: boolean, likesCount: number) => void;
+}
+
+function MobileMotionWorkCard({
+  work,
+  pos,
+  prefersReducedMotion,
+  initialLiked,
+  onLikeSynced,
+}: MobileMotionWorkCardProps) {
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const {
+    liked,
+    displayCount,
+    pendingLike,
+    animatePop,
+    handleLikeClick,
+  } = useProjectLike(work, false, initialLiked, onLikeSynced);
+
+  const { scrollYProgress } = useScroll({
+    target: cardRef,
+    offset: ["start end", "end start"],
+  });
+
+  const rotateX = useTransform(scrollYProgress, [0, 0.42, 0.58, 1], [10, 0, 0, -8]);
+  const rotateZ = useTransform(scrollYProgress, [0, 0.42, 0.58, 1], [-1.75, 0, 0, 1.5]);
+  const scale = useTransform(scrollYProgress, [0, 0.42, 0.58, 1], [0.92, 1, 1, 0.94]);
+  const opacity = useTransform(scrollYProgress, [0, 0.22, 0.78, 1], [0.65, 1, 1, 0.7]);
+
+  const num = work.projectNumber || String(pos + 1).padStart(2, "0");
+
+  return (
+    <div ref={cardRef} style={{ perspective: "900px" }} className="relative z-10">
+      <motion.article
+        style={
+          prefersReducedMotion
+            ? undefined
+            : {
+                rotateX,
+                rotateZ,
+                scale,
+                opacity,
+                transformOrigin: "center center",
+                willChange: "transform, opacity",
+              }
+        }
+        className="group"
+      >
+        <Link
+          to="/work/$projectSlug"
+          params={{ projectSlug: work.id }}
+          aria-label={`Open project: ${work.title}`}
+          className="block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+        >
+          <div className="relative aspect-[4/4.2] w-full overflow-hidden rounded-[22px] bg-[#141413] shadow-[0_22px_50px_-18px_rgba(0,0,0,0.45),0_8px_20px_-6px_rgba(0,0,0,0.2)]">
+            {work.imageSrc ? (
+              <img
+                src={work.imageSrc}
+                alt={`${work.title || "Project"}${work.subtitle ? ` — ${work.subtitle}` : ""}`}
+                loading={pos < 2 ? "eager" : "lazy"}
+                style={getCoverImageStyle(work.coverPosition)}
+                className="h-full w-full object-cover transition-transform duration-700 ease-out group-active:scale-[1.01]"
+              />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center bg-[#242421] text-sm text-neutral-400">
+                No cover image
+              </div>
+            )}
+          </div>
+        </Link>
+
+        {/* Editorial metadata underneath card */}
+        <div className="mt-4 px-1">
+          <div className="flex items-start justify-between gap-3">
+            <Link
+              to="/work/$projectSlug"
+              params={{ projectSlug: work.id }}
+              className="min-w-0 flex-1 focus-visible:outline-2 focus-visible:outline-primary"
+            >
+              <div className="flex items-baseline gap-3">
+                <span className="font-label text-xs text-muted-foreground">{num}</span>
+                <h3 className="truncate font-heading text-[1.45rem] font-semibold leading-tight tracking-[-0.02em] text-foreground">
+                  {work.title || "Untitled Project"}
+                </h3>
+              </div>
+            </Link>
+
+            <button
+              type="button"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={handleLikeClick}
+              disabled={pendingLike}
+              aria-pressed={liked}
+              aria-busy={pendingLike}
+              aria-label={liked ? `Unlike ${work.title}` : `Like ${work.title}`}
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition-all duration-200 active:scale-95 ${
+                liked
+                  ? "border-foreground/30 bg-foreground text-background"
+                  : "border-rule bg-surface text-foreground/85 hover:border-foreground/35 hover:text-foreground"
+              }`}
+            >
+              <ThumbsUp
+                className={`h-3.5 w-3.5 transition-transform duration-200 ${
+                  animatePop ? "scale-125 -rotate-6" : liked ? "scale-110 fill-current" : "scale-100"
+                }`}
+                aria-hidden="true"
+              />
+              <span className="tabular-nums">{displayCount}</span>
+            </button>
+          </div>
+
+          <p className="mt-1 pl-[calc(1.5rem+0.75rem)] font-label text-[10px] tracking-[0.09em] text-muted-foreground">
+            {work.subtitle || work.category}
+            {work.year ? ` · ${work.year}` : ""}
+          </p>
+
+          {work.description && (
+            <p className="mt-2 line-clamp-2 pl-[calc(1.5rem+0.75rem)] text-[13px] leading-[1.6] text-muted-foreground">
+              {work.description}
+            </p>
+          )}
+        </div>
+      </motion.article>
+    </div>
+  );
+}
+
 export function SelectedWork({ works, archiveCount }: SelectedWorkProps) {
   const prefersReducedMotion = Boolean(useReducedMotion());
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -491,55 +645,87 @@ export function SelectedWork({ works, archiveCount }: SelectedWorkProps) {
         <p className="py-20 text-center text-lg text-[#66645e]">
           No featured projects selected for homepage yet.
         </p>
-      ) : prefersReducedMotion ? (
-        <div className="mx-auto max-w-[1360px] space-y-8 px-6 pb-0 md:px-12 lg:px-16">
-          {works.map((work, pos) => (
-            <WorksCoverCard
-              key={work.id}
-              work={work}
-              eager={pos < 2}
-              initialLiked={likedSlugs.has(work.id)}
-              onLikeSynced={handleLikeSynced}
-            />
-          ))}
-        </div>
       ) : (
-        <div
-          ref={stageRef}
-          className="relative"
-          style={{ height: `${works.length * 85 + 35}vh` }}
-        >
-          {/* Sticky Viewport Stage — clips incoming/outgoing cards cleanly with 3D perspective */}
-          <div
-            style={{ perspective: "1200px" }}
-            className="sticky top-0 flex h-screen w-full items-center overflow-hidden pb-20 pt-16"
-          >
-            {/* Subtle Stage Counter */}
-            <div className="pointer-events-none absolute right-6 top-20 z-20 hidden font-label text-[11px] tracking-[0.12em] text-muted-foreground md:right-12 md:block lg:right-16">
-              {String(activeIndex + 1).padStart(2, "0")} / {String(works.length).padStart(2, "0")}
+        <>
+          {/* Mobile Vertical Scroll-Tilt Feed with Center Thread (< 768px only) */}
+          <div className="relative mx-auto max-w-[540px] px-4 pb-8 pt-2 md:hidden">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-4 left-1/2 w-px -translate-x-1/2 bg-gradient-to-b from-transparent via-foreground/15 to-transparent"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-1/4 mx-auto h-48 w-px bg-gradient-to-b from-transparent via-primary/45 to-transparent"
+            />
+            <div className="space-y-14">
+              {works.map((work, pos) => (
+                <MobileMotionWorkCard
+                  key={work.id}
+                  work={work}
+                  pos={pos}
+                  prefersReducedMotion={prefersReducedMotion}
+                  initialLiked={likedSlugs.has(work.id)}
+                  onLikeSynced={handleLikeSynced}
+                />
+              ))}
             </div>
-
-            {works.map((work, pos) => (
-              <ScrollStageCard
-                key={work.id}
-                work={work}
-                pos={pos}
-                total={works.length}
-                scrollYProgress={scrollYProgress}
-                initialLiked={likedSlugs.has(work.id)}
-                onLikeSynced={handleLikeSynced}
-              />
-            ))}
           </div>
-        </div>
+
+          {/* Desktop & Tablet Sticky 3D Stage (unchanged >= 768px) */}
+          <div className="hidden md:block">
+            {prefersReducedMotion ? (
+              <div className="mx-auto max-w-[1360px] space-y-8 px-6 pb-0 md:px-12 lg:px-16">
+                {works.map((work, pos) => (
+                  <WorksCoverCard
+                    key={work.id}
+                    work={work}
+                    eager={pos < 2}
+                    initialLiked={likedSlugs.has(work.id)}
+                    onLikeSynced={handleLikeSynced}
+                  />
+                ))}
+              </div>
+            ) : (
+              <div
+                ref={stageRef}
+                className="relative"
+                style={{ height: `${works.length * 85 + 35}vh` }}
+              >
+                {/* Sticky Viewport Stage — clips incoming/outgoing cards cleanly with 3D perspective */}
+                <div
+                  style={{ perspective: "1200px" }}
+                  className="sticky top-0 flex h-screen w-full items-center overflow-hidden pb-20 pt-16"
+                >
+                  {/* Subtle Stage Counter */}
+                  <div className="pointer-events-none absolute right-6 top-20 z-20 hidden font-label text-[11px] tracking-[0.12em] text-muted-foreground md:right-12 md:block lg:right-16">
+                    {String(activeIndex + 1).padStart(2, "0")} / {String(works.length).padStart(2, "0")}
+                  </div>
+
+                  {works.map((work, pos) => (
+                    <ScrollStageCard
+                      key={work.id}
+                      work={work}
+                      pos={pos}
+                      total={works.length}
+                      scrollYProgress={scrollYProgress}
+                      initialLiked={likedSlugs.has(work.id)}
+                      onLikeSynced={handleLikeSynced}
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </>
       )}
 
       {/* Centered Archive Continuation Pill Button */}
       <div
-        className={`mx-auto flex max-w-[1360px] justify-center px-6 md:px-12 lg:px-16 ${prefersReducedMotion || works.length === 0
-          ? "py-20 md:py-28"
-          : "pb-24 pt-0 md:pb-32 md:pt-0"
-          }`}
+        className={`mx-auto flex max-w-[1360px] justify-center px-6 md:px-12 lg:px-16 ${
+          prefersReducedMotion || works.length === 0
+            ? "py-20 md:py-28"
+            : "pb-24 pt-10 md:pb-32 md:pt-0"
+        }`}
       >
         <Link
           to="/work"
