@@ -478,4 +478,35 @@
   .work-figure:hover .work-figure-media img {
     transform: none;
   }
+
+  .about-marquee-left,
+  .about-marquee-right {
+    animation: none !important;
+  }
+}
+
+@keyframes about-marquee-left {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes about-marquee-right {
+  0% {
+    transform: translate3d(-50%, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.about-marquee-left {
+  animation: about-marquee-left var(--marquee-duration, 38s) linear infinite;
+}
+
+.about-marquee-right {
+  animation: about-marquee-right var(--marquee-duration, 42s) linear infinite;
 }

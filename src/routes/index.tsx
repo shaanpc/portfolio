@@ -117,7 +117,7 @@ function Index() {
       </section>
 
       {/* Editorial About Card Section */}
-      <AboutSection />
+      <AboutSection works={allWorks} />
 
       {/* Selected Work Gallery */}
       <SelectedWork works={featuredWorks} archiveCount={allWorks.length} />

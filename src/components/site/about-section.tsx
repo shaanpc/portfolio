@@ -1,25 +1,94 @@
-import { useRef } from "react";
+import { useMemo, useRef, type CSSProperties } from "react";
 import { Reveal } from "@/components/site/scroll-reveal";
 import { ScrambleText } from "@/components/site/scramble-text";
 import { WeightWave } from "@/components/site/weight-wave";
+import seedWorks from "@/data/works.json";
+import type { Work } from "@/lib/works";
 
 const ABOUT_BIO =
   "I'm Shan, a graphic designer from Kozhikode, India. I design logos, brand identities, packaging and posters for startups and creators. I give brands a strong visual identity that sets them apart.";
 
-export function AboutSection() {
+interface AboutSectionProps {
+  works?: Work[];
+}
+
+const ROW_CONFIG = [
+  { dir: "left" as const, tilt: "-rotate-[2deg]", duration: "40s" },
+  { dir: "right" as const, tilt: "rotate-[1.5deg]", duration: "46s" },
+  { dir: "left" as const, tilt: "-rotate-[1.2deg]", duration: "42s" },
+  { dir: "right" as const, tilt: "rotate-[1.8deg]", duration: "48s" },
+];
+
+export function AboutSection({ works }: AboutSectionProps) {
   const cardRef = useRef<HTMLDivElement | null>(null);
+
+  const imageRows = useMemo(() => {
+    const sourceImages = (works && works.length > 0 ? works : (seedWorks as Partial<Work>[]))
+      .map((w) => w.imageSrc)
+      .filter((src): src is string => Boolean(src && src.trim()));
+
+    const pool = sourceImages.length > 0 ? sourceImages : ["/projects/covers/traces-illustration-story.jpg"];
+    // Ensure at least 6 tiles per row before duplicating for seamless loop
+    const padded: string[] = [];
+    while (padded.length < 8) {
+      padded.push(...pool);
+    }
+
+    return ROW_CONFIG.map((_, rowIdx) => {
+      const offset = (rowIdx * 3) % padded.length;
+      const rotated = [...padded.slice(offset), ...padded.slice(0, offset)].slice(0, 8);
+      return [...rotated, ...rotated];
+    });
+  }, [works]);
 
   return (
     <section
       id="about"
       aria-labelledby="about-heading"
-      className="scroll-mt-20 border-t border-rule bg-[var(--color-section-alt)] py-20 sm:py-24 md:py-32"
+      className="relative scroll-mt-20 overflow-hidden border-t border-rule bg-[var(--color-section-alt)] py-20 sm:py-24 md:py-32"
     >
-      <div className="mx-auto max-w-[1360px] px-6 md:px-12 lg:px-16">
+      {/* Background Alternating Left/Right Collage Marquee */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-0 flex flex-col justify-center gap-3 overflow-hidden opacity-[0.22] select-none sm:gap-4 dark:opacity-[0.26]"
+      >
+        {ROW_CONFIG.map((row, rowIdx) => (
+          <div key={rowIdx} className={`w-full overflow-visible ${row.tilt}`}>
+            <div
+              style={{ "--marquee-duration": row.duration } as CSSProperties}
+              className={`flex w-max gap-3 sm:gap-4 ${
+                row.dir === "left" ? "about-marquee-left" : "about-marquee-right"
+              }`}
+            >
+              {imageRows[rowIdx]?.map((src, imgIdx) => (
+                <div
+                  key={`${rowIdx}-${imgIdx}`}
+                  className="h-24 w-40 shrink-0 overflow-hidden rounded-lg bg-[#141413] shadow-md sm:h-32 sm:w-52 md:h-40 md:w-64 lg:h-44 lg:w-72"
+                >
+                  <img
+                    src={src}
+                    alt=""
+                    loading="lazy"
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Soft edge fade so top/bottom blend cleanly into adjacent sections */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-b from-[var(--color-section-alt)] via-transparent to-[var(--color-section-alt)]"
+      />
+
+      <div className="relative z-10 mx-auto max-w-[1360px] px-4 sm:px-6 md:px-12 lg:px-16">
         <Reveal variant="up" className="mx-auto max-w-[1040px]">
           <div
             ref={cardRef}
-            className="rounded-[24px] border border-[var(--color-section-card-border)] bg-[var(--color-section-card)] px-7 py-10 shadow-[0_14px_38px_-6px_rgba(0,0,0,0.09),0_4px_14px_-2px_rgba(0,0,0,0.05)] dark:shadow-[0_18px_44px_-8px_rgba(0,0,0,0.55)] sm:rounded-[28px] sm:px-12 sm:py-14 md:px-16 md:py-16 lg:px-20 lg:py-20"
+            className="rounded-[24px] border border-[var(--color-section-card-border)] bg-[var(--color-section-card)]/92 px-7 py-10 shadow-[0_14px_38px_-6px_rgba(0,0,0,0.09),0_4px_14px_-2px_rgba(0,0,0,0.05)] backdrop-blur-md dark:shadow-[0_18px_44px_-8px_rgba(0,0,0,0.55)] sm:rounded-[28px] sm:px-12 sm:py-14 md:px-16 md:py-16 lg:px-20 lg:py-20"
           >
             {/* Subtle section label */}
             <Reveal variant="fade" delay={40}>
