@@ -82,9 +82,9 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
   const gallerySlides = work.gallery ?? [];
 
   return (
-    <main className="mx-auto max-w-[1360px] px-6 pb-20 pt-10 md:px-12 md:pb-28 md:pt-14 lg:px-16">
+    <main className="mx-auto max-w-[1360px] px-4 pb-16 pt-4 sm:px-6 md:px-12 md:pb-24 md:pt-6 lg:px-16">
       {/* Top Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-rule pb-5">
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-rule pb-3.5">
         <Link
           to="/"
           className="group inline-flex items-center gap-2.5 rounded-full border border-foreground/30 bg-transparent px-7 py-2.5 text-[15px] font-medium tracking-[-0.01em] text-foreground transition-all duration-300 ease-out hover:border-foreground/65 hover:bg-surface"
@@ -123,24 +123,24 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
       </div>
 
       {/* Header */}
-      <header className="mt-12 grid gap-10 md:mt-16 md:grid-cols-12 md:gap-12">
+      <header className="mt-6 grid gap-6 md:mt-8 md:grid-cols-12 md:gap-8">
         <div className="md:col-span-7">
           <p className="font-label text-muted-foreground">
             <span className="text-primary">{String(idx + 1).padStart(2, "0")}</span> /{" "}
             {work.category}
             {work.year ? ` · ${work.year}` : ""}
           </p>
-          <h1 className="mt-3 font-heading text-[clamp(2.5rem,5.2vw,4.5rem)] font-medium leading-[1.03] text-foreground">
+          <h1 className="mt-2 font-heading text-[clamp(2.35rem,5vw,4.25rem)] font-medium leading-[1.03] text-foreground">
             {work.title}
           </h1>
           {work.subtitle && (
-            <p className="mt-2 text-xl text-muted-foreground sm:text-2xl">{work.subtitle}</p>
+            <p className="mt-1.5 text-lg text-muted-foreground sm:text-xl">{work.subtitle}</p>
           )}
         </div>
 
         <div className="flex flex-col justify-end md:col-span-5">
           {work.description && (
-            <p className="text-base leading-[1.72] text-muted-foreground md:text-[17px]">
+            <p className="text-[15px] leading-[1.68] text-muted-foreground md:text-base">
               {work.description}
             </p>
           )}
@@ -148,7 +148,7 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
       </header>
 
       {/* Metadata Strip */}
-      <dl className="mt-10 grid grid-cols-2 gap-6 border-y border-rule py-6 sm:grid-cols-4">
+      <dl className="mt-6 grid grid-cols-2 gap-4 border-y border-rule py-4 sm:grid-cols-4 sm:gap-6">
         <div>
           <dt className="font-label text-[10px] text-muted-foreground">Category</dt>
           <dd className="mt-1.5 text-sm font-medium text-foreground">{work.category}</dd>
@@ -175,18 +175,18 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
 
       {/* Authentic Process & Story */}
       {work.story && (
-        <section className="mt-12 grid gap-8 md:mt-16 md:grid-cols-12 md:gap-12">
+        <section className="mt-7 grid gap-4 md:mt-9 md:grid-cols-12 md:gap-8">
           <div className="md:col-span-4">
             <Reveal>
               <p className="font-label text-primary">Creative Process</p>
-              <h2 className="mt-2 font-heading text-2xl font-medium text-foreground sm:text-3xl">
+              <h2 className="mt-1.5 font-heading text-2xl font-medium text-foreground sm:text-3xl">
                 Concept &amp; execution
               </h2>
             </Reveal>
           </div>
           <div className="md:col-span-8">
             <Reveal delay={80}>
-              <p className="max-w-2xl text-base leading-[1.78] text-muted-foreground">
+              <p className="max-w-3xl text-[15px] leading-[1.7] text-muted-foreground md:text-base">
                 {work.story}
               </p>
             </Reveal>
@@ -196,15 +196,21 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
 
       {/* Ordered Content Blocks (Behance-style) or Legacy Multi-plate Gallery */}
       {hasBlocks ? (
-        <section className={work.story ? "mt-16 border-t border-rule pt-12 md:mt-20" : "mt-12 md:mt-16"}>
+        <section
+          className={
+            work.story
+              ? "mt-8 border-t border-rule pt-8 md:mt-10 md:pt-10"
+              : "mt-6 md:mt-8"
+          }
+        >
           <div
-            className={
+            className={`overflow-hidden rounded-[16px] sm:rounded-[20px] ${
               contentStyles.imageBackground === "dark"
                 ? "bg-[#0d0d0d]"
                 : contentStyles.imageBackground === "surface"
                   ? "bg-surface"
                   : ""
-            }
+            }`}
           >
             {contentBlocks.map((block: ContentBlock, blockIdx: number) => {
               const prevBlock = blockIdx > 0 ? contentBlocks[blockIdx - 1] : null;
@@ -213,7 +219,7 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
                   ? 0
                   : prevBlock?.type === "image" && block.type === "image"
                     ? contentStyles.imageSpacing
-                    : 48;
+                    : 32;
 
               if (block.type === "image" && block.imageUrl) {
                 const imgIdx = allImages.indexOf(block.imageUrl);
@@ -288,7 +294,7 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
                   <Reveal key={block.id} delay={50}>
                     <div
                       style={{ marginTop: `${topMarginPx}px` }}
-                      className={`grid gap-5 md:gap-6 ${colsClass}`}
+                      className={`grid gap-4 md:gap-5 ${colsClass}`}
                     >
                       {(block.gridImages ?? []).map((url, gIdx) => {
                         const imgIdx = allImages.indexOf(url);
@@ -297,7 +303,7 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
                             key={`${block.id}-${gIdx}`}
                             type="button"
                             onClick={() => setLightboxIndex(imgIdx >= 0 ? imgIdx : 0)}
-                            className="group block overflow-hidden bg-surface focus-visible:outline-2 focus-visible:outline-primary"
+                            className="group block overflow-hidden rounded-[14px] bg-surface focus-visible:outline-2 focus-visible:outline-primary sm:rounded-[18px]"
                             aria-label={`Open ${work.title} grid image ${gIdx + 1}`}
                           >
                             <img
@@ -327,7 +333,7 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
                   <Reveal key={block.id} delay={50}>
                     <figure
                       style={{ marginTop: `${topMarginPx}px` }}
-                      className="mx-auto max-w-[1180px] space-y-2.5"
+                      className="w-full space-y-2.5"
                     >
                       {resolved.kind === "video" && (
                         <video
@@ -369,8 +375,14 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
         </section>
       ) : (
         gallerySlides.length > 0 && (
-          <section className="mt-16 border-t border-rule pt-12 md:mt-20">
-            <div className="mb-10 flex flex-wrap items-baseline justify-between gap-4">
+          <section
+            className={
+              work.story
+                ? "mt-8 border-t border-rule pt-8 md:mt-10 md:pt-10"
+                : "mt-6 md:mt-8"
+            }
+          >
+            <div className="mb-6 flex flex-wrap items-baseline justify-between gap-4">
               <div>
                 <p className="font-label text-primary">Project Plates</p>
                 <h2 className="mt-1 font-heading text-2xl font-medium text-foreground sm:text-3xl">
@@ -382,11 +394,11 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
               </span>
             </div>
 
-            <div className="space-y-10 md:space-y-14">
+            <div className="space-y-6 md:space-y-8">
               {gallerySlides.map((slideUrl, i) => (
                 <Reveal key={slideUrl} delay={(i % 2) * 60}>
-                  <figure className="space-y-3">
-                    <div className="bg-surface">
+                  <figure className="space-y-2.5">
+                    <div className="overflow-hidden rounded-[16px] bg-surface sm:rounded-[20px]">
                       <button
                         type="button"
                         onClick={() => setLightboxIndex(i)}
@@ -397,7 +409,7 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
                           src={slideUrl}
                           alt={`${work.title} — plate ${i + 1}`}
                           loading="lazy"
-                          className="mx-auto block w-full max-w-[1180px] object-contain transition-transform duration-500 ease-out group-hover:scale-[1.008]"
+                          className="block h-auto w-full object-contain transition-transform duration-500 ease-out group-hover:scale-[1.008]"
                         />
                       </button>
                     </div>
