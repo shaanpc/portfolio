@@ -60,6 +60,9 @@ function Index() {
           {/* Left Typographic Identity (Vertically Balanced) + Bottom-Left Description */}
           <div className="flex flex-col justify-start gap-7 pb-0 pt-2 md:justify-between md:gap-10 md:pb-2 md:pt-10 lg:col-span-6 lg:gap-8 lg:pb-[180px] lg:pt-[200px] xl:pb-[196px] xl:pt-[215px]">
             <div className="space-y-2.5 md:space-y-0">
+              <p className="animate-soft-enter text-[15px] font-normal tracking-[0.02em] text-[#9b9b9b] md:hidden">
+                I&rsquo;M !!
+              </p>
               <h1 className="font-hero text-[clamp(1.85rem,7.2vw,2.45rem)] font-medium uppercase leading-[1.06] tracking-[-0.015em] text-foreground sm:text-[clamp(2.1rem,5vw,4.45rem)]">
                 <span className="block overflow-hidden">
                   <span className="animate-hero-line block">SHAN</span>

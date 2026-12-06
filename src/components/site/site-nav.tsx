@@ -1,5 +1,4 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { Menu, X } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { DESIGNER_PROFILE } from "@/data/profile";
 import { cn } from "@/lib/utils";
@@ -31,11 +30,13 @@ export function SiteNav() {
     isWorkRoute ? "work" : "overview",
   );
   const [scrolled, setScrolled] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
   const [dotX, setDotX] = useState<number | null>(null);
+  const [mobileDotX, setMobileDotX] = useState<number | null>(null);
 
   const navRef = useRef<HTMLElement>(null);
+  const mobileNavRef = useRef<HTMLElement>(null);
   const itemRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
+  const mobileItemRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
   const clickLockUntilRef = useRef<number>(0);
 
   // Sync default active section on route change
@@ -58,14 +59,24 @@ export function SiteNav() {
     }
   }, [isHome, isWorkRoute, pathname]);
 
-  // Measure active item center X horizontally inside desktop <nav>
+  // Measure active item center X horizontally inside desktop & mobile <nav>
   const updateDotPosition = useCallback(() => {
     const navEl = navRef.current;
     const activeEl = itemRefs.current[activeId];
-    if (!navEl || !activeEl || activeEl.offsetWidth === 0) return;
+    if (navEl && activeEl && activeEl.offsetWidth > 0) {
+      const nextX = activeEl.offsetLeft + activeEl.offsetWidth / 2 - DOT_SIZE / 2;
+      setDotX((prev) => (prev !== null && Math.abs(prev - nextX) < 0.25 ? prev : nextX));
+    }
 
-    const nextX = activeEl.offsetLeft + activeEl.offsetWidth / 2 - DOT_SIZE / 2;
-    setDotX((prev) => (prev !== null && Math.abs(prev - nextX) < 0.25 ? prev : nextX));
+    const mobileNavEl = mobileNavRef.current;
+    const mobileActiveEl = mobileItemRefs.current[activeId];
+    if (mobileNavEl && mobileActiveEl && mobileActiveEl.offsetWidth > 0) {
+      const nextMobileX =
+        mobileActiveEl.offsetLeft + mobileActiveEl.offsetWidth / 2 - DOT_SIZE / 2;
+      setMobileDotX((prev) =>
+        prev !== null && Math.abs(prev - nextMobileX) < 0.25 ? prev : nextMobileX,
+      );
+    }
   }, [activeId]);
 
   useLayoutEffect(() => {
@@ -188,7 +199,6 @@ export function SiteNav() {
 
   function handleSectionLink(e: React.MouseEvent<HTMLAnchorElement>, id: NavItem["id"]) {
     e.preventDefault();
-    setMobileOpen(false);
     setActiveId(id);
 
     if (isHome) {
@@ -221,11 +231,58 @@ export function SiteNav() {
   return (
     <header
       className={cn(
-        "sticky top-0 z-40 transition-colors duration-200",
-        scrolled ? "bg-background/95 backdrop-blur-sm" : "bg-transparent",
+        "pointer-events-none sticky top-0 z-40 transition-colors duration-200 md:pointer-events-auto",
+        scrolled ? "md:bg-background/95 md:backdrop-blur-sm" : "bg-transparent",
       )}
     >
-      <div className="mx-auto flex h-20 max-w-[1360px] items-center justify-between px-4 sm:px-6 md:px-12 lg:px-16">
+      {/* Mobile Floating Pill Navbar with Sliding Active Dot */}
+      <div className="flex justify-center px-3 pt-3 pb-1 md:hidden">
+        <nav
+          ref={mobileNavRef}
+          aria-label="Mobile navigation"
+          className="animate-soft-enter pointer-events-auto relative flex max-w-full items-center gap-4 rounded-full border border-white/10 bg-[#0a0a0a] px-5 pt-2.5 pb-3.5 shadow-[0_12px_28px_rgba(0,0,0,0.28)] min-[390px]:gap-5 min-[390px]:px-6"
+        >
+          {SITE_NAV_ITEMS.map((item) => {
+            const isActive = activeId === item.id;
+            return (
+              <a
+                key={item.id}
+                ref={(el) => {
+                  mobileItemRefs.current[item.id] = el;
+                }}
+                href={item.href}
+                aria-current={isActive ? "location" : undefined}
+                onClick={(e) => handleSectionLink(e, item.id)}
+                className={cn(
+                  "text-[12px] leading-none tracking-[-0.01em] transition-[color,opacity] duration-250 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white",
+                  isActive
+                    ? "font-medium text-white opacity-100"
+                    : "font-normal text-white/75 hover:text-white hover:opacity-100",
+                )}
+              >
+                {item.label}
+              </a>
+            );
+          })}
+
+          {/* Single continuous horizontally sliding indicator dot (matches desktop) */}
+          <span
+            aria-hidden="true"
+            className={cn(
+              "nav-active-dot pointer-events-none absolute bottom-[5px] left-0 h-[5px] w-[5px] rounded-full bg-white",
+              mobileDotX !== null ? "opacity-100" : "opacity-0",
+            )}
+            style={
+              mobileDotX !== null
+                ? { transform: `translate3d(${mobileDotX}px, 0, 0)` }
+                : undefined
+            }
+          />
+        </nav>
+      </div>
+
+      {/* Desktop Header */}
+      <div className="mx-auto hidden h-20 max-w-[1360px] items-center justify-between px-4 sm:px-6 md:flex md:px-12 lg:px-16">
         {/* Top-left Location Signature */}
         <Link
           to="/"
@@ -239,7 +296,7 @@ export function SiteNav() {
         <nav
           ref={navRef}
           aria-label="Primary"
-          className="animate-soft-enter relative hidden items-center gap-7 pb-2 pt-1 md:flex lg:gap-9"
+          className="animate-soft-enter relative flex items-center gap-7 pb-2 pt-1 lg:gap-9"
           style={{ animationDelay: "60ms" }}
         >
           {SITE_NAV_ITEMS.map((item) => {
@@ -275,55 +332,7 @@ export function SiteNav() {
             style={dotX !== null ? { transform: `translate3d(${dotX}px, 0, 0)` } : undefined}
           />
         </nav>
-
-        {/* Mobile Menu Toggle */}
-        <button
-          type="button"
-          aria-expanded={mobileOpen}
-          aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
-          onClick={() => setMobileOpen((prev) => !prev)}
-          className="inline-flex h-10 w-10 items-center justify-center text-foreground md:hidden"
-        >
-          {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </button>
       </div>
-
-      {/* Mobile Dropdown Navigation */}
-      {mobileOpen && (
-        <nav
-          aria-label="Mobile navigation"
-          className="border-t border-rule bg-background px-6 py-5 md:hidden"
-        >
-          <div className="flex flex-col gap-3">
-            {SITE_NAV_ITEMS.map((item) => {
-              const isActive = activeId === item.id;
-              return (
-                <a
-                  key={item.id}
-                  href={item.href}
-                  aria-current={isActive ? "location" : undefined}
-                  onClick={(e) => handleSectionLink(e, item.id)}
-                  className={cn(
-                    "inline-flex items-center justify-between py-1.5 text-base transition-opacity",
-                    isActive
-                      ? "font-medium text-foreground"
-                      : "text-foreground/65 hover:text-foreground",
-                  )}
-                >
-                  <span>{item.label}</span>
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      "h-[5px] w-[5px] rounded-full bg-foreground transition-opacity duration-200",
-                      isActive ? "opacity-100" : "opacity-0",
-                    )}
-                  />
-                </a>
-              );
-            })}
-          </div>
-        </nav>
-      )}
     </header>
   );
 }
