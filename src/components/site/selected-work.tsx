@@ -392,6 +392,11 @@ const MobileMotionWorkCard = memo(function MobileMotionWorkCard({
   onLikeSynced,
 }: MobileMotionWorkCardProps) {
   const cardRef = useRef<HTMLDivElement | null>(null);
+  const [visible, setVisible] = useState<boolean>(() => {
+    if (prefersReducedMotion || typeof window === "undefined") return true;
+    return !("IntersectionObserver" in window);
+  });
+
   const {
     liked,
     displayCount,
@@ -400,32 +405,41 @@ const MobileMotionWorkCard = memo(function MobileMotionWorkCard({
     handleLikeClick,
   } = useProjectLike(work, false, initialLiked, onLikeSynced);
 
-  const { scrollYProgress } = useScroll({
-    target: cardRef,
-    offset: ["start end", "end start"],
-  });
+  useEffect(() => {
+    if (prefersReducedMotion) {
+      setVisible(true);
+      return;
+    }
+    const el = cardRef.current;
+    if (!el) return;
 
-  const rotateX = useTransform(scrollYProgress, [0, 0.35, 0.65, 1], [14, 0, 0, -10]);
-  const rotateZ = useTransform(scrollYProgress, [0, 0.35, 0.65, 1], [-5, 0, 0, 4]);
-  const scale = useTransform(scrollYProgress, [0, 0.35, 0.65, 1], [0.93, 1, 1, 0.94]);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        setVisible(entry.isIntersecting);
+      },
+      { threshold: 0.04, rootMargin: "40px 0px 40px 0px" },
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [prefersReducedMotion]);
 
   const num = work.projectNumber || String(pos + 1).padStart(2, "0");
 
   return (
-    <div ref={cardRef} style={{ perspective: "900px" }} className="relative z-10">
-      <motion.article
-        style={
-          prefersReducedMotion
-            ? undefined
-            : {
-                rotateX,
-                rotateZ,
-                scale,
-                transformOrigin: "center center",
-              }
-        }
-        className="group"
-      >
+    <div
+      ref={cardRef}
+      className={`relative z-10 ${
+        prefersReducedMotion
+          ? ""
+          : `transition-[opacity,transform] duration-[340ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+              visible ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"
+            }`
+      }`}
+    >
+      <article className="group">
         <Link
           to="/work/$projectSlug"
           params={{ projectSlug: work.id }}
@@ -497,7 +511,7 @@ const MobileMotionWorkCard = memo(function MobileMotionWorkCard({
             {work.subtitle || work.category}
           </p>
         </div>
-      </motion.article>
+      </article>
     </div>
   );
 });
