@@ -164,7 +164,7 @@ export function AboutSection({ works }: AboutSectionProps) {
           >
             {/* Subtle section label */}
             <Reveal variant="fade" delay={40}>
-              <p className="font-label text-[10px] text-primary sm:text-xs">02 / About</p>
+              <p className="font-label text-[10px] text-primary sm:text-xs">About</p>
             </Reveal>
 
             {/* Interactive Weight Wave Prominent Line */}

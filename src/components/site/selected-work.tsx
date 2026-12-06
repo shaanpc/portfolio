@@ -393,11 +393,6 @@ const MobileMotionWorkCard = memo(function MobileMotionWorkCard({
   onLikeSynced,
 }: MobileMotionWorkCardProps) {
   const cardRef = useRef<HTMLDivElement | null>(null);
-  const [visible, setVisible] = useState<boolean>(() => {
-    if (prefersReducedMotion || typeof window === "undefined") return true;
-    return !("IntersectionObserver" in window);
-  });
-
   const {
     liked,
     displayCount,
@@ -406,41 +401,32 @@ const MobileMotionWorkCard = memo(function MobileMotionWorkCard({
     handleLikeClick,
   } = useProjectLike(work, false, initialLiked, onLikeSynced);
 
-  useEffect(() => {
-    if (prefersReducedMotion) {
-      setVisible(true);
-      return;
-    }
-    const el = cardRef.current;
-    if (!el) return;
+  const { scrollYProgress } = useScroll({
+    target: cardRef,
+    offset: ["start end", "end start"],
+  });
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[0];
-        if (!entry) return;
-        setVisible(entry.isIntersecting);
-      },
-      { threshold: 0.04, rootMargin: "40px 0px 40px 0px" },
-    );
-
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [prefersReducedMotion]);
+  const rotateX = useTransform(scrollYProgress, [0, 0.4, 0.6, 1], [16, 0, 0, -12]);
+  const rotateZ = useTransform(scrollYProgress, [0, 0.4, 0.6, 1], [-6, 0, 0, 5]);
+  const scale = useTransform(scrollYProgress, [0, 0.4, 0.6, 1], [0.92, 1, 1, 0.94]);
 
   const num = work.projectNumber || String(pos + 1).padStart(2, "0");
 
   return (
-    <div
-      ref={cardRef}
-      className={`relative z-10 ${
-        prefersReducedMotion
-          ? ""
-          : `transition-[opacity,transform] duration-[340ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
-              visible ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"
-            }`
-      }`}
-    >
-      <article className="group">
+    <div ref={cardRef} style={{ perspective: "820px" }} className="relative z-10">
+      <motion.article
+        style={
+          prefersReducedMotion
+            ? undefined
+            : {
+                rotateX,
+                rotateZ,
+                scale,
+                transformOrigin: "center center",
+              }
+        }
+        className="group"
+      >
         <Link
           to="/work/$projectSlug"
           params={{ projectSlug: work.id }}
@@ -514,7 +500,7 @@ const MobileMotionWorkCard = memo(function MobileMotionWorkCard({
             {work.subtitle || work.category}
           </p>
         </div>
-      </article>
+      </motion.article>
     </div>
   );
 });

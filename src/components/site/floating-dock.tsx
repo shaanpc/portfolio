@@ -25,7 +25,7 @@ function readInitialTheme(): Theme {
       // Ignore storage errors
     }
   }
-  return "light";
+  return "dark";
 }
 
 function XIcon({ className }: { className?: string }) {
