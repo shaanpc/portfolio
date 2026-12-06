@@ -593,15 +593,15 @@ function EmbedBlockCanvasItem({
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [captionOpen, setCaptionOpen] = useState(false);
-  const [captionDraft, setCaptionDraft] = useState(block.title ?? "");
+  const [captionDraft, setCaptionDraft] = useState(block.caption ?? "");
   const [reorderActive, setReorderActive] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    setCaptionDraft(block.title ?? "");
-  }, [block.title]);
+    setCaptionDraft(block.caption ?? "");
+  }, [block.caption]);
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -662,8 +662,8 @@ function EmbedBlockCanvasItem({
               allowFullScreen
               className={
                 block.embedAspectRatio
-                  ? "absolute inset-0 h-full w-full border-0"
-                  : "aspect-video w-full border-0"
+                  ? "block absolute inset-0 h-full w-full border-0"
+                  : "block aspect-video w-full border-0"
               }
             />
           </div>
@@ -748,7 +748,7 @@ function EmbedBlockCanvasItem({
                 }}
                 className="flex w-full items-center px-3.5 py-2 text-left text-xs font-medium text-neutral-800 transition hover:bg-neutral-100"
               >
-                {block.title ? "Edit Caption" : "Add Caption"}
+                {block.caption ? "Edit Caption" : "Add Caption"}
               </button>
               <button
                 type="button"
@@ -840,7 +840,7 @@ function EmbedBlockCanvasItem({
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            onUpdate({ title: captionDraft.trim() });
+            onUpdate({ caption: captionDraft.trim() });
             setCaptionOpen(false);
           }}
           className="mt-2 flex flex-wrap items-center gap-2"
@@ -859,12 +859,12 @@ function EmbedBlockCanvasItem({
           >
             Save
           </button>
-          {block.title && (
+          {block.caption && (
             <button
               type="button"
               onClick={() => {
                 setCaptionDraft("");
-                onUpdate({ title: "" });
+                onUpdate({ caption: "" });
                 setCaptionOpen(false);
               }}
               className="rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50"
@@ -875,7 +875,7 @@ function EmbedBlockCanvasItem({
           <button
             type="button"
             onClick={() => {
-              setCaptionDraft(block.title ?? "");
+              setCaptionDraft(block.caption ?? "");
               setCaptionOpen(false);
             }}
             className="rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-xs font-medium text-neutral-700"
@@ -884,8 +884,8 @@ function EmbedBlockCanvasItem({
           </button>
         </form>
       ) : (
-        block.title && (
-          <p className="mt-2 text-center text-xs text-neutral-500">{block.title}</p>
+        block.caption && (
+          <p className="mt-2 text-center text-xs text-neutral-500">{block.caption}</p>
         )
       )}
     </div>

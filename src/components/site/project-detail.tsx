@@ -87,7 +87,7 @@ function LazyEmbedFrame({
           sandbox="allow-scripts allow-same-origin allow-popups allow-presentation"
           allowFullScreen
           className={
-            aspectRatio ? "absolute inset-0 h-full w-full border-0" : "aspect-video w-full border-0"
+            aspectRatio ? "block absolute inset-0 h-full w-full border-0" : "block aspect-video w-full border-0"
           }
         />
       ) : (
@@ -364,8 +364,10 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
                         }
                       />
                     )}
-                    {block.title && (
-                      <figcaption className="mt-2 px-4 text-xs text-muted-foreground">{block.title}</figcaption>
+                    {(block.type === "embed" ? block.caption : block.title) && (
+                      <figcaption className="mt-2 px-4 text-xs text-muted-foreground">
+                        {block.type === "embed" ? block.caption : block.title}
+                      </figcaption>
                     )}
                   </figure>
                 );
@@ -802,9 +804,9 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
                           bordered={block.type !== "embed"}
                         />
                       )}
-                      {block.title && (
+                      {(block.type === "embed" ? block.caption : block.title) && (
                         <figcaption className="mt-2 text-xs text-muted-foreground">
-                          {block.title}
+                          {block.type === "embed" ? block.caption : block.title}
                         </figcaption>
                       )}
                     </figure>
