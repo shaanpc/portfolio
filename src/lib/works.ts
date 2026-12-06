@@ -27,6 +27,14 @@ export type ContentBlockType =
   | "prototype"
   | "three_d";
 
+export type EmbedProvider =
+  | "vimeo"
+  | "youtube"
+  | "adobe"
+  | "giphy"
+  | "soundcloud"
+  | "spotify";
+
 export interface ContentBlock {
   id: string;
   type: ContentBlockType;
@@ -47,6 +55,10 @@ export interface ContentBlock {
   // Video & Audio / Embed / Prototype / 3D
   mediaKind?: "video" | "audio";
   embedUrl?: string;
+  embedProvider?: EmbedProvider;
+  embedAspectRatio?: number;
+  embedAllow?: string;
+  embedReferrerPolicy?: string;
   title?: string;
 }
 
@@ -260,6 +272,25 @@ export function normalizeContentBlocks(raw: unknown): ContentBlock[] {
         : undefined,
       mediaKind: b.mediaKind === "audio" ? "audio" : "video",
       embedUrl: typeof b.embedUrl === "string" ? b.embedUrl.trim() : undefined,
+      embedProvider:
+        b.embedProvider === "vimeo" ||
+        b.embedProvider === "youtube" ||
+        b.embedProvider === "adobe" ||
+        b.embedProvider === "giphy" ||
+        b.embedProvider === "soundcloud" ||
+        b.embedProvider === "spotify"
+          ? b.embedProvider
+          : undefined,
+      embedAspectRatio:
+        typeof b.embedAspectRatio === "number" &&
+        Number.isFinite(b.embedAspectRatio) &&
+        b.embedAspectRatio >= 15 &&
+        b.embedAspectRatio <= 200
+          ? Number(b.embedAspectRatio.toFixed(2))
+          : undefined,
+      embedAllow: typeof b.embedAllow === "string" ? b.embedAllow.trim() : undefined,
+      embedReferrerPolicy:
+        typeof b.embedReferrerPolicy === "string" ? b.embedReferrerPolicy.trim() : undefined,
       title: typeof b.title === "string" ? b.title : undefined,
     });
   });
@@ -284,6 +315,239 @@ export type ResolvedEmbed =
   | { kind: "video"; src: string }
   | { kind: "audio"; src: string }
   | { kind: "invalid"; reason: string };
+
+const SAFE_EMBED_ALLOW_TOKENS = new Set([
+  "autoplay",
+  "fullscreen",
+  "picture-in-picture",
+  "clipboard-write",
+  "encrypted-media",
+  "web-share",
+  "accelerometer",
+  "gyroscope",
+]);
+
+function sanitizeAllowAttribute(raw?: string | null): string | undefined {
+  if (!raw) return undefined;
+  const tokens = raw
+    .split(";")
+    .map((t) => t.trim().toLowerCase())
+    .filter((t) => SAFE_EMBED_ALLOW_TOKENS.has(t));
+  return tokens.length > 0 ? Array.from(new Set(tokens)).join("; ") : undefined;
+}
+
+export type ParsedEmbedResult =
+  | {
+      ok: true;
+      provider: EmbedProvider;
+      embedUrl: string;
+      title?: string;
+      aspectRatio: number;
+      allow?: string;
+      referrerPolicy?: string;
+    }
+  | { ok: false; reason: string };
+
+function normalizeSupportedEmbedUrl(
+  rawUrl: string,
+): { ok: true; provider: EmbedProvider; embedUrl: string; defaultAspectRatio: number } | { ok: false; reason: string } {
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl.trim());
+  } catch {
+    return { ok: false, reason: "Invalid iframe or media URL. Please check the embed code." };
+  }
+
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+    return { ok: false, reason: "Only http:// and https:// embed URLs are allowed." };
+  }
+
+  const host = parsed.hostname.toLowerCase();
+
+  // Vimeo
+  if (host === "player.vimeo.com" || host === "vimeo.com" || host === "www.vimeo.com") {
+    if (host === "player.vimeo.com" && /^\/video\/\d+/.test(parsed.pathname)) {
+      parsed.protocol = "https:";
+      return { ok: true, provider: "vimeo", embedUrl: parsed.toString(), defaultAspectRatio: 56.25 };
+    }
+    const idMatch = parsed.pathname.match(/\/(\d+)/);
+    if (idMatch?.[1]) {
+      const next = new URL(`https://player.vimeo.com/video/${idMatch[1]}`);
+      next.search = parsed.search;
+      return { ok: true, provider: "vimeo", embedUrl: next.toString(), defaultAspectRatio: 56.25 };
+    }
+    return { ok: false, reason: "Could not find a valid Vimeo video ID in that URL." };
+  }
+
+  // YouTube
+  if (
+    host === "www.youtube.com" ||
+    host === "youtube.com" ||
+    host === "www.youtube-nocookie.com" ||
+    host === "youtu.be"
+  ) {
+    let vid = parsed.searchParams.get("v");
+    if (!vid && host === "youtu.be") {
+      vid = parsed.pathname.replace(/^\//, "").split("/")[0] || null;
+    }
+    if (!vid && parsed.pathname.startsWith("/shorts/")) {
+      vid = parsed.pathname.split("/")[2] || null;
+    }
+    if (!vid && parsed.pathname.startsWith("/embed/")) {
+      vid = parsed.pathname.split("/")[2] || null;
+    }
+    if (vid) {
+      const next = new URL(`https://www.youtube.com/embed/${encodeURIComponent(vid)}`);
+      for (const key of ["autoplay", "mute", "loop", "start", "controls", "rel"]) {
+        const val = parsed.searchParams.get(key);
+        if (val !== null) next.searchParams.set(key, val);
+      }
+      return { ok: true, provider: "youtube", embedUrl: next.toString(), defaultAspectRatio: 56.25 };
+    }
+    return { ok: false, reason: "Could not find a valid YouTube video ID in that URL." };
+  }
+
+  // GIPHY
+  if (host === "giphy.com" || host === "www.giphy.com") {
+    if (parsed.pathname.startsWith("/embed/")) {
+      parsed.protocol = "https:";
+      return { ok: true, provider: "giphy", embedUrl: parsed.toString(), defaultAspectRatio: 56.25 };
+    }
+    return { ok: false, reason: "Please paste a GIPHY iframe embed code or /embed/ URL." };
+  }
+
+  // SoundCloud
+  if (host === "w.soundcloud.com" && parsed.pathname.startsWith("/player")) {
+    parsed.protocol = "https:";
+    return { ok: true, provider: "soundcloud", embedUrl: parsed.toString(), defaultAspectRatio: 30 };
+  }
+
+  // Spotify
+  if (host === "open.spotify.com") {
+    parsed.protocol = "https:";
+    const embedSrc = parsed.pathname.startsWith("/embed")
+      ? parsed.toString()
+      : `https://open.spotify.com/embed${parsed.pathname}`;
+    return { ok: true, provider: "spotify", embedUrl: embedSrc, defaultAspectRatio: 38 };
+  }
+
+  // Adobe (Behance, XD, Express, InDesign Publish)
+  if (
+    (host === "www.behance.net" && parsed.pathname.startsWith("/embed")) ||
+    (host === "xd.adobe.com" && parsed.pathname.startsWith("/embed")) ||
+    (host === "indd.adobe.com" && parsed.pathname.startsWith("/embed")) ||
+    host === "new.express.adobe.com"
+  ) {
+    parsed.protocol = "https:";
+    return { ok: true, provider: "adobe", embedUrl: parsed.toString(), defaultAspectRatio: 56.25 };
+  }
+
+  return {
+    ok: false,
+    reason: `Unsupported embed provider (${host}). Supported platforms: Vimeo, YouTube, Adobe, GIPHY, SoundCloud, and Spotify.`,
+  };
+}
+
+export function parseEmbedCode(rawInput: string): ParsedEmbedResult {
+  const trimmed = rawInput.trim();
+  if (!trimmed) {
+    return { ok: false, reason: "Paste an embed code or supported media URL." };
+  }
+
+  // Direct URL pasted instead of <iframe> HTML
+  if (/^https?:\/\//i.test(trimmed) && !trimmed.includes("<")) {
+    const normalized = normalizeSupportedEmbedUrl(trimmed);
+    if (!normalized.ok) return normalized;
+    return {
+      ok: true,
+      provider: normalized.provider,
+      embedUrl: normalized.embedUrl,
+      aspectRatio: normalized.defaultAspectRatio,
+      allow: "autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share",
+      referrerPolicy: "strict-origin-when-cross-origin",
+    };
+  }
+
+  // Parse HTML safely without executing scripts
+  let src = "";
+  let title: string | undefined;
+  let allowAttr: string | null = null;
+  let referrerPolicy: string | null = null;
+  let paddingPercent: number | undefined;
+  let widthAttr: number | undefined;
+  let heightAttr: number | undefined;
+
+  if (typeof DOMParser !== "undefined") {
+    const doc = new DOMParser().parseFromString(trimmed, "text/html");
+    const iframe = doc.querySelector("iframe");
+    if (!iframe) {
+      return {
+        ok: false,
+        reason: "No <iframe> found. Paste a valid embed snippet from Vimeo, YouTube, or another supported platform.",
+      };
+    }
+    src = (iframe.getAttribute("src") ?? "").trim();
+    title = iframe.getAttribute("title")?.trim() || undefined;
+    allowAttr = iframe.getAttribute("allow");
+    referrerPolicy = iframe.getAttribute("referrerpolicy");
+
+    const wRaw = Number(iframe.getAttribute("width"));
+    const hRaw = Number(iframe.getAttribute("height"));
+    if (Number.isFinite(wRaw) && wRaw > 0 && Number.isFinite(hRaw) && hRaw > 0) {
+      widthAttr = wRaw;
+      heightAttr = hRaw;
+    }
+
+    // Look for responsive padding-top / padding percentage on wrapper (e.g. padding:36.46% 0 0 0;)
+    const wrapper = iframe.parentElement;
+    const styleText = wrapper?.getAttribute("style") ?? "";
+    const padMatch = styleText.match(/padding(?:-top|-bottom)?\s*:\s*([0-9]+(?:\.[0-9]+)?)%/i);
+    if (padMatch?.[1]) {
+      const val = Number(padMatch[1]);
+      if (Number.isFinite(val) && val >= 15 && val <= 200) {
+        paddingPercent = Number(val.toFixed(2));
+      }
+    }
+  } else {
+    const srcMatch = trimmed.match(/<iframe[^>]+src=["']([^"']+)["']/i);
+    if (!srcMatch?.[1]) {
+      return { ok: false, reason: "No <iframe> found in embed code." };
+    }
+    src = srcMatch[1].replace(/&amp;/g, "&").trim();
+  }
+
+  if (!src) {
+    return { ok: false, reason: "The pasted <iframe> is missing a valid src URL." };
+  }
+
+  const normalized = normalizeSupportedEmbedUrl(src);
+  if (!normalized.ok) return normalized;
+
+  const aspectRatio =
+    paddingPercent ??
+    (widthAttr && heightAttr
+      ? Math.max(15, Math.min(200, Number(((heightAttr / widthAttr) * 100).toFixed(2))))
+      : normalized.defaultAspectRatio);
+
+  const safeReferrer =
+    referrerPolicy === "strict-origin-when-cross-origin" ||
+    referrerPolicy === "origin" ||
+    referrerPolicy === "no-referrer"
+      ? referrerPolicy
+      : "strict-origin-when-cross-origin";
+
+  return {
+    ok: true,
+    provider: normalized.provider,
+    embedUrl: normalized.embedUrl,
+    title,
+    aspectRatio,
+    allow:
+      sanitizeAllowAttribute(allowAttr) ??
+      "autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share",
+    referrerPolicy: safeReferrer,
+  };
+}
 
 export function resolveEmbedTarget(
   rawUrl: string,
@@ -360,6 +624,14 @@ export function resolveEmbedTarget(
         src: `https://sketchfab.com/models/${encodeURIComponent(modelId)}/embed`,
       };
     }
+  }
+
+  if (blockType === "embed") {
+    const normalized = normalizeSupportedEmbedUrl(parsed.toString());
+    if (!normalized.ok) {
+      return { kind: "invalid", reason: normalized.reason };
+    }
+    return { kind: "iframe", src: normalized.embedUrl };
   }
 
   return { kind: "iframe", src: parsed.toString() };

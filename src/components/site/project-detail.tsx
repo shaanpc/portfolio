@@ -151,7 +151,8 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
               const topMarginPx =
                 blockIdx === 0
                   ? 0
-                  : prevBlock?.type === "image" && block.type === "image"
+                  : (prevBlock?.type === "image" || prevBlock?.type === "embed") &&
+                      (block.type === "image" || block.type === "embed")
                     ? contentStyles.imageSpacing
                     : 24;
 
@@ -260,7 +261,7 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
                   <figure
                     key={block.id}
                     style={{ marginTop: `${topMarginPx}px` }}
-                    className="w-full space-y-2 px-4"
+                    className="w-full space-y-2"
                   >
                     {resolved.kind === "video" && (
                       <video src={resolved.src} controls className="aspect-video w-full bg-black" />
@@ -271,19 +272,38 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
                       </div>
                     )}
                     {resolved.kind === "iframe" && (
-                      <div className="overflow-hidden border border-rule bg-surface">
+                      <div
+                        style={
+                          block.type === "embed" && block.embedAspectRatio
+                            ? { paddingTop: `${block.embedAspectRatio}%`, position: "relative" }
+                            : undefined
+                        }
+                        className="w-full overflow-hidden bg-surface"
+                      >
                         <iframe
                           src={resolved.src}
                           title={block.title || `${work.title} ${block.type}`}
                           loading="lazy"
+                          allow={
+                            block.embedAllow ||
+                            "autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share"
+                          }
+                          referrerPolicy={
+                            (block.embedReferrerPolicy as React.HTMLAttributeReferrerPolicy) ||
+                            "strict-origin-when-cross-origin"
+                          }
                           sandbox="allow-scripts allow-same-origin allow-popups allow-presentation"
                           allowFullScreen
-                          className="aspect-video w-full border-0"
+                          className={
+                            block.type === "embed" && block.embedAspectRatio
+                              ? "absolute inset-0 h-full w-full border-0"
+                              : "aspect-video w-full border-0"
+                          }
                         />
                       </div>
                     )}
                     {block.title && (
-                      <figcaption className="text-xs text-muted-foreground">{block.title}</figcaption>
+                      <figcaption className="px-4 text-xs text-muted-foreground">{block.title}</figcaption>
                     )}
                   </figure>
                 );
@@ -565,7 +585,8 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
               const topMarginPx =
                 blockIdx === 0
                   ? 0
-                  : prevBlock?.type === "image" && block.type === "image"
+                  : (prevBlock?.type === "image" || prevBlock?.type === "embed") &&
+                      (block.type === "image" || block.type === "embed")
                     ? contentStyles.imageSpacing
                     : 32;
 
@@ -696,14 +717,33 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
                         </div>
                       )}
                       {resolved.kind === "iframe" && (
-                        <div className="overflow-hidden border border-rule bg-surface">
+                        <div
+                          style={
+                            block.type === "embed" && block.embedAspectRatio
+                              ? { paddingTop: `${block.embedAspectRatio}%`, position: "relative" }
+                              : undefined
+                          }
+                          className="w-full overflow-hidden border border-rule bg-surface"
+                        >
                           <iframe
                             src={resolved.src}
                             title={block.title || `${work.title} ${block.type}`}
                             loading="lazy"
+                            allow={
+                              block.embedAllow ||
+                              "autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share"
+                            }
+                            referrerPolicy={
+                              (block.embedReferrerPolicy as React.HTMLAttributeReferrerPolicy) ||
+                              "strict-origin-when-cross-origin"
+                            }
                             sandbox="allow-scripts allow-same-origin allow-popups allow-presentation"
                             allowFullScreen
-                            className="aspect-video w-full border-0"
+                            className={
+                              block.type === "embed" && block.embedAspectRatio
+                                ? "absolute inset-0 h-full w-full border-0"
+                                : "aspect-video w-full border-0"
+                            }
                           />
                         </div>
                       )}

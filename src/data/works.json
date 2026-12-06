@@ -86,6 +86,21 @@
         "textAlign": "left",
         "gridColumns": 2,
         "mediaKind": "video"
+      },
+      {
+        "id": "blk-1796573707786-jfza5",
+        "type": "embed",
+        "order": 6,
+        "textVariant": "paragraph",
+        "textAlign": "left",
+        "gridColumns": 2,
+        "mediaKind": "video",
+        "embedUrl": "https://player.vimeo.com/video/1213231316?autopause=0&player_id=0&app_id=58479&autoplay=1&muted=1&loop=1",
+        "embedProvider": "vimeo",
+        "embedAspectRatio": 36.46,
+        "embedAllow": "autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share",
+        "embedReferrerPolicy": "strict-origin-when-cross-origin",
+        "title": ""
       }
     ],
     "contentStyles": {
@@ -101,7 +116,7 @@
     "projectNumber": "01",
     "likesCount": 0,
     "createdAt": "2026-11-30T17:20:54.686Z",
-    "updatedAt": "2026-12-06T15:40:23.615Z"
+    "updatedAt": "2026-12-06T16:15:37.103Z"
   },
   {
     "id": "dot-to-dot-event-branding",

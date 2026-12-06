@@ -29,6 +29,7 @@ import { useEffect, useRef, useState } from "react";
 import { deleteCmsStorageFile, uploadCmsImage } from "@/lib/cms";
 import {
   DEFAULT_PROJECT_STYLES,
+  parseEmbedCode,
   resolveEmbedTarget,
   sanitizeRichTextHtml,
   type ContentBlock,
@@ -296,12 +297,152 @@ function RichTextBlockEditor({
   );
 }
 
+function EmbedMediaModal({
+  initialValue,
+  isEditing,
+  onClose,
+  onSubmit,
+}: {
+  initialValue?: string;
+  isEditing: boolean;
+  onClose: () => void;
+  onSubmit: (patch: Partial<ContentBlock>) => void;
+}) {
+  const [code, setCode] = useState(initialValue ?? "");
+  const [error, setError] = useState<string | null>(null);
+  const [helpOpen, setHelpOpen] = useState(false);
+
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") onClose();
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
+
+  function handleEmbedSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const parsed = parseEmbedCode(code);
+    if (!parsed.ok) {
+      setError(parsed.reason);
+      return;
+    }
+    onSubmit({
+      embedUrl: parsed.embedUrl,
+      embedProvider: parsed.provider,
+      embedAspectRatio: parsed.aspectRatio,
+      embedAllow: parsed.allow,
+      embedReferrerPolicy: parsed.referrerPolicy,
+      ...(parsed.title ? { title: parsed.title } : {}),
+    });
+  }
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="embed-media-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+    >
+      <div className="w-full max-w-lg rounded-2xl border border-neutral-200 bg-white p-5 shadow-2xl sm:p-6">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h3 id="embed-media-title" className="font-heading text-lg font-semibold text-neutral-950">
+              Embed Media
+            </h3>
+            <p className="mt-1 text-xs leading-relaxed text-neutral-600">
+              Share from Vimeo, YouTube, Adobe, GIPHY, SoundCloud, Spotify and other supported
+              platforms.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close Embed Media modal"
+            className="rounded-lg p-1.5 text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-950"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+
+        <form onSubmit={handleEmbedSubmit} className="mt-4 space-y-3.5">
+          <label className="block">
+            <span className="text-xs font-medium text-neutral-800">Paste Embed Code</span>
+            <textarea
+              rows={6}
+              autoFocus
+              value={code}
+              onChange={(e) => {
+                setCode(e.target.value);
+                if (error) setError(null);
+              }}
+              placeholder='<div style="padding:36.46% 0 0 0;position:relative;"><iframe src="https://player.vimeo.com/video/..." ...></iframe></div>'
+              className="mt-1.5 w-full rounded-xl border border-neutral-300 bg-neutral-50/50 p-3 font-mono text-xs leading-relaxed text-neutral-900 outline-none transition focus:border-neutral-950 focus:bg-white"
+            />
+          </label>
+
+          {error && (
+            <p
+              role="alert"
+              className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"
+            >
+              {error}
+            </p>
+          )}
+
+          <div>
+            <button
+              type="button"
+              onClick={() => setHelpOpen((v) => !v)}
+              className="text-xs font-medium text-neutral-600 underline underline-offset-4 hover:text-neutral-950"
+            >
+              Supported embeds and platforms
+            </button>
+            {helpOpen && (
+              <div className="mt-2 rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-[11px] leading-relaxed text-neutral-600">
+                <p className="font-medium text-neutral-800">Supported Providers:</p>
+                <p className="mt-0.5">
+                  Vimeo, YouTube, Adobe (Behance, XD, Express, InDesign), GIPHY, SoundCloud, and
+                  Spotify. Paste either the full HTML <code className="text-neutral-900">&lt;iframe&gt;</code>{" "}
+                  embed snippet or a direct share URL. Any <code className="text-neutral-900">&lt;script&gt;</code>{" "}
+                  tags are automatically stripped for security.
+                </p>
+              </div>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-end gap-2 border-t border-neutral-100 pt-4">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-lg border border-neutral-200 bg-white px-4 py-2 text-xs font-medium text-neutral-700 transition hover:bg-neutral-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="rounded-lg bg-neutral-950 px-4 py-2 text-xs font-medium text-white transition hover:bg-neutral-800"
+            >
+              {isEditing ? "Update Embed" : "Embed"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
 function EmbedBlockPreview({
   block,
   onUpdate,
+  onOpenEmbedModal,
 }: {
   block: ContentBlock;
   onUpdate: (patch: Partial<ContentBlock>) => void;
+  onOpenEmbedModal?: () => void;
 }) {
   const blockKind = block.type as "media" | "embed" | "prototype" | "three_d";
   const resolved = block.embedUrl
@@ -310,13 +451,41 @@ function EmbedBlockPreview({
 
   const placeholderByType: Record<typeof blockKind, string> = {
     media: "https://www.youtube.com/watch?v=... or https://vimeo.com/... or .mp4/.mp3 URL",
-    embed: "https://...",
+    embed: "https://player.vimeo.com/video/...",
     prototype: "https://www.figma.com/proto/...",
     three_d: "https://sketchfab.com/3d-models/... or https://my.spline.design/...",
   };
 
+  const aspectPct =
+    typeof block.embedAspectRatio === "number" && block.embedAspectRatio > 0
+      ? block.embedAspectRatio
+      : 56.25;
+
   return (
     <div className="space-y-3">
+      {block.type === "embed" && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2">
+          <div className="flex items-center gap-2 text-xs">
+            <span className="rounded bg-neutral-950 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white">
+              {block.embedProvider || "Embed"}
+            </span>
+            <span className="text-neutral-500">
+              Aspect: {aspectPct}%
+            </span>
+          </div>
+          {onOpenEmbedModal && (
+            <button
+              type="button"
+              onClick={onOpenEmbedModal}
+              className="inline-flex items-center gap-1 rounded-md border border-neutral-200 bg-white px-2.5 py-1 text-[11px] font-medium text-neutral-800 transition hover:border-neutral-950"
+            >
+              <Pencil className="h-3 w-3" />
+              <span>Edit Embed Code</span>
+            </button>
+          )}
+        </div>
+      )}
+
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block">
           <span className="text-[11px] font-medium text-neutral-600">
@@ -369,14 +538,27 @@ function EmbedBlockPreview({
       )}
 
       {resolved && resolved.kind === "iframe" && (
-        <div className="overflow-hidden rounded-lg border border-neutral-200 bg-neutral-100">
+        <div
+          style={
+            block.type === "embed" && block.embedAspectRatio
+              ? { paddingTop: `${aspectPct}%`, position: "relative" }
+              : undefined
+          }
+          className="overflow-hidden rounded-lg border border-neutral-200 bg-neutral-100"
+        >
           <iframe
             src={resolved.src}
             title={block.title || `${block.type} preview`}
             loading="lazy"
+            allow={block.embedAllow || "autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share"}
+            referrerPolicy={(block.embedReferrerPolicy as React.HTMLAttributeReferrerPolicy) || "strict-origin-when-cross-origin"}
             sandbox="allow-scripts allow-same-origin allow-popups allow-presentation"
             allowFullScreen
-            className="aspect-video w-full border-0"
+            className={
+              block.type === "embed" && block.embedAspectRatio
+                ? "absolute inset-0 h-full w-full border-0"
+                : "aspect-video w-full border-0"
+            }
           />
         </div>
       )}
@@ -798,6 +980,11 @@ export function ProjectContentBuilder({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [rightTab, setRightTab] = useState<"content" | "styles" | "settings">("content");
   const [selectedImageId, setSelectedImageId] = useState<string | null>(null);
+  const [embedModalState, setEmbedModalState] = useState<{
+    mode: "create" | "edit";
+    blockId?: string;
+    initialValue?: string;
+  } | null>(null);
   const dragIdRef = useRef<string | null>(null);
 
   const imageBlocks = blocks.filter((b) => b.type === "image" && Boolean(b.imageUrl));
@@ -817,6 +1004,10 @@ export function ProjectContentBuilder({
   }
 
   function addBlock(type: ContentBlockType) {
+    if (type === "embed") {
+      setEmbedModalState({ mode: "create" });
+      return;
+    }
     const next = reindex([...blocks, createBlock(type, blocks.length)]);
     onChange(next);
   }
@@ -1194,6 +1385,16 @@ export function ProjectContentBuilder({
                     <EmbedBlockPreview
                       block={block}
                       onUpdate={(patch) => updateBlock(block.id, patch)}
+                      onOpenEmbedModal={
+                        block.type === "embed"
+                          ? () =>
+                              setEmbedModalState({
+                                mode: "edit",
+                                blockId: block.id,
+                                initialValue: block.embedUrl ?? "",
+                              })
+                          : undefined
+                      }
                     />
                   )}
                 </div>
@@ -1528,6 +1729,26 @@ export function ProjectContentBuilder({
           </div>
         </aside>
       </div>
+
+      {embedModalState && (
+        <EmbedMediaModal
+          initialValue={embedModalState.initialValue}
+          isEditing={embedModalState.mode === "edit"}
+          onClose={() => setEmbedModalState(null)}
+          onSubmit={(patch) => {
+            if (embedModalState.mode === "edit" && embedModalState.blockId) {
+              updateBlock(embedModalState.blockId, patch);
+            } else {
+              const newBlock: ContentBlock = {
+                ...createBlock("embed", blocks.length),
+                ...patch,
+              };
+              onChange(reindex([...blocks, newBlock]));
+            }
+            setEmbedModalState(null);
+          }}
+        />
+      )}
     </section>
   );
 }
