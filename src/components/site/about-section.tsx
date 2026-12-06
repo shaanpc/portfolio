@@ -74,9 +74,11 @@ export function AboutSection({ works }: AboutSectionProps) {
   }, [settings?.aboutGalleryImages, works]);
 
   const mobileRows = useMemo(() => {
+    // Cap unique marquee images on mobile to 6 to minimize image decode & memory overhead
+    const mobilePool = poolImages.slice(0, 6);
     const padded: string[] = [];
     while (padded.length < 6) {
-      padded.push(...poolImages);
+      padded.push(...mobilePool);
     }
     return MOBILE_MARQUEE_ROWS.map((_, rowIdx) => {
       const offset = (rowIdx * 2) % padded.length;

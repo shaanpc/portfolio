@@ -56,18 +56,27 @@ export function WeightWave({
     if (!waveEl) return;
 
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const isMobileOrCoarse =
+      window.innerWidth < 768 || window.matchMedia("(hover: none) and (pointer: coarse)").matches;
     const letterElements = charRefs.current.slice(0, chars.length);
 
     const applyStaticWeight = () => {
-      for (const el of letterElements) {
+      // Preserve visual contrast ("with" emphasized) without 60fps font-weight layout thrashing
+      const lowerText = text.toLowerCase();
+      const withStart = lowerText.indexOf("with");
+      const withEnd = withStart >= 0 ? withStart + 4 : -1;
+      for (let i = 0; i < letterElements.length; i += 1) {
+        const el = letterElements[i];
         if (!el) continue;
-        el.style.fontWeight = "500";
-        el.style.fontVariationSettings = '"wght" 500';
+        const emphasized = i >= withStart && i < withEnd;
+        const w = emphasized ? "600" : "300";
+        el.style.fontWeight = w;
+        el.style.fontVariationSettings = `"wght" ${w}`;
         el.style.opacity = "1";
       }
     };
 
-    if (motionQuery.matches) {
+    if (motionQuery.matches || isMobileOrCoarse) {
       applyStaticWeight();
       return;
     }
@@ -97,7 +106,7 @@ export function WeightWave({
 
     let hover = false;
     let idleTime = 0;
-    let isInView = true;
+    let isInView = false;
     let rafId = 0;
     let lastTime = performance.now();
 
@@ -206,7 +215,6 @@ export function WeightWave({
     );
 
     observer.observe(waveEl);
-    startLoop();
 
     const onMotionChange = (e: MediaQueryListEvent) => {
       if (e.matches) {
