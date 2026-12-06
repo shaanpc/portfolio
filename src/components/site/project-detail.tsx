@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { readListingOrigin } from "@/lib/scroll-restore";
 import {
   DEFAULT_PROJECT_STYLES,
   extractGalleryFromBlocks,
@@ -116,20 +117,331 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
     works.length > 1 ? works[(idx - 1 + works.length) % works.length] : undefined;
   const nextWork = works.length > 1 ? works[(idx + 1) % works.length] : undefined;
   const gallerySlides = work.gallery ?? [];
+  const listingOrigin = readListingOrigin();
+  const backTarget = listingOrigin?.from ?? "/work";
 
   return (
-    <main className="mx-auto w-full max-w-[1360px] px-4 pb-18 pt-6 sm:px-6 md:px-12 md:pb-24 md:pt-8 lg:px-16 2xl:max-w-[1680px]">
+    <main className="w-full pb-28 md:mx-auto md:max-w-[1360px] md:px-12 md:pb-24 md:pt-8 lg:px-16 2xl:max-w-[1680px]">
+      {/* Mobile-only (< 768px) Immersive Editorial Project Detail */}
+      <div className="md:hidden">
+        {/* Floating circular back button */}
+        <div className="pointer-events-none sticky top-[4.5rem] z-30 px-3 pt-2">
+          <Link
+            to={backTarget}
+            aria-label={backTarget === "/" ? "Back to Selected Work" : "Back to Complete Archive"}
+            className="pointer-events-auto inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/25 bg-white/75 text-[#141413] shadow-[0_6px_18px_rgba(0,0,0,0.18)] backdrop-blur-md transition-transform duration-200 active:scale-95 dark:bg-black/65 dark:text-white"
+          >
+            <ArrowLeft className="h-4.5 w-4.5" aria-hidden="true" />
+          </Link>
+        </div>
+
+        {/* Full-bleed storytelling canvas (Behance-style blocks or cover + gallery plates) */}
+        {hasBlocks ? (
+          <div
+            className={`-mt-10 overflow-hidden ${
+              contentStyles.imageBackground === "dark"
+                ? "bg-[#0d0d0d]"
+                : contentStyles.imageBackground === "surface"
+                  ? "bg-surface"
+                  : ""
+            }`}
+          >
+            {contentBlocks.map((block: ContentBlock, blockIdx: number) => {
+              const prevBlock = blockIdx > 0 ? contentBlocks[blockIdx - 1] : null;
+              const topMarginPx =
+                blockIdx === 0
+                  ? 0
+                  : prevBlock?.type === "image" && block.type === "image"
+                    ? contentStyles.imageSpacing
+                    : 24;
+
+              if (block.type === "image" && block.imageUrl) {
+                const imgIdx = allImages.indexOf(block.imageUrl);
+                const sidePadPx =
+                  block.imageLayout === "padded" ? Math.min(block.horizontalPadding ?? 24, 24) : 0;
+                return (
+                  <figure
+                    key={block.id}
+                    style={{
+                      marginTop: `${topMarginPx}px`,
+                      ...(sidePadPx > 0
+                        ? { paddingLeft: `${sidePadPx}px`, paddingRight: `${sidePadPx}px` }
+                        : undefined),
+                    }}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setLightboxIndex(imgIdx >= 0 ? imgIdx : 0)}
+                      className="block w-full overflow-hidden focus-visible:outline-2 focus-visible:outline-primary"
+                      aria-label={`Open ${work.title} image full screen`}
+                    >
+                      <img
+                        src={block.imageUrl}
+                        alt={block.caption || `${work.title} — image ${blockIdx + 1}`}
+                        loading={blockIdx < 2 ? "eager" : "lazy"}
+                        decoding="async"
+                        className="block h-auto w-full object-contain"
+                      />
+                    </button>
+                    {block.caption && (
+                      <figcaption className="mt-2 px-4 text-xs leading-relaxed text-muted-foreground">
+                        {block.caption}
+                      </figcaption>
+                    )}
+                  </figure>
+                );
+              }
+
+              if (block.type === "text" && block.textHtml) {
+                const safeHtml = sanitizeRichTextHtml(block.textHtml);
+                const variantClass =
+                  block.textVariant === "heading"
+                    ? "font-heading text-2xl font-medium text-foreground"
+                    : block.textVariant === "subheading"
+                      ? "font-heading text-lg font-medium text-foreground"
+                      : "text-[15px] leading-[1.7] text-muted-foreground";
+                return (
+                  <div
+                    key={block.id}
+                    style={{
+                      marginTop: `${topMarginPx}px`,
+                      textAlign: block.textAlign ?? "left",
+                      color: block.textColor || undefined,
+                    }}
+                    className={`px-5 [&_a]:underline [&_a]:underline-offset-4 [&_ol]:list-decimal [&_ol]:pl-5 [&_ul]:list-disc [&_ul]:pl-5 ${variantClass}`}
+                    dangerouslySetInnerHTML={{ __html: safeHtml }}
+                  />
+                );
+              }
+
+              if (block.type === "photo_grid" && (block.gridImages?.length ?? 0) > 0) {
+                return (
+                  <div
+                    key={block.id}
+                    style={{ marginTop: `${topMarginPx}px` }}
+                    className={`grid gap-3 px-4 ${
+                      block.gridColumns === 3 ? "grid-cols-2" : "grid-cols-2"
+                    }`}
+                  >
+                    {(block.gridImages ?? []).map((url, gIdx) => {
+                      const imgIdx = allImages.indexOf(url);
+                      return (
+                        <button
+                          key={`${block.id}-${gIdx}`}
+                          type="button"
+                          onClick={() => setLightboxIndex(imgIdx >= 0 ? imgIdx : 0)}
+                          className="block overflow-hidden rounded-xl bg-surface focus-visible:outline-2 focus-visible:outline-primary"
+                          aria-label={`Open ${work.title} grid image ${gIdx + 1}`}
+                        >
+                          <img
+                            src={url}
+                            alt={`${work.title} — grid ${gIdx + 1}`}
+                            loading="lazy"
+                            decoding="async"
+                            className="aspect-[4/3] w-full object-cover"
+                          />
+                        </button>
+                      );
+                    })}
+                  </div>
+                );
+              }
+
+              if (
+                (block.type === "media" ||
+                  block.type === "embed" ||
+                  block.type === "prototype" ||
+                  block.type === "three_d") &&
+                block.embedUrl
+              ) {
+                const resolved = resolveEmbedTarget(block.embedUrl, block.type);
+                if (resolved.kind === "invalid") return null;
+                return (
+                  <figure
+                    key={block.id}
+                    style={{ marginTop: `${topMarginPx}px` }}
+                    className="w-full space-y-2 px-4"
+                  >
+                    {resolved.kind === "video" && (
+                      <video src={resolved.src} controls className="aspect-video w-full bg-black" />
+                    )}
+                    {resolved.kind === "audio" && (
+                      <div className="border border-rule bg-surface p-3">
+                        <audio src={resolved.src} controls className="w-full" />
+                      </div>
+                    )}
+                    {resolved.kind === "iframe" && (
+                      <div className="overflow-hidden border border-rule bg-surface">
+                        <iframe
+                          src={resolved.src}
+                          title={block.title || `${work.title} ${block.type}`}
+                          loading="lazy"
+                          sandbox="allow-scripts allow-same-origin allow-popups allow-presentation"
+                          allowFullScreen
+                          className="aspect-video w-full border-0"
+                        />
+                      </div>
+                    )}
+                    {block.title && (
+                      <figcaption className="text-xs text-muted-foreground">{block.title}</figcaption>
+                    )}
+                  </figure>
+                );
+              }
+
+              return null;
+            })}
+          </div>
+        ) : (
+          /* Cover-led intro + gallery plates for projects without custom contentBlocks */
+          <div className="-mt-10">
+            {work.imageSrc && (
+              <div className="w-full overflow-hidden bg-[#141413]">
+                <img
+                  src={work.imageSrc}
+                  alt={`${work.title}${work.subtitle ? ` — ${work.subtitle}` : ""}`}
+                  loading="eager"
+                  decoding="async"
+                  className="block h-auto w-full object-contain"
+                />
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Editorial Project Details & Story (all projects) */}
+        <section className="px-5 pt-7">
+          <p className="font-label text-[11px] text-muted-foreground">
+            <span className="text-primary">{String(idx + 1).padStart(2, "0")}</span> /{" "}
+            {work.category}
+            {work.year ? ` · ${work.year}` : ""}
+          </p>
+          <h1 className="mt-2 font-heading text-[2rem] font-medium leading-[1.06] tracking-[-0.02em] text-foreground">
+            {work.title}
+          </h1>
+          {work.subtitle && (
+            <p className="mt-1.5 text-base text-muted-foreground">{work.subtitle}</p>
+          )}
+          {work.description && (
+            <p className="mt-4 text-[15px] leading-[1.68] text-muted-foreground">
+              {work.description}
+            </p>
+          )}
+
+          {(work.behanceUrl || work.contraUrl) && (
+            <div className="mt-4 flex flex-wrap items-center gap-5 text-sm">
+              {work.behanceUrl && (
+                <a
+                  href={work.behanceUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 font-medium text-foreground transition-colors hover:text-primary"
+                >
+                  <span>View on Behance</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
+              )}
+              {work.contraUrl && (
+                <a
+                  href={work.contraUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-muted-foreground transition-colors hover:text-foreground"
+                >
+                  <span>Contra</span>
+                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
+              )}
+            </div>
+          )}
+
+          <dl className="mt-6 grid grid-cols-2 gap-4 border-y border-rule py-4">
+            <div>
+              <dt className="font-label text-[10px] text-muted-foreground">Category</dt>
+              <dd className="mt-1 text-sm font-medium text-foreground">{work.category}</dd>
+            </div>
+            {work.client && (
+              <div>
+                <dt className="font-label text-[10px] text-muted-foreground">Context</dt>
+                <dd className="mt-1 text-sm font-medium text-foreground">{work.client}</dd>
+              </div>
+            )}
+            {work.year && (
+              <div>
+                <dt className="font-label text-[10px] text-muted-foreground">Year</dt>
+                <dd className="mt-1 text-sm font-medium text-foreground">{work.year}</dd>
+              </div>
+            )}
+            {work.medium && (
+              <div>
+                <dt className="font-label text-[10px] text-muted-foreground">Tools</dt>
+                <dd className="mt-1 text-sm font-medium text-foreground">{work.medium}</dd>
+              </div>
+            )}
+          </dl>
+
+          {work.story && (
+            <div className="mt-7">
+              <p className="font-label text-primary">Creative Process</p>
+              <h2 className="mt-1.5 font-heading text-2xl font-medium text-foreground">
+                Concept &amp; execution
+              </h2>
+              <p className="mt-3 text-[15px] leading-[1.7] text-muted-foreground">{work.story}</p>
+            </div>
+          )}
+        </section>
+
+        {/* Legacy gallery plates on mobile when contentBlocks is empty */}
+        {!hasBlocks && gallerySlides.length > 0 && (
+          <section className="mt-8 space-y-5">
+            {gallerySlides.map((slideUrl, i) => (
+              <figure key={slideUrl} className="space-y-2">
+                <button
+                  type="button"
+                  onClick={() => setLightboxIndex(i)}
+                  className="block w-full overflow-hidden bg-surface focus-visible:outline-2 focus-visible:outline-primary"
+                  aria-label={`Open ${work.title} plate ${i + 1} full screen`}
+                >
+                  <img
+                    src={slideUrl}
+                    alt={`${work.title} — plate ${i + 1}`}
+                    loading="lazy"
+                    decoding="async"
+                    className="block h-auto w-full object-contain"
+                  />
+                </button>
+                <figcaption className="flex items-center justify-between px-5 text-xs text-muted-foreground">
+                  <span className="font-label text-[10px]">
+                    Plate {String(i + 1).padStart(2, "0")} /{" "}
+                    {String(gallerySlides.length).padStart(2, "0")}
+                  </span>
+                  <span>{work.title}</span>
+                </figcaption>
+              </figure>
+            ))}
+          </section>
+        )}
+
+        {!previewMode && (
+          <div className="px-5">
+            <ProjectNavigation prevWork={prevWork} nextWork={nextWork} />
+          </div>
+        )}
+      </div>
+
+      {/* Desktop & Tablet (>= 768px) Layout — Unchanged */}
+      <div className="hidden md:block">
       {/* Top Bar */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-rule pb-4">
         <Link
-          to="/"
+          to={backTarget}
           className="group inline-flex items-center gap-2.5 rounded-full border border-foreground/30 bg-transparent px-7 py-2.5 text-[15px] font-medium tracking-[-0.01em] text-foreground transition-all duration-300 ease-out hover:border-foreground/65 hover:bg-surface"
         >
           <ArrowLeft
             className="h-4 w-4 transition-transform duration-300 ease-out group-hover:-translate-x-1"
             aria-hidden="true"
           />
-          <span>Back to Home</span>
+          <span>{backTarget === "/work" ? "Back to Archive" : "Back to Home"}</span>
         </Link>
 
         <div className="flex flex-wrap items-center gap-5 text-sm">
@@ -465,6 +777,7 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
       )}
 
       {!previewMode && <ProjectNavigation prevWork={prevWork} nextWork={nextWork} />}
+      </div>
 
       {/* Lightbox (portaled to body so it sits above SiteNav and FloatingDock) */}
       {lightboxIndex !== null &&

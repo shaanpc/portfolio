@@ -5,6 +5,7 @@ import { Reveal } from "@/components/site/scroll-reveal";
 import { SelectedWork } from "@/components/site/selected-work";
 import { DESIGNER_PROFILE } from "@/data/profile";
 import { useIsDesktop } from "@/lib/use-is-desktop";
+import { useRestoreListingScroll } from "@/lib/scroll-restore";
 import {
   ensureHomepageWorksData,
   ensureWorksData,
@@ -41,6 +42,7 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
+  useRestoreListingScroll("/");
   const { data: featuredWorks } = useSuspenseQuery(homepageWorksQueryOptions());
   const { data: allWorks } = useSuspenseQuery(worksQueryOptions());
   const isDesktop = useIsDesktop();

@@ -10,6 +10,7 @@ import {
 } from "framer-motion";
 import { ArrowRight, ThumbsUp } from "lucide-react";
 import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { saveListingScrollOrigin } from "@/lib/scroll-restore";
 import { useIsDesktop } from "@/lib/use-is-desktop";
 import {
   fetchProjectLikeCounts,
@@ -443,6 +444,7 @@ const MobileMotionWorkCard = memo(function MobileMotionWorkCard({
         <Link
           to="/work/$projectSlug"
           params={{ projectSlug: work.id }}
+          onClick={() => saveListingScrollOrigin("/")}
           aria-label={`Open project: ${work.title}`}
           className="block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
         >
@@ -473,6 +475,7 @@ const MobileMotionWorkCard = memo(function MobileMotionWorkCard({
             <Link
               to="/work/$projectSlug"
               params={{ projectSlug: work.id }}
+              onClick={() => saveListingScrollOrigin("/")}
               className="min-w-0 flex-1 focus-visible:outline-2 focus-visible:outline-primary"
             >
               <div className="flex items-baseline gap-3">

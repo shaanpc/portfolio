@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
+import { saveListingScrollOrigin } from "@/lib/scroll-restore";
 import { getCoverImageStyle, type Work } from "@/lib/works";
 import { Reveal } from "./scroll-reveal";
 
@@ -24,6 +25,7 @@ export function ProjectCard({
         <Link
           to="/work/$projectSlug"
           params={{ projectSlug: work.id }}
+          onClick={() => saveListingScrollOrigin("/work")}
           className="work-figure-media block aspect-[4/3] w-full overflow-hidden rounded-xl border border-rule bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           <img
@@ -39,6 +41,7 @@ export function ProjectCard({
           <Link
             to="/work/$projectSlug"
             params={{ projectSlug: work.id }}
+            onClick={() => saveListingScrollOrigin("/work")}
             className="min-w-0 flex-1 focus-visible:outline-2 focus-visible:outline-primary"
           >
             <p className="truncate font-label text-[9px] text-muted-foreground sm:text-[11px]">
@@ -65,6 +68,7 @@ export function ProjectCard({
             <Link
               to="/work/$projectSlug"
               params={{ projectSlug: work.id }}
+              onClick={() => saveListingScrollOrigin("/work")}
               aria-label={`Open ${work.title}`}
               className="shrink-0 text-muted-foreground transition-colors group-hover:text-primary"
             >
