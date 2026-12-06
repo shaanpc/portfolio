@@ -118,7 +118,7 @@ export function FloatingDock() {
 
   return (
     <div
-      className="pointer-events-none fixed bottom-6 left-1/2 z-50 w-max max-w-[calc(100vw-1rem)] -translate-x-1/2 max-[374px]:bottom-4"
+      className="pointer-events-none fixed bottom-[calc(2.25rem+env(safe-area-inset-bottom,0px))] left-1/2 z-50 w-max max-w-[calc(100vw-1rem)] -translate-x-1/2 md:bottom-6"
       role="region"
       aria-label="Quick links and appearance"
     >

@@ -422,7 +422,6 @@ function MobileMotionWorkCard({
                 rotateZ,
                 scale,
                 transformOrigin: "center center",
-                willChange: "transform",
               }
         }
         className="group"
@@ -444,6 +443,7 @@ function MobileMotionWorkCard({
                   src={work.imageSrc}
                   alt={`${work.title || "Project"}${work.subtitle ? ` — ${work.subtitle}` : ""}`}
                   loading={pos < 2 ? "eager" : "lazy"}
+                  decoding="async"
                   style={getCoverImageStyle(work.coverPosition)}
                   className="h-full w-full object-cover transition-transform duration-700 ease-out group-active:scale-[1.01]"
                 />
@@ -526,8 +526,8 @@ function MobileWorksFeed({
     target: feedRef,
     offset: ["start 0.72", "end 0.28"],
   });
-  // Pure % units ensure smooth 60fps interpolation from first card to last card
-  const glowTop = useTransform(scrollYProgress, [0, 1], ["-6%", "94%"]);
+  // Pure % transform (y on full-height track) runs on the GPU compositor with zero layout/paint
+  const glowY = useTransform(scrollYProgress, [0, 1], ["-6%", "94%"]);
   const glowOpacity = useTransform(scrollYProgress, [0, 0.06, 0.94, 1], [0, 1, 1, 0]);
 
   return (
@@ -544,25 +544,27 @@ function MobileWorksFeed({
           className="pointer-events-none absolute inset-y-4 left-1/2 z-0 w-5 -translate-x-1/2 overflow-hidden"
         >
           <motion.div
-            style={{ top: glowTop, opacity: glowOpacity, willChange: "top, opacity" }}
-            className="absolute left-1/2 h-48 w-4 -translate-x-1/2"
+            style={{ y: glowY, opacity: glowOpacity, willChange: "transform, opacity" }}
+            className="absolute inset-0"
           >
-            {/* Softly diffused orange aura blended along the rope */}
-            <span
-              style={{
-                background:
-                  "linear-gradient(to bottom, transparent 0%, rgba(255, 106, 0, 0.25) 28%, rgba(255, 106, 0, 0.65) 50%, rgba(255, 106, 0, 0.25) 72%, transparent 100%)",
-              }}
-              className="absolute inset-y-0 left-1/2 w-[3px] -translate-x-1/2 rounded-full blur-[3.5px]"
-            />
-            {/* Seamless 1px core integrated right into the rope */}
-            <span
-              style={{
-                background:
-                  "linear-gradient(to bottom, transparent 0%, rgba(224, 90, 57, 0.45) 25%, rgba(255, 120, 40, 0.95) 50%, rgba(224, 90, 57, 0.45) 75%, transparent 100%)",
-              }}
-              className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2"
-            />
+            <div className="relative mx-auto h-48 w-4">
+              {/* Softly diffused orange aura using layered gradient (no runtime filter blur) */}
+              <span
+                style={{
+                  background:
+                    "radial-gradient(ellipse 65% 50% at 50% 50%, rgba(255, 106, 0, 0.36) 0%, rgba(255, 106, 0, 0.14) 52%, transparent 100%)",
+                }}
+                className="absolute inset-y-0 left-1/2 w-3 -translate-x-1/2"
+              />
+              {/* Seamless 1px core integrated right into the rope */}
+              <span
+                style={{
+                  background:
+                    "linear-gradient(to bottom, transparent 0%, rgba(224, 90, 57, 0.45) 25%, rgba(255, 120, 40, 0.95) 50%, rgba(224, 90, 57, 0.45) 75%, transparent 100%)",
+                }}
+                className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2"
+              />
+            </div>
           </motion.div>
         </div>
       )}
