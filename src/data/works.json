@@ -31,7 +31,7 @@
         "order": 0,
         "imageUrl": "/projects/gallery/Z6bFvPkv-traces-illustrated-storybook/slide-01.webp",
         "imageLayout": "full-width",
-        "horizontalPadding": 48,
+        "horizontalPadding": 0,
         "textVariant": "paragraph",
         "textAlign": "left",
         "gridColumns": 2,
@@ -101,12 +101,35 @@
         "embedAllow": "autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share",
         "embedReferrerPolicy": "strict-origin-when-cross-origin",
         "title": ""
+      },
+      {
+        "id": "blk-1796579151647-pp4jb",
+        "type": "gif",
+        "order": 7,
+        "imageUrl": "",
+        "caption": "",
+        "textVariant": "paragraph",
+        "textAlign": "left",
+        "gridColumns": 2,
+        "mediaKind": "video"
+      },
+      {
+        "id": "blk-1796579162312-3v555",
+        "type": "gif",
+        "order": 8,
+        "imageUrl": "",
+        "caption": "",
+        "textVariant": "paragraph",
+        "textAlign": "left",
+        "gridColumns": 2,
+        "mediaKind": "video"
       }
     ],
     "contentStyles": {
       "imageSpacing": 0,
       "imageLayout": "contained",
-      "imageBackground": "dark"
+      "imageBackground": "dark",
+      "embedGap": "none"
     },
     "behanceUrl": "https://www.behance.net/gallery/253401545/Traces-Illustration-story",
     "contraUrl": "https://contra.com/p/Z6bFvPkv-traces-illustrated-storybook",
@@ -116,7 +139,7 @@
     "projectNumber": "01",
     "likesCount": 0,
     "createdAt": "2026-11-30T17:20:54.686Z",
-    "updatedAt": "2026-12-06T16:15:37.103Z"
+    "updatedAt": "2026-12-06T17:46:04.144Z"
   },
   {
     "id": "dot-to-dot-event-branding",
@@ -413,7 +436,8 @@
     "contentStyles": {
       "imageSpacing": 38,
       "imageLayout": "contained",
-      "imageBackground": "dark"
+      "imageBackground": "dark",
+      "embedGap": "none"
     },
     "featured": false,
     "status": "draft",

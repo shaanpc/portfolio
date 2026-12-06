@@ -391,12 +391,6 @@
   animation: dock-glow-rotate 5s linear infinite;
 }
 
-@media (max-width: 767px) {
-  :root[data-theme="dark"] .floating-dock-pill::after {
-    animation: none;
-  }
-}
-
 :root[data-theme="dark"] .floating-dock-pill:hover {
   border-color: rgba(255, 255, 255, 0.15);
   box-shadow: 0 12px 34px rgba(0, 0, 0, 0.6);

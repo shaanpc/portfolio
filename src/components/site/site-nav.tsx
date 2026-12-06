@@ -281,7 +281,7 @@ export function SiteNav() {
         <nav
           ref={navRef}
           aria-label="Primary"
-          className="animate-soft-enter relative flex items-center gap-7 pb-2 pt-1 lg:gap-9"
+          className="animate-soft-enter relative flex items-center gap-10 pb-2 pt-1 lg:gap-14"
           style={{ animationDelay: "60ms" }}
         >
           {SITE_NAV_ITEMS.map((item) => {

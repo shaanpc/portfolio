@@ -21,6 +21,7 @@ import {
   Pencil,
   Plus,
   Smartphone,
+  Sparkles,
   Trash2,
   Type,
   X,
@@ -54,6 +55,7 @@ const BLOCK_CATALOG: {
   icon: typeof ImageIcon;
 }[] = [
   { type: "image", label: "Image", description: "Full-width high-res image", icon: ImageIcon },
+  { type: "gif", label: "GIF", description: "Upload .gif or paste GIF URL", icon: Sparkles },
   { type: "text", label: "Text", description: "Heading, copy, lists & links", icon: Type },
   { type: "photo_grid", label: "Photo Grid", description: "2 or 3 column gallery grid", icon: LayoutGrid },
   { type: "media", label: "Video & Audio", description: "YouTube, Vimeo or audio URL", icon: Film },
@@ -73,6 +75,7 @@ function createBlock(type: ContentBlockType, order: number): ContentBlock {
   const id = `blk-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
   switch (type) {
     case "image":
+    case "gif":
       return { id, type, order, imageUrl: "", caption: "" };
     case "text":
       return {
@@ -566,6 +569,330 @@ function EmbedBlockPreview({
   );
 }
 
+function EmbedBlockCanvasItem({
+  block,
+  idx,
+  total,
+  onUpdate,
+  onMove,
+  onDuplicate,
+  onDelete,
+  onOpenEmbedModal,
+  onDragStart,
+  onDrop,
+}: {
+  block: ContentBlock;
+  idx: number;
+  total: number;
+  onUpdate: (patch: Partial<ContentBlock>) => void;
+  onMove: (dir: -1 | 1) => void;
+  onDuplicate: () => void;
+  onDelete: () => void;
+  onOpenEmbedModal: () => void;
+  onDragStart: () => void;
+  onDrop: () => void;
+}) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [captionOpen, setCaptionOpen] = useState(false);
+  const [captionDraft, setCaptionDraft] = useState(block.title ?? "");
+  const [reorderActive, setReorderActive] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    setCaptionDraft(block.title ?? "");
+  }, [block.title]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    function onDocPointerDown(e: MouseEvent) {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    }
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") setMenuOpen(false);
+    }
+    document.addEventListener("mousedown", onDocPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onDocPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [menuOpen]);
+
+  const resolved = block.embedUrl ? resolveEmbedTarget(block.embedUrl, "embed") : null;
+  const aspectPct =
+    typeof block.embedAspectRatio === "number" && block.embedAspectRatio > 0
+      ? block.embedAspectRatio
+      : 56.25;
+
+  return (
+    <div
+      ref={containerRef}
+      draggable
+      onDragStart={onDragStart}
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={onDrop}
+      className="group relative"
+    >
+      <div className="relative">
+        {resolved && resolved.kind === "iframe" ? (
+          <div
+            style={
+              block.embedAspectRatio
+                ? { paddingTop: `${aspectPct}%`, position: "relative" }
+                : undefined
+            }
+            className="w-full overflow-hidden bg-neutral-950"
+          >
+            <iframe
+              src={resolved.src}
+              title={block.title || `${block.embedProvider || "Embed"} preview`}
+              loading="lazy"
+              allow={
+                block.embedAllow ||
+                "autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share"
+              }
+              referrerPolicy={
+                (block.embedReferrerPolicy as React.HTMLAttributeReferrerPolicy) ||
+                "strict-origin-when-cross-origin"
+              }
+              sandbox="allow-scripts allow-same-origin allow-popups allow-presentation"
+              allowFullScreen
+              className={
+                block.embedAspectRatio
+                  ? "absolute inset-0 h-full w-full border-0"
+                  : "aspect-video w-full border-0"
+              }
+            />
+          </div>
+        ) : resolved && resolved.kind === "video" ? (
+          <video src={resolved.src} controls className="aspect-video w-full bg-black" />
+        ) : resolved && resolved.kind === "audio" ? (
+          <div className="bg-neutral-50 p-4">
+            <audio src={resolved.src} controls className="w-full" />
+          </div>
+        ) : (
+          <div className="flex flex-col items-center justify-center gap-2 border border-dashed border-neutral-300 bg-neutral-50 py-12 text-center">
+            <p className="text-xs text-neutral-500">
+              {resolved?.kind === "invalid" && block.embedUrl?.trim()
+                ? resolved.reason
+                : "No valid embed code added yet."}
+            </p>
+            <button
+              type="button"
+              onClick={onOpenEmbedModal}
+              className="rounded-lg bg-neutral-950 px-3 py-1.5 text-xs font-medium text-white hover:bg-neutral-800"
+            >
+              Edit Embed Code
+            </button>
+          </div>
+        )}
+
+        {/* Behance-style blue edit pencil trigger (visible on hover/focus/open, always visible on mobile) */}
+        <div
+          className={`absolute left-3 top-3 z-20 transition-opacity duration-150 ${
+            menuOpen || reorderActive
+              ? "opacity-100"
+              : "opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100"
+          }`}
+        >
+          <button
+            type="button"
+            aria-label="Edit embed block"
+            aria-expanded={menuOpen}
+            aria-haspopup="menu"
+            onClick={(e) => {
+              e.stopPropagation();
+              setMenuOpen((v) => !v);
+            }}
+            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-[#0057ff] text-white shadow-md transition hover:bg-[#0046d5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0057ff]"
+          >
+            <Pencil className="h-3.5 w-3.5" />
+          </button>
+
+          {menuOpen && (
+            <div
+              role="menu"
+              className="mt-1.5 w-44 rounded-lg border border-neutral-200 bg-white py-1.5 shadow-lg"
+            >
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onOpenEmbedModal();
+                }}
+                className="flex w-full items-center px-3.5 py-2 text-left text-xs font-medium text-neutral-800 transition hover:bg-neutral-100"
+              >
+                Edit Embed Code
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false);
+                  setReorderActive((v) => !v);
+                }}
+                className="flex w-full items-center px-3.5 py-2 text-left text-xs font-medium text-neutral-800 transition hover:bg-neutral-100"
+              >
+                Reorder Project
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false);
+                  setCaptionOpen(true);
+                }}
+                className="flex w-full items-center px-3.5 py-2 text-left text-xs font-medium text-neutral-800 transition hover:bg-neutral-100"
+              >
+                {block.title ? "Edit Caption" : "Add Caption"}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onDuplicate();
+                }}
+                className="flex w-full items-center px-3.5 py-2 text-left text-xs font-medium text-neutral-800 transition hover:bg-neutral-100"
+              >
+                Duplicate Embed
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false);
+                  setConfirmDelete(true);
+                }}
+                className="flex w-full items-center px-3.5 py-2 text-left text-xs font-medium text-red-600 transition hover:bg-red-50"
+              >
+                Delete Embed
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {reorderActive && (
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[#0057ff]/30 bg-[#0057ff]/5 px-3 py-2 text-xs text-neutral-800">
+          <span className="flex items-center gap-1.5 font-medium">
+            <GripVertical className="h-3.5 w-3.5 text-[#0057ff]" />
+            Drag this embed onto another block or use arrows to reorder
+          </span>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              disabled={idx === 0}
+              onClick={() => onMove(-1)}
+              className="rounded border border-neutral-200 bg-white px-2 py-1 text-[11px] font-medium hover:bg-neutral-50 disabled:opacity-40"
+            >
+              Move Up
+            </button>
+            <button
+              type="button"
+              disabled={idx === total - 1}
+              onClick={() => onMove(1)}
+              className="rounded border border-neutral-200 bg-white px-2 py-1 text-[11px] font-medium hover:bg-neutral-50 disabled:opacity-40"
+            >
+              Move Down
+            </button>
+            <button
+              type="button"
+              onClick={() => setReorderActive(false)}
+              className="rounded bg-neutral-950 px-2.5 py-1 text-[11px] font-medium text-white"
+            >
+              Done
+            </button>
+          </div>
+        </div>
+      )}
+
+      {confirmDelete && (
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
+          <span className="font-medium">Delete this embed from the project?</span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setConfirmDelete(false)}
+              className="rounded border border-neutral-200 bg-white px-2.5 py-1 text-[11px] font-medium text-neutral-700 hover:bg-neutral-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setConfirmDelete(false);
+                onDelete();
+              }}
+              className="rounded bg-red-600 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-red-700"
+            >
+              Delete
+            </button>
+          </div>
+        </div>
+      )}
+
+      {captionOpen ? (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            onUpdate({ title: captionDraft.trim() });
+            setCaptionOpen(false);
+          }}
+          className="mt-2 flex flex-wrap items-center gap-2"
+        >
+          <input
+            type="text"
+            autoFocus
+            value={captionDraft}
+            onChange={(e) => setCaptionDraft(e.target.value)}
+            placeholder="Add an optional embed caption…"
+            className="min-w-[200px] flex-1 rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs outline-none focus:border-neutral-950"
+          />
+          <button
+            type="submit"
+            className="rounded-lg bg-neutral-950 px-3 py-1.5 text-xs font-medium text-white"
+          >
+            Save
+          </button>
+          {block.title && (
+            <button
+              type="button"
+              onClick={() => {
+                setCaptionDraft("");
+                onUpdate({ title: "" });
+                setCaptionOpen(false);
+              }}
+              className="rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50"
+            >
+              Remove
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              setCaptionDraft(block.title ?? "");
+              setCaptionOpen(false);
+            }}
+            className="rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-xs font-medium text-neutral-700"
+          >
+            Cancel
+          </button>
+        </form>
+      ) : (
+        block.title && (
+          <p className="mt-2 text-center text-xs text-neutral-500">{block.title}</p>
+        )
+      )}
+    </div>
+  );
+}
+
 function ImageBlockCanvasItem({
   block,
   idx,
@@ -652,7 +979,7 @@ function ImageBlockCanvasItem({
           </span>
           <input
             type="file"
-            accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+            accept=".jpg,.jpeg,.png,.webp,.gif,image/jpeg,image/png,image/webp,image/gif"
             disabled={isUploading}
             onChange={(e) => {
               const f = e.target.files?.[0] ?? null;
@@ -699,7 +1026,7 @@ function ImageBlockCanvasItem({
       <input
         ref={fileInputRef}
         type="file"
-        accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+        accept=".jpg,.jpeg,.png,.webp,.gif,image/jpeg,image/png,image/webp,image/gif"
         disabled={isUploading}
         onChange={(e) => {
           const f = e.target.files?.[0] ?? null;
@@ -1170,12 +1497,23 @@ export function ProjectContentBuilder({
               const Icon = metaItem?.icon ?? ImageIcon;
               const isUploading = uploadingBlockId === block.id;
               const prevBlock = idx > 0 ? blocks[idx - 1] : null;
+              const isImagePair =
+                (prevBlock?.type === "image" || prevBlock?.type === "gif") &&
+                (block.type === "image" || block.type === "gif");
+              const isEmbedAdjacent =
+                (prevBlock?.type === "embed" || block.type === "embed") &&
+                (prevBlock?.type === "image" || prevBlock?.type === "gif" || prevBlock?.type === "embed") &&
+                (block.type === "image" || block.type === "gif" || block.type === "embed");
               const topMarginPx =
                 idx === 0
                   ? 0
-                  : prevBlock?.type === "image" && block.type === "image"
+                  : isImagePair
                     ? styles.imageSpacing
-                    : 24;
+                    : isEmbedAdjacent
+                      ? styles.embedGap === "default"
+                        ? 24
+                        : 0
+                      : 24;
 
               if (block.type === "image") {
                 return (
@@ -1197,6 +1535,37 @@ export function ProjectContentBuilder({
                       onUpdate={(patch) => updateBlock(block.id, patch)}
                       onMove={(dir) => moveBlock(idx, dir)}
                       onDelete={() => void removeBlock(idx)}
+                      onDragStart={() => {
+                        dragIdRef.current = block.id;
+                      }}
+                      onDrop={() => handleDropReorder(block.id)}
+                    />
+                  </div>
+                );
+              }
+
+              if (block.type === "embed") {
+                return (
+                  <div
+                    key={block.id}
+                    style={{ marginTop: `${topMarginPx}px` }}
+                    className={imageContainerClass}
+                  >
+                    <EmbedBlockCanvasItem
+                      block={block}
+                      idx={idx}
+                      total={blocks.length}
+                      onUpdate={(patch) => updateBlock(block.id, patch)}
+                      onMove={(dir) => moveBlock(idx, dir)}
+                      onDuplicate={() => duplicateBlock(idx)}
+                      onDelete={() => void removeBlock(idx)}
+                      onOpenEmbedModal={() =>
+                        setEmbedModalState({
+                          mode: "edit",
+                          blockId: block.id,
+                          initialValue: block.embedUrl ?? "",
+                        })
+                      }
                       onDragStart={() => {
                         dragIdRef.current = block.id;
                       }}
@@ -1309,7 +1678,7 @@ export function ProjectContentBuilder({
                           <input
                             type="file"
                             multiple
-                            accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                            accept=".jpg,.jpeg,.png,.webp,.gif,image/jpeg,image/png,image/webp,image/gif"
                             disabled={isUploading}
                             onChange={(e) => {
                               const files = e.target.files;
@@ -1378,23 +1747,64 @@ export function ProjectContentBuilder({
                     </div>
                   )}
 
+                  {block.type === "gif" && (
+                    <div className="space-y-3">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-neutral-950 px-3 py-1.5 text-xs font-medium text-white hover:bg-neutral-800">
+                          <Plus className="h-3.5 w-3.5" />
+                          <span>{isUploading ? "Uploading GIF…" : block.imageUrl ? "Replace GIF" : "Upload GIF"}</span>
+                          <input
+                            type="file"
+                            accept=".gif,image/gif"
+                            disabled={isUploading}
+                            onChange={(e) => {
+                              const file = e.target.files?.[0] ?? null;
+                              void handleSingleImageUpload(block.id, file, block.imageUrl).finally(() => {
+                                e.target.value = "";
+                              });
+                            }}
+                            className="sr-only"
+                          />
+                        </label>
+                        <input
+                          type="url"
+                          value={block.imageUrl ?? ""}
+                          onChange={(e) => updateBlock(block.id, { imageUrl: e.target.value })}
+                          placeholder="Or paste direct .gif URL (https://.../anim.gif)"
+                          className="min-w-[200px] flex-1 rounded-lg border border-neutral-200 px-3 py-1.5 text-xs outline-none focus:border-neutral-950"
+                        />
+                      </div>
+
+                      {block.imageUrl ? (
+                        <div className="overflow-hidden rounded-lg border border-neutral-200 bg-neutral-50">
+                          <img
+                            src={block.imageUrl}
+                            alt={block.caption || "Animated GIF preview"}
+                            className="block h-auto w-full object-contain"
+                          />
+                        </div>
+                      ) : (
+                        <div className="rounded-lg border border-dashed border-neutral-200 bg-neutral-50 py-6 text-center text-xs text-neutral-400">
+                          Upload a .gif file or paste a direct GIF URL above.
+                        </div>
+                      )}
+
+                      <input
+                        type="text"
+                        value={block.caption ?? ""}
+                        onChange={(e) => updateBlock(block.id, { caption: e.target.value })}
+                        placeholder="Caption (optional)"
+                        className="w-full rounded-lg border border-neutral-200 px-3 py-1.5 text-xs outline-none focus:border-neutral-950"
+                      />
+                    </div>
+                  )}
+
                   {(block.type === "media" ||
-                    block.type === "embed" ||
                     block.type === "prototype" ||
                     block.type === "three_d") && (
                     <EmbedBlockPreview
                       block={block}
                       onUpdate={(patch) => updateBlock(block.id, patch)}
-                      onOpenEmbedModal={
-                        block.type === "embed"
-                          ? () =>
-                              setEmbedModalState({
-                                mode: "edit",
-                                blockId: block.id,
-                                initialValue: block.embedUrl ?? "",
-                              })
-                          : undefined
-                      }
                     />
                   )}
                 </div>
@@ -1575,6 +1985,35 @@ export function ProjectContentBuilder({
                         }
                         className={`rounded-md border px-2 py-1.5 text-[11px] font-medium transition ${
                           styles.imageBackground === opt.value
+                            ? "border-neutral-950 bg-neutral-950 text-white"
+                            : "border-neutral-200 text-neutral-700 hover:bg-neutral-50"
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <span className="text-xs font-medium text-neutral-800">
+                    Embed, GIF &amp; Image Gap
+                  </span>
+                  <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+                    {(
+                      [
+                        { label: "No Gap (0px)", value: "none" },
+                        { label: "Standard (24px)", value: "default" },
+                      ] as const
+                    ).map((opt) => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() =>
+                          onStylesChange({ ...styles, embedGap: opt.value })
+                        }
+                        className={`rounded-md border px-2 py-1.5 text-[11px] font-medium transition ${
+                          (styles.embedGap ?? "none") === opt.value
                             ? "border-neutral-950 bg-neutral-950 text-white"
                             : "border-neutral-200 text-neutral-700 hover:bg-neutral-50"
                         }`}

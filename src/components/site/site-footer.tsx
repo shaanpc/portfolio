@@ -205,7 +205,7 @@ export function SiteFooter() {
                     href={links.contra.trim()}
                     target="_blank"
                     rel="noreferrer"
-                    className="group inline-flex w-full items-center justify-between border-b border-[var(--contact-rule)] pb-2 text-sm font-medium text-[var(--contact-link)] transition-colors duration-300 hover:border-[var(--contact-accent)] hover:text-[var(--contact-accent)]"
+                    className="group inline-flex w-full items-center justify-between pb-2 text-sm font-medium text-[var(--contact-link)] transition-colors duration-300 hover:text-[var(--contact-accent)]"
                   >
                     <span>Hire / Message on Contra</span>
                     <ArrowUpRight
@@ -220,7 +220,7 @@ export function SiteFooter() {
         </div>
 
         <Reveal delay={200}>
-          <div className="mt-8 pt-4 text-[10px] text-[var(--contact-footer)] transition-colors duration-300 min-[390px]:text-[11px] sm:text-xs md:mt-10 md:pt-5">
+          <div className="mt-8 border-t border-[var(--contact-rule)] pt-4 text-[10px] text-[var(--contact-footer)] transition-colors duration-300 min-[390px]:text-[11px] sm:text-xs md:mt-10 md:pt-5">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 whitespace-nowrap sm:gap-x-4 md:justify-between">
               <span>
                 © {year} {activeSettings.ownerName}

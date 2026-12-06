@@ -20,6 +20,7 @@ export const DEFAULT_COVER_POSITION: CoverPosition = {
 
 export type ContentBlockType =
   | "image"
+  | "gif"
   | "text"
   | "photo_grid"
   | "media"
@@ -66,12 +67,14 @@ export interface ProjectStyles {
   imageSpacing: number;
   imageLayout: "full" | "contained";
   imageBackground: "none" | "surface" | "dark";
+  embedGap?: "none" | "default";
 }
 
 export const DEFAULT_PROJECT_STYLES: ProjectStyles = {
   imageSpacing: 24,
   imageLayout: "contained",
   imageBackground: "none",
+  embedGap: "none",
 };
 
 export interface Work {
@@ -250,6 +253,7 @@ export function normalizeContentBlocks(raw: unknown): ContentBlock[] {
   if (!Array.isArray(raw)) return [];
   const validTypes = new Set<ContentBlockType>([
     "image",
+    "gif",
     "text",
     "photo_grid",
     "media",
@@ -319,7 +323,7 @@ export function extractGalleryFromBlocks(blocks: ContentBlock[] | undefined): st
   if (!blocks || blocks.length === 0) return [];
   const urls: string[] = [];
   for (const b of blocks) {
-    if (b.type === "image" && b.imageUrl) {
+    if ((b.type === "image" || b.type === "gif") && b.imageUrl) {
       urls.push(b.imageUrl);
     } else if (b.type === "photo_grid" && b.gridImages) {
       urls.push(...b.gridImages.filter(Boolean));
@@ -425,11 +429,25 @@ function normalizeSupportedEmbedUrl(
     return { ok: false, reason: "Could not find a valid YouTube video ID in that URL." };
   }
 
-  // GIPHY
-  if (host === "giphy.com" || host === "www.giphy.com") {
+  // GIPHY (page /gifs/...-<id>, /embed/<id>, or media.giphy.com)
+  if (
+    host === "giphy.com" ||
+    host === "www.giphy.com" ||
+    host === "media.giphy.com" ||
+    host === "i.giphy.com"
+  ) {
     if (parsed.pathname.startsWith("/embed/")) {
       parsed.protocol = "https:";
       return { ok: true, provider: "giphy", embedUrl: parsed.toString(), defaultAspectRatio: 56.25 };
+    }
+    const gifPageMatch = parsed.pathname.match(/-([a-zA-Z0-9]+)$/);
+    if (gifPageMatch?.[1]) {
+      return {
+        ok: true,
+        provider: "giphy",
+        embedUrl: `https://giphy.com/embed/${gifPageMatch[1]}`,
+        defaultAspectRatio: 56.25,
+      };
     }
     return { ok: false, reason: "Please paste a GIPHY iframe embed code or /embed/ URL." };
   }
@@ -671,6 +689,7 @@ export function normalizeProjectStyles(raw: unknown): ProjectStyles {
       s.imageBackground === "surface" || s.imageBackground === "dark"
         ? s.imageBackground
         : "none",
+    embedGap: s.embedGap === "default" ? "default" : "none",
   };
 }
 

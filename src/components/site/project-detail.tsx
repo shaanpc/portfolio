@@ -218,15 +218,25 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
           >
             {contentBlocks.map((block: ContentBlock, blockIdx: number) => {
               const prevBlock = blockIdx > 0 ? contentBlocks[blockIdx - 1] : null;
+              const isImagePair =
+                (prevBlock?.type === "image" || prevBlock?.type === "gif") &&
+                (block.type === "image" || block.type === "gif");
+              const isEmbedAdjacent =
+                (prevBlock?.type === "embed" || block.type === "embed") &&
+                (prevBlock?.type === "image" || prevBlock?.type === "gif" || prevBlock?.type === "embed") &&
+                (block.type === "image" || block.type === "gif" || block.type === "embed");
               const topMarginPx =
                 blockIdx === 0
                   ? 0
-                  : (prevBlock?.type === "image" || prevBlock?.type === "embed") &&
-                      (block.type === "image" || block.type === "embed")
+                  : isImagePair
                     ? contentStyles.imageSpacing
-                    : 24;
+                    : isEmbedAdjacent
+                      ? contentStyles.embedGap === "default"
+                        ? 24
+                        : 0
+                      : 24;
 
-              if (block.type === "image" && block.imageUrl) {
+              if ((block.type === "image" || block.type === "gif") && block.imageUrl) {
                 const imgIdx = allImages.indexOf(block.imageUrl);
                 const sidePadPx =
                   block.imageLayout === "padded" ? Math.min(block.horizontalPadding ?? 24, 24) : 0;
@@ -634,15 +644,25 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
           >
             {contentBlocks.map((block: ContentBlock, blockIdx: number) => {
               const prevBlock = blockIdx > 0 ? contentBlocks[blockIdx - 1] : null;
+              const isImagePair =
+                (prevBlock?.type === "image" || prevBlock?.type === "gif") &&
+                (block.type === "image" || block.type === "gif");
+              const isEmbedAdjacent =
+                (prevBlock?.type === "embed" || block.type === "embed") &&
+                (prevBlock?.type === "image" || prevBlock?.type === "gif" || prevBlock?.type === "embed") &&
+                (block.type === "image" || block.type === "gif" || block.type === "embed");
               const topMarginPx =
                 blockIdx === 0
                   ? 0
-                  : (prevBlock?.type === "image" || prevBlock?.type === "embed") &&
-                      (block.type === "image" || block.type === "embed")
+                  : isImagePair
                     ? contentStyles.imageSpacing
-                    : 32;
+                    : isEmbedAdjacent
+                      ? contentStyles.embedGap === "default"
+                        ? 32
+                        : 0
+                      : 32;
 
-              if (block.type === "image" && block.imageUrl) {
+              if ((block.type === "image" || block.type === "gif") && block.imageUrl) {
                 const imgIdx = allImages.indexOf(block.imageUrl);
                 const imgMaxWidthClass = "w-full";
                 const sidePadPx =

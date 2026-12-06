@@ -35,7 +35,7 @@ export type StorageFolder = "projects/covers" | "projects/previews" | "projects/
 
 const STORAGE_BUCKET = "portfolio-images";
 const ASSETS_BUCKET = "portfolio-assets";
-const ALLOWED_MIME = new Set(["image/jpeg", "image/jpg", "image/png", "image/webp"]);
+const ALLOWED_MIME = new Set(["image/jpeg", "image/jpg", "image/png", "image/webp", "image/gif"]);
 const MAX_IMAGE_BYTES = 50 * 1024 * 1024; // 50 MB
 const MAX_RESUME_BYTES = 10 * 1024 * 1024; // 10 MB
 
@@ -423,6 +423,7 @@ function inferMimeType(path: string, fallback?: string): string {
   const ext = path.split(".").pop()?.toLowerCase();
   if (ext === "jpg" || ext === "jpeg") return "image/jpeg";
   if (ext === "webp") return "image/webp";
+  if (ext === "gif") return "image/gif";
   return "image/png";
 }
 
