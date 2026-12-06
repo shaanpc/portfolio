@@ -392,11 +392,6 @@ const MobileMotionWorkCard = memo(function MobileMotionWorkCard({
   onLikeSynced,
 }: MobileMotionWorkCardProps) {
   const cardRef = useRef<HTMLDivElement | null>(null);
-  const [visible, setVisible] = useState<boolean>(() => {
-    if (prefersReducedMotion || typeof window === "undefined") return true;
-    return !("IntersectionObserver" in window);
-  });
-
   const {
     liked,
     displayCount,
@@ -405,46 +400,28 @@ const MobileMotionWorkCard = memo(function MobileMotionWorkCard({
     handleLikeClick,
   } = useProjectLike(work, false, initialLiked, onLikeSynced);
 
-  useEffect(() => {
-    if (visible || prefersReducedMotion) return;
-    const el = cardRef.current;
-    if (!el) {
-      setVisible(true);
-      return;
-    }
+  const { scrollYProgress } = useScroll({
+    target: cardRef,
+    offset: ["start end", "end start"],
+  });
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            setVisible(true);
-            observer.disconnect();
-            break;
-          }
-        }
-      },
-      { threshold: 0.08, rootMargin: "0px 0px -24px 0px" },
-    );
-
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [prefersReducedMotion, visible]);
+  const rotateX = useTransform(scrollYProgress, [0, 0.35, 0.65, 1], [14, 0, 0, -10]);
+  const rotateZ = useTransform(scrollYProgress, [0, 0.35, 0.65, 1], [-5, 0, 0, 4]);
+  const scale = useTransform(scrollYProgress, [0, 0.35, 0.65, 1], [0.93, 1, 1, 0.94]);
 
   const num = work.projectNumber || String(pos + 1).padStart(2, "0");
 
   return (
-    <div ref={cardRef} className="relative z-10">
-      <article
+    <div ref={cardRef} style={{ perspective: "900px" }} className="relative z-10">
+      <motion.article
         style={
           prefersReducedMotion
             ? undefined
             : {
-                transform: visible
-                  ? "perspective(900px) translate3d(0, 0, 0) rotateX(0deg) rotateZ(0deg) scale(1)"
-                  : "perspective(900px) translate3d(0, 16px, 0) rotateX(10deg) rotateZ(-3deg) scale(0.96)",
-                opacity: visible ? 1 : 0,
-                transition:
-                  "transform 450ms cubic-bezier(0.22, 1, 0.36, 1), opacity 380ms cubic-bezier(0.22, 1, 0.36, 1)",
+                rotateX,
+                rotateZ,
+                scale,
+                transformOrigin: "center center",
               }
         }
         className="group"
@@ -520,7 +497,7 @@ const MobileMotionWorkCard = memo(function MobileMotionWorkCard({
             {work.subtitle || work.category}
           </p>
         </div>
-      </article>
+      </motion.article>
     </div>
   );
 });
@@ -601,11 +578,85 @@ function MobileWorksFeed({
   );
 }
 
+interface DesktopSelectedWorkStageProps {
+  works: Work[];
+  prefersReducedMotion: boolean;
+  likedSlugs: Set<string>;
+  onLikeSynced: (slug: string, liked: boolean, likesCount: number) => void;
+}
+
+function DesktopSelectedWorkStage({
+  works,
+  prefersReducedMotion,
+  likedSlugs,
+  onLikeSynced,
+}: DesktopSelectedWorkStageProps) {
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const [activeIndex, setActiveIndex] = useState(0);
+
+  const { scrollYProgress } = useScroll({
+    target: stageRef,
+    offset: ["start start", "end end"],
+  });
+
+  useMotionValueEvent(scrollYProgress, "change", (latest) => {
+    if (works.length === 0) return;
+    const step = 1 / works.length;
+    const idx = Math.min(works.length - 1, Math.max(0, Math.floor((latest + step * 0.28) / step)));
+    setActiveIndex(idx);
+  });
+
+  return (
+    <div className="hidden md:block">
+      {prefersReducedMotion ? (
+        <div className="mx-auto max-w-[1360px] space-y-8 px-6 pb-0 md:px-12 lg:px-16">
+          {works.map((work, pos) => (
+            <WorksCoverCard
+              key={work.id}
+              work={work}
+              eager={pos < 2}
+              initialLiked={likedSlugs.has(work.id)}
+              onLikeSynced={onLikeSynced}
+            />
+          ))}
+        </div>
+      ) : (
+        <div
+          ref={stageRef}
+          className="relative"
+          style={{ height: `${works.length * 85 + 35}vh` }}
+        >
+          {/* Sticky Viewport Stage — clips incoming/outgoing cards cleanly with 3D perspective */}
+          <div
+            style={{ perspective: "1200px" }}
+            className="sticky top-0 flex h-screen w-full items-center overflow-hidden pb-20 pt-16"
+          >
+            {/* Subtle Stage Counter */}
+            <div className="pointer-events-none absolute right-6 top-20 z-20 hidden font-label text-[11px] tracking-[0.12em] text-muted-foreground md:right-12 md:block lg:right-16">
+              {String(activeIndex + 1).padStart(2, "0")} / {String(works.length).padStart(2, "0")}
+            </div>
+
+            {works.map((work, pos) => (
+              <ScrollStageCard
+                key={work.id}
+                work={work}
+                pos={pos}
+                total={works.length}
+                scrollYProgress={scrollYProgress}
+                initialLiked={likedSlugs.has(work.id)}
+                onLikeSynced={onLikeSynced}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function SelectedWork({ works, archiveCount }: SelectedWorkProps) {
   const prefersReducedMotion = Boolean(useReducedMotion());
   const isDesktop = useIsDesktop();
-  const stageRef = useRef<HTMLDivElement | null>(null);
-  const [activeIndex, setActiveIndex] = useState(0);
   const queryClient = useQueryClient();
   const [likedSlugs, setLikedSlugs] = useState<Set<string>>(() => readLikedSet());
 
@@ -683,18 +734,6 @@ export function SelectedWork({ works, archiveCount }: SelectedWorkProps) {
     [queryClient],
   );
 
-  const { scrollYProgress } = useScroll({
-    target: stageRef,
-    offset: ["start start", "end end"],
-  });
-
-  useMotionValueEvent(scrollYProgress, "change", (latest) => {
-    if (!isDesktop || works.length === 0) return;
-    const step = 1 / works.length;
-    const idx = Math.min(works.length - 1, Math.max(0, Math.floor((latest + step * 0.28) / step)));
-    setActiveIndex(idx);
-  });
-
   return (
     <section
       id="work"
@@ -753,50 +792,12 @@ export function SelectedWork({ works, archiveCount }: SelectedWorkProps) {
         />
       ) : (
         /* Desktop & Tablet Sticky 3D Stage (unchanged >= 768px) */
-        <div className="hidden md:block">
-            {prefersReducedMotion ? (
-              <div className="mx-auto max-w-[1360px] space-y-8 px-6 pb-0 md:px-12 lg:px-16">
-                {works.map((work, pos) => (
-                  <WorksCoverCard
-                    key={work.id}
-                    work={work}
-                    eager={pos < 2}
-                    initialLiked={likedSlugs.has(work.id)}
-                    onLikeSynced={handleLikeSynced}
-                  />
-                ))}
-              </div>
-            ) : (
-              <div
-                ref={stageRef}
-                className="relative"
-                style={{ height: `${works.length * 85 + 35}vh` }}
-              >
-                {/* Sticky Viewport Stage — clips incoming/outgoing cards cleanly with 3D perspective */}
-                <div
-                  style={{ perspective: "1200px" }}
-                  className="sticky top-0 flex h-screen w-full items-center overflow-hidden pb-20 pt-16"
-                >
-                  {/* Subtle Stage Counter */}
-                  <div className="pointer-events-none absolute right-6 top-20 z-20 hidden font-label text-[11px] tracking-[0.12em] text-muted-foreground md:right-12 md:block lg:right-16">
-                    {String(activeIndex + 1).padStart(2, "0")} / {String(works.length).padStart(2, "0")}
-                  </div>
-
-                  {works.map((work, pos) => (
-                    <ScrollStageCard
-                      key={work.id}
-                      work={work}
-                      pos={pos}
-                      total={works.length}
-                      scrollYProgress={scrollYProgress}
-                      initialLiked={likedSlugs.has(work.id)}
-                      onLikeSynced={handleLikeSynced}
-                    />
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
+        <DesktopSelectedWorkStage
+          works={works}
+          prefersReducedMotion={prefersReducedMotion}
+          likedSlugs={likedSlugs}
+          onLikeSynced={handleLikeSynced}
+        />
       )}
 
       {/* Centered Archive Continuation Pill Button */}
