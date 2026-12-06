@@ -115,6 +115,7 @@
     opacity: 0;
     transform: translate3d(0, 100%, 0);
   }
+
   to {
     opacity: 1;
     transform: translate3d(0, 0, 0);
@@ -127,49 +128,39 @@
 
 .hero-portrait-mask {
   -webkit-mask-image:
-    linear-gradient(
-      to bottom,
+    linear-gradient(to bottom,
       #000 0%,
       #000 84%,
       rgba(0, 0, 0, 0.76) 90%,
       rgba(0, 0, 0, 0.34) 95%,
-      transparent 100%
-    ),
-    radial-gradient(
-      ellipse 47% 88% at 50% 42%,
+      transparent 100%),
+    radial-gradient(ellipse 47% 88% at 50% 42%,
       #000 76%,
       rgba(0, 0, 0, 0.88) 88%,
       rgba(0, 0, 0, 0.52) 96%,
-      transparent 100%
-    );
+      transparent 100%);
   -webkit-mask-composite: source-in;
   mask-image:
-    linear-gradient(
-      to bottom,
+    linear-gradient(to bottom,
       #000 0%,
       #000 84%,
       rgba(0, 0, 0, 0.76) 90%,
       rgba(0, 0, 0, 0.34) 95%,
-      transparent 100%
-    ),
-    radial-gradient(
-      ellipse 47% 88% at 50% 42%,
+      transparent 100%),
+    radial-gradient(ellipse 47% 88% at 50% 42%,
       #000 76%,
       rgba(0, 0, 0, 0.88) 88%,
       rgba(0, 0, 0, 0.52) 96%,
-      transparent 100%
-    );
+      transparent 100%);
   mask-composite: intersect;
 }
 
 .hero-portrait-mist {
-  background: linear-gradient(
-    to top,
-    var(--color-background) 8%,
-    color-mix(in srgb, var(--color-background) 72%, transparent) 44%,
-    color-mix(in srgb, var(--color-background) 22%, transparent) 78%,
-    transparent 100%
-  );
+  background: linear-gradient(to top,
+      var(--color-background) 8%,
+      color-mix(in srgb, var(--color-background) 72%, transparent) 44%,
+      color-mix(in srgb, var(--color-background) 22%, transparent) 78%,
+      transparent 100%);
   transition: background 300ms ease;
 }
 
@@ -197,6 +188,7 @@
     opacity: 0;
     transform: translateY(10px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -211,6 +203,7 @@
   from {
     opacity: 0;
   }
+
   to {
     opacity: 1;
   }
@@ -357,6 +350,7 @@
   from {
     --dock-glow-angle: 0deg;
   }
+
   to {
     --dock-glow-angle: 360deg;
   }
@@ -378,15 +372,13 @@
   padding: 2px;
   z-index: -1;
   border-radius: inherit;
-  background: conic-gradient(
-    from var(--dock-glow-angle),
-    rgba(255, 255, 255, 0.08) 0deg,
-    rgba(255, 255, 255, 0.08) 220deg,
-    rgba(255, 255, 255, 0.35) 270deg,
-    rgba(255, 255, 255, 0.95) 310deg,
-    rgba(255, 255, 255, 0.3) 345deg,
-    rgba(255, 255, 255, 0.08) 360deg
-  );
+  background: conic-gradient(from var(--dock-glow-angle),
+      rgba(255, 255, 255, 0.08) 0deg,
+      rgba(255, 255, 255, 0.08) 220deg,
+      rgba(255, 255, 255, 0.35) 270deg,
+      rgba(255, 255, 255, 0.95) 310deg,
+      rgba(255, 255, 255, 0.3) 345deg,
+      rgba(255, 255, 255, 0.08) 360deg);
   -webkit-mask:
     linear-gradient(#000 0 0) content-box,
     linear-gradient(#000 0 0);
@@ -452,6 +444,7 @@
   :root[data-theme="dark"] .floating-dock-pill::after {
     animation: none !important;
   }
+
   .page-enter {
     animation: none !important;
   }
@@ -489,6 +482,7 @@
   0% {
     transform: translate3d(0, 0, 0);
   }
+
   100% {
     transform: translate3d(-50%, 0, 0);
   }
@@ -498,6 +492,7 @@
   0% {
     transform: translate3d(-50%, 0, 0);
   }
+
   100% {
     transform: translate3d(0, 0, 0);
   }
@@ -509,4 +504,19 @@
 
 .about-marquee-right {
   animation: about-marquee-right var(--marquee-duration, 42s) linear infinite;
+}
+
+.mobile-hero-grid {
+  background-image:
+    linear-gradient(to right, rgba(17, 17, 17, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(17, 17, 17, 0.045) 1px, transparent 1px);
+  background-size: 28px 28px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 68%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 68%, transparent 100%);
+}
+
+:root[data-theme="dark"] .mobile-hero-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
 }
