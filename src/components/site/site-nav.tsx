@@ -114,6 +114,9 @@ export function SiteNav() {
 
     const visibleSet = new Set<string>();
 
+    const headerEl = navRef.current?.closest("header") ?? mobileNavRef.current?.closest("header");
+    let cachedNavHeight = headerEl ? headerEl.getBoundingClientRect().height : 72;
+
     const pickActiveSection = () => {
       if (performance.now() < clickLockUntilRef.current) return;
 
@@ -131,10 +134,7 @@ export function SiteNav() {
         return;
       }
 
-      // Account for sticky navbar (~76-84px) plus comfortable viewport reading offset
-      const headerEl = navRef.current?.closest("header");
-      const navHeight = headerEl ? headerEl.getBoundingClientRect().height : 80;
-      const anchor = Math.max(navHeight + 56, Math.min(260, viewportH * 0.34));
+      const anchor = Math.max(cachedNavHeight + 56, Math.min(260, viewportH * 0.34));
 
       // Sort by current document top so section detection is always accurate
       const ordered = [...sectionEls].sort(
@@ -144,7 +144,7 @@ export function SiteNav() {
       let current: NavItem["id"] = "overview";
       for (const el of ordered) {
         const rect = el.getBoundingClientRect();
-        if (rect.top <= anchor && rect.bottom > navHeight + 16) {
+        if (rect.top <= anchor && rect.bottom > cachedNavHeight + 16) {
           current = el.id as NavItem["id"];
         }
       }

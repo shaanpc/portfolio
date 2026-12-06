@@ -4,6 +4,7 @@ import { AboutSection } from "@/components/site/about-section";
 import { Reveal } from "@/components/site/scroll-reveal";
 import { SelectedWork } from "@/components/site/selected-work";
 import { DESIGNER_PROFILE } from "@/data/profile";
+import { useIsDesktop } from "@/lib/use-is-desktop";
 import {
   ensureHomepageWorksData,
   ensureWorksData,
@@ -42,6 +43,7 @@ export const Route = createFileRoute("/")({
 function Index() {
   const { data: featuredWorks } = useSuspenseQuery(homepageWorksQueryOptions());
   const { data: allWorks } = useSuspenseQuery(worksQueryOptions());
+  const isDesktop = useIsDesktop();
 
   return (
     <main>
@@ -89,41 +91,43 @@ function Index() {
             </div>
           </div>
 
-          {/* Right Portrait Cutout (hidden on phone < 768px, preserved on tablet/laptop/desktop) */}
-          <div
-            className="hidden min-w-0 w-full items-end justify-end self-end md:flex lg:col-span-6 lg:mt-0 lg:justify-end lg:pb-0 lg:pr-0 animate-soft-enter"
-            style={{ animationDelay: "140ms" }}
-          >
-            <div className="relative flex h-[480px] w-full min-w-0 items-end justify-end lg:h-[clamp(600px,90vh,860px)] lg:justify-end lg:-translate-y-[80px] lg:translate-x-[112px] xl:-translate-y-[85px] xl:translate-x-[150px]">
-              {/* Light theme portrait */}
-              <img
-                src="/shan-portrait.png"
-                alt="Shan Mohammed pc — Graphic Designer"
-                width={905}
-                height={1076}
-                loading="eager"
-                decoding="sync"
-                fetchPriority="high"
-                className="hero-portrait-mask hero-portrait-light pointer-events-none relative z-[1] block h-full w-auto max-w-none object-contain object-bottom"
-              />
-              {/* Dark theme portrait — preloaded and crossfaded via data-theme="dark" */}
-              <img
-                src="/shan-portraitblack.png"
-                alt=""
-                aria-hidden="true"
-                width={1111}
-                height={1416}
-                loading="eager"
-                decoding="async"
-                className="hero-portrait-mask hero-portrait-dark pointer-events-none absolute bottom-0 right-0 z-[1] block h-full w-auto max-w-none object-contain object-bottom"
-              />
-              {/* Bottom mist — dissolves lower waist into active page background */}
-              <div
-                aria-hidden="true"
-                className="hero-portrait-mist pointer-events-none absolute inset-x-0 bottom-0 z-[2] h-[14%]"
-              />
+          {/* Right Portrait Cutout (only mounted on tablet/laptop/desktop >= 768px to avoid eager mobile downloads) */}
+          {isDesktop && (
+            <div
+              className="hidden min-w-0 w-full items-end justify-end self-end md:flex lg:col-span-6 lg:mt-0 lg:justify-end lg:pb-0 lg:pr-0 animate-soft-enter"
+              style={{ animationDelay: "140ms" }}
+            >
+              <div className="relative flex h-[480px] w-full min-w-0 items-end justify-end lg:h-[clamp(600px,90vh,860px)] lg:justify-end lg:-translate-y-[80px] lg:translate-x-[112px] xl:-translate-y-[85px] xl:translate-x-[150px]">
+                {/* Light theme portrait */}
+                <img
+                  src="/shan-portrait.png"
+                  alt="Shan Mohammed pc — Graphic Designer"
+                  width={905}
+                  height={1076}
+                  loading="eager"
+                  decoding="sync"
+                  fetchPriority="high"
+                  className="hero-portrait-mask hero-portrait-light pointer-events-none relative z-[1] block h-full w-auto max-w-none object-contain object-bottom"
+                />
+                {/* Dark theme portrait — preloaded and crossfaded via data-theme="dark" */}
+                <img
+                  src="/shan-portraitblack.png"
+                  alt=""
+                  aria-hidden="true"
+                  width={1111}
+                  height={1416}
+                  loading="eager"
+                  decoding="async"
+                  className="hero-portrait-mask hero-portrait-dark pointer-events-none absolute bottom-0 right-0 z-[1] block h-full w-auto max-w-none object-contain object-bottom"
+                />
+                {/* Bottom mist — dissolves lower waist into active page background */}
+                <div
+                  aria-hidden="true"
+                  className="hero-portrait-mist pointer-events-none absolute inset-x-0 bottom-0 z-[2] h-[14%]"
+                />
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </section>
 

@@ -67,18 +67,12 @@ export function Reveal({
 
     observer.observe(el);
 
-    const onScroll = () => {
-      if (checkPosition()) observer.disconnect();
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-
     const fallback = window.setTimeout(() => {
       if (checkPosition()) observer.disconnect();
     }, 1200);
 
     return () => {
       observer.disconnect();
-      window.removeEventListener("scroll", onScroll);
       window.clearTimeout(fallback);
     };
   }, [immediate, visible]);

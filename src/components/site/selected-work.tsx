@@ -9,7 +9,8 @@ import {
   type MotionValue,
 } from "framer-motion";
 import { ArrowRight, ThumbsUp } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
+import { useIsDesktop } from "@/lib/use-is-desktop";
 import {
   fetchProjectLikeCounts,
   fetchVisitorLikedProjects,
@@ -383,7 +384,7 @@ interface MobileMotionWorkCardProps {
   onLikeSynced?: (slug: string, liked: boolean, likesCount: number) => void;
 }
 
-function MobileMotionWorkCard({
+const MobileMotionWorkCard = memo(function MobileMotionWorkCard({
   work,
   pos,
   prefersReducedMotion,
@@ -506,7 +507,7 @@ function MobileMotionWorkCard({
       </motion.article>
     </div>
   );
-}
+});
 
 interface MobileWorksFeedProps {
   works: Work[];
@@ -586,6 +587,7 @@ function MobileWorksFeed({
 
 export function SelectedWork({ works, archiveCount }: SelectedWorkProps) {
   const prefersReducedMotion = Boolean(useReducedMotion());
+  const isDesktop = useIsDesktop();
   const stageRef = useRef<HTMLDivElement | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const queryClient = useQueryClient();
@@ -646,21 +648,24 @@ export function SelectedWork({ works, archiveCount }: SelectedWorkProps) {
     };
   }, [queryClient]);
 
-  function handleLikeSynced(slug: string, liked: boolean, likesCount: number) {
-    setLikedSlugs((prev) => {
-      const next = new Set(prev);
-      if (liked) {
-        next.add(slug);
-      } else {
-        next.delete(slug);
-      }
-      return next;
-    });
-    const patch = (list?: Work[]) =>
-      list?.map((item) => (item.id === slug ? { ...item, likesCount } : item));
-    queryClient.setQueryData<Work[]>(["works", "homepage"], patch);
-    queryClient.setQueryData<Work[]>(["works"], patch);
-  }
+  const handleLikeSynced = useCallback(
+    (slug: string, liked: boolean, likesCount: number) => {
+      setLikedSlugs((prev) => {
+        const next = new Set(prev);
+        if (liked) {
+          next.add(slug);
+        } else {
+          next.delete(slug);
+        }
+        return next;
+      });
+      const patch = (list?: Work[]) =>
+        list?.map((item) => (item.id === slug ? { ...item, likesCount } : item));
+      queryClient.setQueryData<Work[]>(["works", "homepage"], patch);
+      queryClient.setQueryData<Work[]>(["works"], patch);
+    },
+    [queryClient],
+  );
 
   const { scrollYProgress } = useScroll({
     target: stageRef,
@@ -668,7 +673,7 @@ export function SelectedWork({ works, archiveCount }: SelectedWorkProps) {
   });
 
   useMotionValueEvent(scrollYProgress, "change", (latest) => {
-    if (works.length === 0) return;
+    if (!isDesktop || works.length === 0) return;
     const step = 1 / works.length;
     const idx = Math.min(works.length - 1, Math.max(0, Math.floor((latest + step * 0.28) / step)));
     setActiveIndex(idx);
@@ -722,18 +727,17 @@ export function SelectedWork({ works, archiveCount }: SelectedWorkProps) {
         <p className="py-20 text-center text-lg text-[#66645e]">
           No featured projects selected for homepage yet.
         </p>
+      ) : !isDesktop ? (
+        /* Mobile Vertical Scroll-Tilt Feed with Traveling Rope Glow (< 768px only) */
+        <MobileWorksFeed
+          works={works}
+          prefersReducedMotion={prefersReducedMotion}
+          likedSlugs={likedSlugs}
+          onLikeSynced={handleLikeSynced}
+        />
       ) : (
-        <>
-          {/* Mobile Vertical Scroll-Tilt Feed with Traveling Rope Glow (< 768px only) */}
-          <MobileWorksFeed
-            works={works}
-            prefersReducedMotion={prefersReducedMotion}
-            likedSlugs={likedSlugs}
-            onLikeSynced={handleLikeSynced}
-          />
-
-          {/* Desktop & Tablet Sticky 3D Stage (unchanged >= 768px) */}
-          <div className="hidden md:block">
+        /* Desktop & Tablet Sticky 3D Stage (unchanged >= 768px) */
+        <div className="hidden md:block">
             {prefersReducedMotion ? (
               <div className="mx-auto max-w-[1360px] space-y-8 px-6 pb-0 md:px-12 lg:px-16">
                 {works.map((work, pos) => (
@@ -777,7 +781,6 @@ export function SelectedWork({ works, archiveCount }: SelectedWorkProps) {
               </div>
             )}
           </div>
-        </>
       )}
 
       {/* Centered Archive Continuation Pill Button */}

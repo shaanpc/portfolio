@@ -118,11 +118,12 @@ export function FloatingDock() {
 
   return (
     <div
-      className="pointer-events-none fixed bottom-[calc(2.25rem+env(safe-area-inset-bottom,0px))] left-1/2 z-50 w-max max-w-[calc(100vw-1rem)] -translate-x-1/2 md:bottom-6"
+      className="pointer-events-none fixed inset-x-0 top-0 z-50 h-[100dvh] md:inset-x-auto md:top-auto md:bottom-6 md:left-1/2 md:h-auto md:w-max md:max-w-[calc(100vw-1rem)] md:-translate-x-1/2"
       role="region"
       aria-label="Quick links and appearance"
     >
-      <div className="floating-dock-pill dock-enter pointer-events-auto flex items-center gap-0.5 rounded-full p-1.5 max-[374px]:gap-0 max-[374px]:p-1 sm:gap-1.5 sm:p-2">
+      <div className="absolute bottom-[calc(1.25rem+env(safe-area-inset-bottom,0px))] left-1/2 w-max max-w-[calc(100vw-1rem)] -translate-x-1/2 md:static md:translate-x-0">
+        <div className="floating-dock-pill dock-enter pointer-events-auto flex items-center gap-0.5 rounded-full p-1.5 max-[374px]:gap-0 max-[374px]:p-1 sm:gap-1.5 sm:p-2">
         <span aria-hidden="true" className="dock-dark-surface" />
 
         {/* Black Resume pill button */}
@@ -230,6 +231,7 @@ export function FloatingDock() {
         >
           <ArrowUp className="h-4 w-4 sm:h-[18px] sm:w-[18px] stroke-[1.85]" aria-hidden="true" />
         </button>
+        </div>
       </div>
     </div>
   );

@@ -1,15 +1,21 @@
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useRef, type CSSProperties } from "react";
-import { CurvedPanoramicGallery } from "@/components/site/curved-panoramic-gallery";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Reveal } from "@/components/site/scroll-reveal";
 import { ScrambleText } from "@/components/site/scramble-text";
 import { WeightWave } from "@/components/site/weight-wave";
 import seedWorks from "@/data/works.json";
+import { useIsDesktop } from "@/lib/use-is-desktop";
 import {
   DEFAULT_ABOUT_BACKGROUND_ANIMATION,
   siteSettingsQueryOptions,
   type Work,
 } from "@/lib/works";
+
+const CurvedPanoramicGallery = lazy(() =>
+  import("@/components/site/curved-panoramic-gallery").then((m) => ({
+    default: m.CurvedPanoramicGallery,
+  })),
+);
 
 const ABOUT_BIO =
   "I'm Shan, a graphic designer from Kozhikode, India. I design logos, brand identities, packaging and posters for startups and creators. I give brands a strong visual identity that sets them apart.";
@@ -27,9 +33,29 @@ const MOBILE_MARQUEE_ROWS = [
 ];
 
 export function AboutSection({ works }: AboutSectionProps) {
+  const sectionRef = useRef<HTMLElement | null>(null);
   const cardRef = useRef<HTMLDivElement | null>(null);
+  const isDesktop = useIsDesktop();
+  const [isAboutInView, setIsAboutInView] = useState(false);
   const { data: settings } = useQuery(siteSettingsQueryOptions());
   const bgAnimation = settings?.aboutBackgroundAnimation ?? DEFAULT_ABOUT_BACKGROUND_ANIMATION;
+
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || isDesktop || !("IntersectionObserver" in window)) {
+      setIsAboutInView(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry) setIsAboutInView(entry.isIntersecting);
+      },
+      { rootMargin: "160px 0px" },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [isDesktop]);
 
   const poolImages = useMemo(() => {
     const customPhotos = (settings?.aboutGalleryImages ?? []).filter((src) =>
@@ -49,24 +75,26 @@ export function AboutSection({ works }: AboutSectionProps) {
 
   const mobileRows = useMemo(() => {
     const padded: string[] = [];
-    while (padded.length < 8) {
+    while (padded.length < 6) {
       padded.push(...poolImages);
     }
     return MOBILE_MARQUEE_ROWS.map((_, rowIdx) => {
       const offset = (rowIdx * 2) % padded.length;
-      const slice = [...padded.slice(offset), ...padded.slice(0, offset)].slice(0, 8);
+      const slice = [...padded.slice(offset), ...padded.slice(0, offset)].slice(0, 6);
       return [...slice, ...slice];
     });
   }, [poolImages]);
 
   return (
     <section
+      ref={sectionRef}
       id="about"
       aria-labelledby="about-heading"
+      data-marquee-paused={!isAboutInView ? "true" : "false"}
       className="relative scroll-mt-20 overflow-hidden bg-[var(--color-section-alt)] py-16 sm:py-24 md:py-32"
     >
       {/* Mobile (< 768px): 4-row horizontal alternating gallery (Rows 1 & 3 right, Rows 2 & 4 left) */}
-      {bgAnimation.enabled && (
+      {bgAnimation.enabled && !isDesktop && (
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0 z-0 flex flex-col justify-center gap-3 overflow-hidden opacity-[0.4] select-none md:hidden dark:opacity-[0.44]"
@@ -87,6 +115,8 @@ export function AboutSection({ works }: AboutSectionProps) {
                     <img
                       src={src}
                       alt=""
+                      width={128}
+                      height={80}
                       loading="lazy"
                       decoding="async"
                       className="h-full w-full object-cover"
@@ -99,10 +129,12 @@ export function AboutSection({ works }: AboutSectionProps) {
         </div>
       )}
 
-      {/* Desktop & Tablet (>= 768px): Preserved 3D Curved Panoramic Gallery */}
-      {bgAnimation.enabled && (
+      {/* Desktop & Tablet (>= 768px): Preserved 3D Curved Panoramic Gallery (never mounted on mobile) */}
+      {bgAnimation.enabled && isDesktop && (
         <div className="hidden md:block">
-          <CurvedPanoramicGallery images={poolImages} styleMode={bgAnimation.style} />
+          <Suspense fallback={null}>
+            <CurvedPanoramicGallery images={poolImages} styleMode={bgAnimation.style} />
+          </Suspense>
         </div>
       )}
 

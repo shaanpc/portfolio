@@ -76,6 +76,25 @@ export function WeightWave({
     const letterSprings = chars.map(() => createSpring(lightWeight, 260, 22));
     const centres = new Float64Array(chars.length);
 
+    const measureCentres = () => {
+      const totalWidth = waveEl.offsetWidth || 1;
+      for (let i = 0; i < letterElements.length; i += 1) {
+        const el = letterElements[i];
+        centres[i] = el
+          ? (el.offsetLeft + el.offsetWidth / 2) / totalWidth
+          : i / Math.max(chars.length, 1);
+      }
+    };
+    measureCentres();
+
+    const resizeObserver =
+      typeof ResizeObserver !== "undefined" ? new ResizeObserver(measureCentres) : null;
+    resizeObserver?.observe(waveEl);
+    window.addEventListener("resize", measureCentres, { passive: true });
+    if (document.fonts?.ready) {
+      void document.fonts.ready.then(measureCentres);
+    }
+
     let hover = false;
     let idleTime = 0;
     let isInView = true;
@@ -137,13 +156,6 @@ export function WeightWave({
         for (let i = 0; i < letterSprings.length; i += 1) {
           stepSpring(letterSprings[i], subDt);
         }
-      }
-
-      // Batch DOM reads before style writes to keep single layout pass per frame
-      const totalWidth = waveEl.offsetWidth || 1;
-      for (let i = 0; i < letterElements.length; i += 1) {
-        const el = letterElements[i];
-        centres[i] = el ? (el.offsetLeft + el.offsetWidth / 2) / totalWidth : i / Math.max(chars.length, 1);
       }
 
       const range = Math.max(boldWeight - lightWeight, 1);
@@ -209,6 +221,8 @@ export function WeightWave({
     return () => {
       stopLoop();
       observer.disconnect();
+      resizeObserver?.disconnect();
+      window.removeEventListener("resize", measureCentres);
       motionQuery.removeEventListener("change", onMotionChange);
       interactiveEl.removeEventListener("pointermove", onPointerMove);
       interactiveEl.removeEventListener("pointermove", onPointerTouchMove);

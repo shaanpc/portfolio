@@ -500,10 +500,19 @@
 
 .about-marquee-left {
   animation: about-marquee-left var(--marquee-duration, 38s) linear infinite;
+  will-change: transform;
+  backface-visibility: hidden;
 }
 
 .about-marquee-right {
   animation: about-marquee-right var(--marquee-duration, 42s) linear infinite;
+  will-change: transform;
+  backface-visibility: hidden;
+}
+
+[data-marquee-paused="true"] .about-marquee-left,
+[data-marquee-paused="true"] .about-marquee-right {
+  animation-play-state: paused;
 }
 
 .mobile-hero-grid {
