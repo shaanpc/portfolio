@@ -219,6 +219,24 @@ export function getCoverImageStyle(pos?: Partial<CoverPosition> | null): CSSProp
   };
 }
 
+/**
+ * Returns responsive WebP srcSet/sizes for local project cover assets
+ * without altering original high-resolution paths or Supabase URLs.
+ */
+export function getResponsiveCoverProps(
+  src: string | undefined,
+  sizes: string,
+): { srcSet?: string; sizes?: string } {
+  if (!src) return {};
+  const match = src.match(/^(\/projects\/covers\/[^/?#]+)\.(png|jpe?g)$/i);
+  if (!match) return {};
+  const base = match[1];
+  return {
+    srcSet: `${base}-400.webp 400w, ${base}-800.webp 800w`,
+    sizes,
+  };
+}
+
 export function sanitizeRichTextHtml(html: string): string {
   if (!html) return "";
   return html

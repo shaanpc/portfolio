@@ -30,6 +30,76 @@ interface ProjectDetailProps {
   previewMode?: boolean;
 }
 
+function LazyEmbedFrame({
+  src,
+  title,
+  allow,
+  referrerPolicy,
+  aspectRatio,
+  bordered = false,
+}: {
+  src: string;
+  title: string;
+  allow?: string;
+  referrerPolicy?: string;
+  aspectRatio?: number;
+  bordered?: boolean;
+}) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [active, setActive] = useState<boolean>(() => {
+    if (typeof window === "undefined") return true;
+    return !("IntersectionObserver" in window);
+  });
+
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || !("IntersectionObserver" in window)) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry) setActive(entry.isIntersecting);
+      },
+      { rootMargin: "320px 0px" },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div
+      ref={containerRef}
+      style={aspectRatio ? { paddingTop: `${aspectRatio}%`, position: "relative" } : undefined}
+      className={`w-full overflow-hidden bg-surface ${bordered ? "border border-rule" : ""}`}
+    >
+      {active ? (
+        <iframe
+          src={src}
+          title={title}
+          loading="lazy"
+          allow={
+            allow ||
+            "autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share"
+          }
+          referrerPolicy={
+            (referrerPolicy as React.HTMLAttributeReferrerPolicy) ||
+            "strict-origin-when-cross-origin"
+          }
+          sandbox="allow-scripts allow-same-origin allow-popups allow-presentation"
+          allowFullScreen
+          className={
+            aspectRatio ? "absolute inset-0 h-full w-full border-0" : "aspect-video w-full border-0"
+          }
+        />
+      ) : (
+        <div
+          aria-hidden="true"
+          className={aspectRatio ? "absolute inset-0 bg-surface" : "aspect-video w-full bg-surface"}
+        />
+      )}
+    </div>
+  );
+}
+
 export function ProjectDetail({ works, projectSlug, previewMode = false }: ProjectDetailProps) {
   const idx = works.findIndex((w) => w.id === projectSlug);
   const work = idx >= 0 ? works[idx] : undefined;
@@ -272,35 +342,17 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
                       </div>
                     )}
                     {resolved.kind === "iframe" && (
-                      <div
-                        style={
+                      <LazyEmbedFrame
+                        src={resolved.src}
+                        title={block.title || `${work.title} ${block.type}`}
+                        allow={block.embedAllow}
+                        referrerPolicy={block.embedReferrerPolicy}
+                        aspectRatio={
                           block.type === "embed" && block.embedAspectRatio
-                            ? { paddingTop: `${block.embedAspectRatio}%`, position: "relative" }
+                            ? block.embedAspectRatio
                             : undefined
                         }
-                        className="w-full overflow-hidden bg-surface"
-                      >
-                        <iframe
-                          src={resolved.src}
-                          title={block.title || `${work.title} ${block.type}`}
-                          loading="lazy"
-                          allow={
-                            block.embedAllow ||
-                            "autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share"
-                          }
-                          referrerPolicy={
-                            (block.embedReferrerPolicy as React.HTMLAttributeReferrerPolicy) ||
-                            "strict-origin-when-cross-origin"
-                          }
-                          sandbox="allow-scripts allow-same-origin allow-popups allow-presentation"
-                          allowFullScreen
-                          className={
-                            block.type === "embed" && block.embedAspectRatio
-                              ? "absolute inset-0 h-full w-full border-0"
-                              : "aspect-video w-full border-0"
-                          }
-                        />
-                      </div>
+                      />
                     )}
                     {block.title && (
                       <figcaption className="px-4 text-xs text-muted-foreground">{block.title}</figcaption>
@@ -717,35 +769,18 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
                         </div>
                       )}
                       {resolved.kind === "iframe" && (
-                        <div
-                          style={
+                        <LazyEmbedFrame
+                          src={resolved.src}
+                          title={block.title || `${work.title} ${block.type}`}
+                          allow={block.embedAllow}
+                          referrerPolicy={block.embedReferrerPolicy}
+                          aspectRatio={
                             block.type === "embed" && block.embedAspectRatio
-                              ? { paddingTop: `${block.embedAspectRatio}%`, position: "relative" }
+                              ? block.embedAspectRatio
                               : undefined
                           }
-                          className="w-full overflow-hidden border border-rule bg-surface"
-                        >
-                          <iframe
-                            src={resolved.src}
-                            title={block.title || `${work.title} ${block.type}`}
-                            loading="lazy"
-                            allow={
-                              block.embedAllow ||
-                              "autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share"
-                            }
-                            referrerPolicy={
-                              (block.embedReferrerPolicy as React.HTMLAttributeReferrerPolicy) ||
-                              "strict-origin-when-cross-origin"
-                            }
-                            sandbox="allow-scripts allow-same-origin allow-popups allow-presentation"
-                            allowFullScreen
-                            className={
-                              block.type === "embed" && block.embedAspectRatio
-                                ? "absolute inset-0 h-full w-full border-0"
-                                : "aspect-video w-full border-0"
-                            }
-                          />
-                        </div>
+                          bordered
+                        />
                       )}
                       {block.title && (
                         <figcaption className="text-xs text-muted-foreground">

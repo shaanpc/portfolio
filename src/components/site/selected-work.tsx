@@ -16,6 +16,7 @@ import {
   fetchProjectLikeCounts,
   fetchVisitorLikedProjects,
   getCoverImageStyle,
+  getResponsiveCoverProps,
   subscribeToProjectLikes,
   toggleProjectLike,
   type Work,
@@ -440,6 +441,7 @@ const MobileMotionWorkCard = memo(function MobileMotionWorkCard({
               {work.imageSrc ? (
                 <img
                   src={work.imageSrc}
+                  {...getResponsiveCoverProps(work.imageSrc, "(max-width: 767px) 92vw, 720px")}
                   alt={`${work.title || "Project"}${work.subtitle ? ` — ${work.subtitle}` : ""}`}
                   loading={pos < 2 ? "eager" : "lazy"}
                   decoding="async"

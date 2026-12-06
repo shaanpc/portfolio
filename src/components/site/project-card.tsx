@@ -1,7 +1,8 @@
+import { memo } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
 import { saveListingScrollOrigin } from "@/lib/scroll-restore";
-import { getCoverImageStyle, type Work } from "@/lib/works";
+import { getCoverImageStyle, getResponsiveCoverProps, type Work } from "@/lib/works";
 import { Reveal } from "./scroll-reveal";
 
 interface ProjectCardProps {
@@ -11,7 +12,7 @@ interface ProjectCardProps {
   delay?: number;
 }
 
-export function ProjectCard({
+export const ProjectCard = memo(function ProjectCard({
   work,
   index,
   className,
@@ -30,8 +31,10 @@ export function ProjectCard({
         >
           <img
             src={work.imageSrc}
+            {...getResponsiveCoverProps(work.imageSrc, "(max-width: 639px) 46vw, (max-width: 1023px) 45vw, 30vw")}
             alt={`${work.title}${work.subtitle ? ` — ${work.subtitle}` : ""}`}
-            loading="lazy"
+            loading={index < 4 ? "eager" : "lazy"}
+            decoding="async"
             style={getCoverImageStyle(work.coverPosition)}
             className="block h-full w-full object-cover"
           />
@@ -79,4 +82,4 @@ export function ProjectCard({
       </article>
     </Reveal>
   );
-}
+});

@@ -1,6 +1,5 @@
-import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
+import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { DESIGNER_PROFILE } from "@/data/profile";
 import { cn } from "@/lib/utils";
 
 export interface NavItem {
@@ -136,13 +135,8 @@ export function SiteNav() {
 
       const anchor = Math.max(cachedNavHeight + 56, Math.min(260, viewportH * 0.34));
 
-      // Sort by current document top so section detection is always accurate
-      const ordered = [...sectionEls].sort(
-        (a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top,
-      );
-
       let current: NavItem["id"] = "overview";
-      for (const el of ordered) {
+      for (const el of sectionEls) {
         const rect = el.getBoundingClientRect();
         if (rect.top <= anchor && rect.bottom > cachedNavHeight + 16) {
           current = el.id as NavItem["id"];
@@ -150,7 +144,7 @@ export function SiteNav() {
       }
 
       if (visibleSet.size > 0 && current === "overview" && scrollY > 120) {
-        const firstVisible = ordered.find((el) => visibleSet.has(el.id));
+        const firstVisible = sectionEls.find((el) => visibleSet.has(el.id));
         if (firstVisible) current = firstVisible.id as NavItem["id"];
       }
 
@@ -282,17 +276,8 @@ export function SiteNav() {
       </div>
 
       {/* Desktop Header */}
-      <div className="mx-auto hidden h-20 max-w-[1360px] items-center justify-between px-4 sm:px-6 md:flex md:px-12 lg:px-16">
-        {/* Top-left Location Signature */}
-        <Link
-          to="/"
-          onClick={(e) => handleSectionLink(e as unknown as React.MouseEvent<HTMLAnchorElement>, "overview")}
-          className="animate-soft-enter text-sm font-normal tracking-[-0.01em] text-foreground transition-opacity duration-200 hover:opacity-70 focus-visible:outline-2 focus-visible:outline-foreground"
-        >
-          {DESIGNER_PROFILE.location}
-        </Link>
-
-        {/* Top-right Minimal Desktop Navbar with Smooth Sliding Active Dot */}
+      <div className="mx-auto hidden h-20 max-w-[1360px] items-center justify-center px-4 sm:px-6 md:flex md:px-12 lg:px-16">
+        {/* Centered Minimal Desktop Navbar with Smooth Sliding Active Dot */}
         <nav
           ref={navRef}
           aria-label="Primary"

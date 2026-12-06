@@ -7,6 +7,7 @@ import seedWorks from "@/data/works.json";
 import { useIsDesktop } from "@/lib/use-is-desktop";
 import {
   DEFAULT_ABOUT_BACKGROUND_ANIMATION,
+  getResponsiveCoverProps,
   siteSettingsQueryOptions,
   type Work,
 } from "@/lib/works";
@@ -116,6 +117,7 @@ export function AboutSection({ works }: AboutSectionProps) {
                   >
                     <img
                       src={src}
+                      {...getResponsiveCoverProps(src, "128px")}
                       alt=""
                       width={128}
                       height={80}

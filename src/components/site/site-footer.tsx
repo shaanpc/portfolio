@@ -147,7 +147,7 @@ export function SiteFooter() {
       id="contact"
       className="scroll-mt-16 border-t border-[var(--contact-rule)] bg-[var(--contact-bg)] transition-[background-color,color,border-color] duration-300 md:scroll-mt-4"
     >
-      <div className="mx-auto max-w-[1380px] px-6 pb-28 pt-20 md:px-14 md:pb-32 md:pt-28 lg:px-16">
+      <div className="mx-auto max-w-[1380px] px-6 pb-34 pt-20 md:px-14 md:pb-36 md:pt-28 lg:px-16">
         <div className="grid gap-10 md:grid-cols-12 md:items-start">
           <div className="md:col-span-7">
             <Reveal delay={0}>
@@ -184,7 +184,7 @@ export function SiteFooter() {
                     href={links.behance.trim()}
                     target="_blank"
                     rel="noreferrer"
-                    className="group inline-flex w-full items-center justify-between border-b border-[var(--contact-rule)] pb-2 text-sm font-medium text-[var(--contact-link)] transition-colors duration-300 hover:border-[var(--contact-accent)] hover:text-[var(--contact-accent)]"
+                    className="group inline-flex w-full items-center justify-between pb-2 text-sm font-medium text-[var(--contact-link)] transition-colors duration-300 hover:text-[var(--contact-accent)]"
                   >
                     <span>Behance Portfolio</span>
                     <ArrowUpRight
@@ -200,7 +200,7 @@ export function SiteFooter() {
                     href={links.contra.trim()}
                     target="_blank"
                     rel="noreferrer"
-                    className="group inline-flex w-full items-center justify-between border-b border-[var(--contact-rule)] pb-2 text-sm font-medium text-[var(--contact-link)] transition-colors duration-300 hover:border-[var(--contact-accent)] hover:text-[var(--contact-accent)]"
+                    className="group inline-flex w-full items-center justify-between pb-2 text-sm font-medium text-[var(--contact-link)] transition-colors duration-300 hover:text-[var(--contact-accent)]"
                   >
                     <span>Hire / Message on Contra</span>
                     <ArrowUpRight
@@ -215,13 +215,18 @@ export function SiteFooter() {
         </div>
 
         <Reveal delay={200}>
-          <div className="mt-16 border-t border-[var(--contact-rule)] pt-8 text-xs text-[var(--contact-footer)] transition-colors duration-300">
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <div className="mt-8 pt-4 text-[10px] text-[var(--contact-footer)] transition-colors duration-300 min-[390px]:text-[11px] sm:text-xs md:mt-10 md:pt-5">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 whitespace-nowrap sm:gap-x-4">
               <span>
                 © {year} {activeSettings.ownerName}
               </span>
               <span aria-hidden="true">·</span>
-              <span>{activeSettings.location}</span>
+              <a
+                href="mailto:connectshanpc@gmail.com"
+                className="transition-colors duration-200 hover:text-[var(--contact-heading)]"
+              >
+                connectshanpc@gmail.com
+              </a>
             </div>
           </div>
         </Reveal>
