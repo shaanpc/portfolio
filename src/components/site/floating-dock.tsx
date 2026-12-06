@@ -1,6 +1,7 @@
 import { ArrowUp, Mail, Moon, Sun } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState, type MouseEvent } from "react";
+import { useIsDesktop } from "@/lib/use-is-desktop";
 import {
   DEFAULT_SITE_SETTINGS,
   siteSettingsQueryOptions,
@@ -74,6 +75,7 @@ function InstagramIcon({ className }: { className?: string }) {
 }
 
 export function FloatingDock() {
+  const isDesktop = useIsDesktop();
   const [theme, setTheme] = useState<Theme>(() => readInitialTheme());
   const [atTop, setAtTop] = useState(true);
   const { data: settings } = useQuery(siteSettingsQueryOptions());
@@ -140,9 +142,13 @@ export function FloatingDock() {
         {/* Email icon */}
         {links.email.trim() && (
           <a
-            href={`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(links.email.trim())}`}
-            target="_blank"
-            rel="noopener noreferrer"
+            href={
+              isDesktop
+                ? `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(links.email.trim())}`
+                : `mailto:${links.email.trim()}`
+            }
+            target={isDesktop ? "_blank" : undefined}
+            rel={isDesktop ? "noopener noreferrer" : undefined}
             aria-label="Send an email"
             title={links.email.trim()}
             className={cn(iconButtonClass, "cursor-pointer")}

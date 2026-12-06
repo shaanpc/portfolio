@@ -2,12 +2,14 @@ import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { motion, useMotionValue, useReducedMotion, useSpring } from "framer-motion";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
+import { useIsDesktop } from "@/lib/use-is-desktop";
 import { DEFAULT_SITE_SETTINGS, siteSettingsQueryOptions } from "@/lib/works";
 import { Reveal } from "./scroll-reveal";
 
 const MAGNETIC_RADIUS = 170;
 
 function MagneticEmailCta({ email }: { email: string }) {
+  const isDesktop = useIsDesktop();
   const prefersReducedMotion = Boolean(useReducedMotion());
   const ref = useRef<HTMLAnchorElement | null>(null);
   const hoveredRef = useRef(false);
@@ -107,13 +109,15 @@ function MagneticEmailCta({ email }: { email: string }) {
   }
 
   const gmailHref = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(trimmedEmail)}&su=${encodeURIComponent("Let's work together!")}`;
+  const mailtoHref = `mailto:${trimmedEmail}?subject=${encodeURIComponent("Let's work together!")}`;
+  const ctaHref = isDesktop ? gmailHref : mailtoHref;
 
   return (
     <motion.a
       ref={ref}
-      href={gmailHref}
-      target="_blank"
-      rel="noopener noreferrer"
+      href={ctaHref}
+      target={isDesktop ? "_blank" : undefined}
+      rel={isDesktop ? "noopener noreferrer" : undefined}
       aria-label={`Send email to ${trimmedEmail}`}
       style={prefersReducedMotion ? undefined : { x, y, scale }}
       whileTap={prefersReducedMotion ? undefined : { scaleX: 0.96, scaleY: 0.93 }}
@@ -137,6 +141,7 @@ function MagneticEmailCta({ email }: { email: string }) {
 }
 
 export function SiteFooter() {
+  const isDesktop = useIsDesktop();
   const year = new Date().getFullYear();
   const { data: settings } = useQuery(siteSettingsQueryOptions());
   const activeSettings = settings ?? DEFAULT_SITE_SETTINGS;
@@ -200,7 +205,7 @@ export function SiteFooter() {
                     href={links.contra.trim()}
                     target="_blank"
                     rel="noreferrer"
-                    className="group inline-flex w-full items-center justify-between pb-2 text-sm font-medium text-[var(--contact-link)] transition-colors duration-300 hover:text-[var(--contact-accent)]"
+                    className="group inline-flex w-full items-center justify-between border-b border-[var(--contact-rule)] pb-2 text-sm font-medium text-[var(--contact-link)] transition-colors duration-300 hover:border-[var(--contact-accent)] hover:text-[var(--contact-accent)]"
                   >
                     <span>Hire / Message on Contra</span>
                     <ArrowUpRight
@@ -216,13 +221,21 @@ export function SiteFooter() {
 
         <Reveal delay={200}>
           <div className="mt-8 pt-4 text-[10px] text-[var(--contact-footer)] transition-colors duration-300 min-[390px]:text-[11px] sm:text-xs md:mt-10 md:pt-5">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 whitespace-nowrap sm:gap-x-4">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 whitespace-nowrap sm:gap-x-4 md:justify-between">
               <span>
                 © {year} {activeSettings.ownerName}
               </span>
-              <span aria-hidden="true">·</span>
+              <span aria-hidden="true" className="md:hidden">
+                ·
+              </span>
               <a
-                href="mailto:connectshanpc@gmail.com"
+                href={
+                  isDesktop
+                    ? "https://mail.google.com/mail/?view=cm&fs=1&to=connectshanpc%40gmail.com"
+                    : "mailto:connectshanpc@gmail.com"
+                }
+                target={isDesktop ? "_blank" : undefined}
+                rel={isDesktop ? "noopener noreferrer" : undefined}
                 className="transition-colors duration-200 hover:text-[var(--contact-heading)]"
               >
                 connectshanpc@gmail.com
