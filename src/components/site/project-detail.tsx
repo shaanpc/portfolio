@@ -69,7 +69,7 @@ function LazyEmbedFrame({
     <div
       ref={containerRef}
       style={aspectRatio ? { paddingTop: `${aspectRatio}%`, position: "relative" } : undefined}
-      className={`w-full overflow-hidden bg-surface ${bordered ? "border border-rule" : ""}`}
+      className={`w-full overflow-hidden ${bordered ? "border border-rule bg-surface" : "bg-transparent"}`}
     >
       {active ? (
         <iframe
@@ -341,7 +341,7 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
                   <figure
                     key={block.id}
                     style={{ marginTop: `${topMarginPx}px` }}
-                    className="w-full space-y-2"
+                    className="w-full"
                   >
                     {resolved.kind === "video" && (
                       <video src={resolved.src} controls className="aspect-video w-full bg-black" />
@@ -365,7 +365,7 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
                       />
                     )}
                     {block.title && (
-                      <figcaption className="px-4 text-xs text-muted-foreground">{block.title}</figcaption>
+                      <figcaption className="mt-2 px-4 text-xs text-muted-foreground">{block.title}</figcaption>
                     )}
                   </figure>
                 );
@@ -774,7 +774,7 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
                   <Reveal key={block.id} delay={50}>
                     <figure
                       style={{ marginTop: `${topMarginPx}px` }}
-                      className="w-full space-y-2.5"
+                      className="w-full"
                     >
                       {resolved.kind === "video" && (
                         <video
@@ -799,11 +799,11 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
                               ? block.embedAspectRatio
                               : undefined
                           }
-                          bordered
+                          bordered={block.type !== "embed"}
                         />
                       )}
                       {block.title && (
-                        <figcaption className="text-xs text-muted-foreground">
+                        <figcaption className="mt-2 text-xs text-muted-foreground">
                           {block.title}
                         </figcaption>
                       )}

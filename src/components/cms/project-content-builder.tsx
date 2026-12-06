@@ -336,7 +336,6 @@ function EmbedMediaModal({
       embedAspectRatio: parsed.aspectRatio,
       embedAllow: parsed.allow,
       embedReferrerPolicy: parsed.referrerPolicy,
-      ...(parsed.title ? { title: parsed.title } : {}),
     });
   }
 
@@ -645,7 +644,7 @@ function EmbedBlockCanvasItem({
                 ? { paddingTop: `${aspectPct}%`, position: "relative" }
                 : undefined
             }
-            className="w-full overflow-hidden bg-neutral-950"
+            className="w-full overflow-hidden bg-transparent"
           >
             <iframe
               src={resolved.src}
