@@ -392,6 +392,11 @@ const MobileMotionWorkCard = memo(function MobileMotionWorkCard({
   onLikeSynced,
 }: MobileMotionWorkCardProps) {
   const cardRef = useRef<HTMLDivElement | null>(null);
+  const [visible, setVisible] = useState<boolean>(() => {
+    if (prefersReducedMotion || typeof window === "undefined") return true;
+    return !("IntersectionObserver" in window);
+  });
+
   const {
     liked,
     displayCount,
@@ -400,29 +405,46 @@ const MobileMotionWorkCard = memo(function MobileMotionWorkCard({
     handleLikeClick,
   } = useProjectLike(work, false, initialLiked, onLikeSynced);
 
-  const { scrollYProgress } = useScroll({
-    target: cardRef,
-    offset: ["start end", "end start"],
-  });
+  useEffect(() => {
+    if (visible || prefersReducedMotion) return;
+    const el = cardRef.current;
+    if (!el) {
+      setVisible(true);
+      return;
+    }
 
-  const rotateX = useTransform(scrollYProgress, [0, 0.22, 0.46, 0.54, 0.78, 1], [34, 24, 0, 0, -20, -28]);
-  const rotateZ = useTransform(scrollYProgress, [0, 0.22, 0.46, 0.54, 0.78, 1], [-18, -13, 0, 0, 11, 15]);
-  const scale = useTransform(scrollYProgress, [0, 0.22, 0.46, 0.54, 0.78, 1], [0.82, 0.88, 1, 1, 0.89, 0.84]);
-  const opacity = useTransform(scrollYProgress, [0, 0.38, 0.62, 1], [0.35, 1, 1, 0.35]);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setVisible(true);
+            observer.disconnect();
+            break;
+          }
+        }
+      },
+      { threshold: 0.08, rootMargin: "0px 0px -24px 0px" },
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [prefersReducedMotion, visible]);
 
   const num = work.projectNumber || String(pos + 1).padStart(2, "0");
 
   return (
-    <div ref={cardRef} style={{ perspective: "780px" }} className="relative z-10">
-      <motion.article
+    <div ref={cardRef} className="relative z-10">
+      <article
         style={
           prefersReducedMotion
             ? undefined
             : {
-                rotateX,
-                rotateZ,
-                scale,
-                transformOrigin: "center center",
+                transform: visible
+                  ? "perspective(900px) translate3d(0, 0, 0) rotateX(0deg) rotateZ(0deg) scale(1)"
+                  : "perspective(900px) translate3d(0, 16px, 0) rotateX(10deg) rotateZ(-3deg) scale(0.96)",
+                opacity: visible ? 1 : 0,
+                transition:
+                  "transform 450ms cubic-bezier(0.22, 1, 0.36, 1), opacity 380ms cubic-bezier(0.22, 1, 0.36, 1)",
               }
         }
         className="group"
@@ -435,10 +457,7 @@ const MobileMotionWorkCard = memo(function MobileMotionWorkCard({
         >
           {/* Opaque backing without drop shadow ensures the vertical rope stays strictly behind the card */}
           <div className="relative aspect-[4/4.2] w-full overflow-hidden rounded-[22px] bg-[var(--color-section-alt)]">
-            <motion.div
-              style={prefersReducedMotion ? undefined : { opacity }}
-              className="h-full w-full bg-[#141413]"
-            >
+            <div className="h-full w-full bg-[#141413]">
               {work.imageSrc ? (
                 <img
                   src={work.imageSrc}
@@ -453,15 +472,12 @@ const MobileMotionWorkCard = memo(function MobileMotionWorkCard({
                   No cover image
                 </div>
               )}
-            </motion.div>
+            </div>
           </div>
         </Link>
 
         {/* Editorial metadata underneath card (transparent so rope & travelling glow stay visible in the gap) */}
-        <motion.div
-          style={prefersReducedMotion ? undefined : { opacity }}
-          className="mt-3.5 px-1"
-        >
+        <div className="mt-3.5 px-1">
           <div className="flex items-start justify-between gap-3">
             <Link
               to="/work/$projectSlug"
@@ -503,8 +519,8 @@ const MobileMotionWorkCard = memo(function MobileMotionWorkCard({
           <p className="mt-1 pl-[calc(1.5rem+0.75rem)] font-label text-[10px] tracking-[0.09em] text-muted-foreground">
             {work.subtitle || work.category}
           </p>
-        </motion.div>
-      </motion.article>
+        </div>
+      </article>
     </div>
   );
 });
