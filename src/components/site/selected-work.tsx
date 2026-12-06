@@ -404,10 +404,10 @@ function MobileMotionWorkCard({
     offset: ["start end", "end start"],
   });
 
-  const rotateX = useTransform(scrollYProgress, [0, 0.38, 0.62, 1], [12, 0, 0, -10]);
-  const rotateZ = useTransform(scrollYProgress, [0, 0.38, 0.62, 1], [-2.2, 0, 0, 2]);
-  const scale = useTransform(scrollYProgress, [0, 0.38, 0.62, 1], [0.9, 1, 1, 0.92]);
-  const opacity = useTransform(scrollYProgress, [0, 0.35, 0.65, 1], [0.32, 1, 1, 0.32]);
+  const rotateX = useTransform(scrollYProgress, [0, 0.36, 0.64, 1], [16, 0, 0, -14]);
+  const rotateZ = useTransform(scrollYProgress, [0, 0.36, 0.64, 1], [-5, 0, 0, 4.5]);
+  const scale = useTransform(scrollYProgress, [0, 0.36, 0.64, 1], [0.86, 1, 1, 0.88]);
+  const opacity = useTransform(scrollYProgress, [0, 0.32, 0.68, 1], [0.35, 1, 1, 0.35]);
 
   const num = work.projectNumber || String(pos + 1).padStart(2, "0");
 
@@ -543,9 +543,9 @@ function MobileWorksFeed({
         >
           <motion.div
             style={{ top: glowTop }}
-            className="absolute left-1/2 h-44 w-[2px] -translate-x-1/2 rounded-full bg-gradient-to-b from-transparent via-[#ff6b45] to-transparent shadow-[0_0_16px_3px_rgba(255,107,69,0.75)]"
+            className="absolute left-1/2 h-44 w-[2px] -translate-x-1/2 rounded-full bg-gradient-to-b from-transparent via-[#3b82f6] to-[#6366f1] shadow-[0_0_14px_2px_rgba(59,130,246,0.7)]"
           >
-            <span className="absolute inset-y-8 left-0 w-px bg-gradient-to-b from-transparent via-white/90 to-transparent" />
+            <span className="absolute inset-y-6 left-0 w-px bg-gradient-to-b from-transparent via-[#93c5fd] to-transparent" />
           </motion.div>
         </div>
       )}
