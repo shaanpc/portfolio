@@ -48,42 +48,53 @@ function Index() {
       {/* Hero — Minimalist Monochrome Studio Composition matching Reference */}
       <section
         id="overview"
-        className="mx-auto flex max-w-[1360px] flex-col justify-start overflow-x-clip px-4 pb-0 pt-2 sm:px-6 md:px-12 md:pt-6 lg:min-h-[calc(100vh-5rem)] lg:justify-between lg:px-16"
+        className="relative mx-auto flex min-h-0 max-w-[1360px] flex-col justify-center overflow-x-clip px-6 pb-14 pt-12 md:min-h-[calc(100vh-5rem)] md:justify-end md:px-12 md:pb-0 md:pt-6 lg:justify-between lg:px-16"
       >
-        <div className="grid content-start gap-5 sm:gap-6 lg:min-h-[calc(100vh-5.5rem)] lg:flex-1 lg:grid-cols-12 lg:items-stretch lg:gap-8">
+        {/* Subtle grid background on phone (< 768px) only */}
+        <div
+          aria-hidden="true"
+          className="mobile-hero-grid pointer-events-none absolute inset-0 z-0 md:hidden"
+        />
+
+        <div className="relative z-10 grid flex-1 items-stretch gap-6 sm:gap-8 lg:min-h-[calc(100vh-5.5rem)] lg:grid-cols-12 lg:gap-8">
           {/* Left Typographic Identity (Vertically Balanced) + Bottom-Left Description */}
-          <div className="flex flex-col justify-start gap-4 pb-0 pt-2 sm:gap-6 sm:pt-6 lg:col-span-6 lg:justify-between lg:gap-8 lg:pb-[180px] lg:pt-[200px] xl:pb-[196px] xl:pt-[215px]">
-            <h1 className="font-hero text-[clamp(1.75rem,7.2vw,2.35rem)] font-medium uppercase leading-[1.06] tracking-[-0.015em] text-foreground sm:text-[clamp(2.1rem,5vw,4.45rem)]">
-              <span className="block overflow-hidden">
-                <span className="animate-hero-line block">SHAN</span>
-              </span>
-              <span className="mt-2 block overflow-hidden text-[#767676] sm:mt-3.5">
-                <span
-                  className="animate-hero-line block"
-                  style={{ animationDelay: "90ms" }}
-                >
-                  MOHAMMED PC
+          <div className="flex flex-col justify-start gap-7 pb-0 pt-2 md:justify-between md:gap-10 md:pb-2 md:pt-10 lg:col-span-6 lg:gap-8 lg:pb-[180px] lg:pt-[200px] xl:pb-[196px] xl:pt-[215px]">
+            <div className="space-y-2.5 md:space-y-0">
+              <p className="animate-soft-enter text-lg font-normal tracking-[-0.01em] text-muted-foreground/70 md:hidden">
+                Hey!!
+              </p>
+              <h1 className="font-hero text-[clamp(1.85rem,7.2vw,2.45rem)] font-medium uppercase leading-[1.06] tracking-[-0.015em] text-foreground sm:text-[clamp(2.1rem,5vw,4.45rem)]">
+                <span className="block overflow-hidden">
+                  <span className="animate-hero-line block">SHAN</span>
                 </span>
-              </span>
-            </h1>
+                <span className="mt-2 block overflow-hidden text-[#767676] sm:mt-3.5">
+                  <span
+                    className="animate-hero-line block"
+                    style={{ animationDelay: "90ms" }}
+                  >
+                    MOHAMMED PC
+                  </span>
+                </span>
+              </h1>
+            </div>
 
             <div className="animate-soft-enter" style={{ animationDelay: "200ms" }}>
-              <p className="max-w-[260px] text-[15px] font-normal leading-[1.6] text-foreground/85">
+              <p className="max-w-[290px] text-[15px] font-normal leading-[1.55] text-foreground/65 md:max-w-[260px] md:leading-[1.6] md:text-foreground/85">
                 Graphic design, visual
-                <br />
+                <br className="hidden md:inline" />{" "}
                 identities and creative
-                <br />
+                <br className="hidden md:inline" />{" "}
                 concepts
               </p>
             </div>
           </div>
 
-          {/* Right Portrait Cutout (object-contain) with Smooth Bottom White Gradient Fade */}
+          {/* Right Portrait Cutout (hidden on phone < 768px, preserved on tablet/laptop/desktop) */}
           <div
-            className="-mt-14 flex min-w-0 w-full items-end justify-end self-end min-[400px]:-mt-20 sm:-mt-28 md:-mt-36 lg:col-span-6 lg:mt-0 lg:justify-end lg:pb-0 lg:pr-0 animate-soft-enter"
+            className="hidden min-w-0 w-full items-end justify-end self-end md:flex lg:col-span-6 lg:mt-0 lg:justify-end lg:pb-0 lg:pr-0 animate-soft-enter"
             style={{ animationDelay: "140ms" }}
           >
-            <div className="relative flex h-[270px] w-full min-w-0 translate-x-3 items-end justify-end min-[400px]:h-[310px] sm:h-[420px] sm:translate-x-4 md:h-[480px] lg:h-[clamp(600px,90vh,860px)] lg:justify-end lg:-translate-y-[80px] lg:translate-x-[112px] xl:-translate-y-[85px] xl:translate-x-[150px]">
+            <div className="relative flex h-[480px] w-full min-w-0 items-end justify-end lg:h-[clamp(600px,90vh,860px)] lg:justify-end lg:-translate-y-[80px] lg:translate-x-[112px] xl:-translate-y-[85px] xl:translate-x-[150px]">
               {/* Light theme portrait */}
               <img
                 src="/shan-portrait.png"
