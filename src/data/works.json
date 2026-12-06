@@ -127,13 +127,13 @@
     "contentBlocks": [],
     "behanceUrl": "https://www.behance.net/gallery/256860059/Dot-To-Dot-Event-branding",
     "contraUrl": "https://contra.com/p/XEElQFU7-dot-to-dot-event-branding",
-    "featured": false,
+    "featured": true,
     "status": "published",
     "sortOrder": 1,
     "projectNumber": "02",
     "likesCount": 0,
     "createdAt": "2026-11-30T17:21:01.205Z",
-    "updatedAt": "2026-11-30T17:21:02.473Z"
+    "updatedAt": "2026-12-06T10:19:53.695Z"
   },
   {
     "id": "plug-packaging-design",
@@ -155,12 +155,13 @@
     "contentBlocks": [],
     "behanceUrl": "https://www.behance.net/gallery/254051627/Plug-Packaging-design",
     "contraUrl": "https://contra.com/p/vLO2PROk-plug-packaging-design",
-    "featured": false,
+    "featured": true,
     "status": "published",
     "sortOrder": 2,
     "projectNumber": "03",
     "likesCount": 0,
-    "updatedAt": "2026-11-30T11:17:08.043Z"
+    "createdAt": "2026-12-06T10:19:57.910Z",
+    "updatedAt": "2026-12-06T10:19:57.910Z"
   },
   {
     "id": "philips-trimmer",
@@ -190,13 +191,13 @@
     ],
     "contentBlocks": [],
     "behanceUrl": "https://www.behance.net/gallery/254721883/Philips-Social-media-carousel",
-    "featured": false,
+    "featured": true,
     "status": "published",
     "sortOrder": 3,
     "projectNumber": "04",
     "likesCount": 0,
     "createdAt": "2026-11-30T11:17:08.042Z",
-    "updatedAt": "2026-11-30T11:17:28.271Z"
+    "updatedAt": "2026-12-06T10:20:01.060Z"
   },
   {
     "id": "max-builders-branding",
@@ -218,12 +219,13 @@
     "contentBlocks": [],
     "behanceUrl": "https://www.behance.net/gallery/255201235/Max-Builders-Branding",
     "contraUrl": "https://contra.com/p/ObPkcmoU-max-builders-brand-identity",
-    "featured": false,
+    "featured": true,
     "status": "published",
     "sortOrder": 4,
     "projectNumber": "05",
     "likesCount": 0,
-    "updatedAt": "2026-11-30T11:17:08.043Z"
+    "createdAt": "2026-12-06T10:20:05.011Z",
+    "updatedAt": "2026-12-06T10:20:05.011Z"
   },
   {
     "id": "traditional-keralam-sweet-campaign",
@@ -317,12 +319,13 @@
     "imageSrc": "/projects/covers/fevicol-social-media-ad.png",
     "contentBlocks": [],
     "behanceUrl": "https://www.behance.net/gallery/258792687/Fevicol-social-media-ad",
-    "featured": false,
+    "featured": true,
     "status": "published",
     "sortOrder": 9,
     "projectNumber": "10",
     "likesCount": 0,
-    "updatedAt": "2026-11-30T11:17:08.043Z"
+    "createdAt": "2026-12-06T10:20:08.309Z",
+    "updatedAt": "2026-12-06T10:20:08.309Z"
   },
   {
     "id": "happydent-ad",

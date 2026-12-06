@@ -404,15 +404,15 @@ function MobileMotionWorkCard({
     offset: ["start end", "end start"],
   });
 
-  const rotateX = useTransform(scrollYProgress, [0, 0.36, 0.64, 1], [16, 0, 0, -14]);
-  const rotateZ = useTransform(scrollYProgress, [0, 0.36, 0.64, 1], [-5, 0, 0, 4.5]);
-  const scale = useTransform(scrollYProgress, [0, 0.36, 0.64, 1], [0.86, 1, 1, 0.88]);
-  const opacity = useTransform(scrollYProgress, [0, 0.32, 0.68, 1], [0.35, 1, 1, 0.35]);
+  const rotateX = useTransform(scrollYProgress, [0, 0.22, 0.46, 0.54, 0.78, 1], [34, 24, 0, 0, -20, -28]);
+  const rotateZ = useTransform(scrollYProgress, [0, 0.22, 0.46, 0.54, 0.78, 1], [-18, -13, 0, 0, 11, 15]);
+  const scale = useTransform(scrollYProgress, [0, 0.22, 0.46, 0.54, 0.78, 1], [0.82, 0.88, 1, 1, 0.89, 0.84]);
+  const opacity = useTransform(scrollYProgress, [0, 0.38, 0.62, 1], [0.35, 1, 1, 0.35]);
 
   const num = work.projectNumber || String(pos + 1).padStart(2, "0");
 
   return (
-    <div ref={cardRef} style={{ perspective: "900px" }} className="relative z-10">
+    <div ref={cardRef} style={{ perspective: "780px" }} className="relative z-10">
       <motion.article
         style={
           prefersReducedMotion
@@ -433,8 +433,8 @@ function MobileMotionWorkCard({
           aria-label={`Open project: ${work.title}`}
           className="block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
         >
-          {/* Opaque backing ensures the vertical rope stays strictly behind the card */}
-          <div className="relative aspect-[4/4.2] w-full overflow-hidden rounded-[22px] bg-[var(--color-section-alt)] shadow-[0_22px_50px_-18px_rgba(0,0,0,0.45),0_8px_20px_-6px_rgba(0,0,0,0.2)]">
+          {/* Opaque backing without drop shadow ensures the vertical rope stays strictly behind the card */}
+          <div className="relative aspect-[4/4.2] w-full overflow-hidden rounded-[22px] bg-[var(--color-section-alt)]">
             <motion.div
               style={prefersReducedMotion ? undefined : { opacity }}
               className="h-full w-full bg-[#141413]"
@@ -456,10 +456,10 @@ function MobileMotionWorkCard({
           </div>
         </Link>
 
-        {/* Editorial metadata underneath card (opaque background masks the rope behind text too) */}
+        {/* Editorial metadata underneath card (transparent so rope & travelling glow stay visible in the gap) */}
         <motion.div
           style={prefersReducedMotion ? undefined : { opacity }}
-          className="mt-4 bg-[var(--color-section-alt)] px-1 py-1"
+          className="mt-3.5 px-1"
         >
           <div className="flex items-start justify-between gap-3">
             <Link
@@ -524,28 +524,45 @@ function MobileWorksFeed({
   const feedRef = useRef<HTMLDivElement | null>(null);
   const { scrollYProgress } = useScroll({
     target: feedRef,
-    offset: ["start 0.5", "end 0.5"],
+    offset: ["start 0.72", "end 0.28"],
   });
-  const glowTop = useTransform(scrollYProgress, [0, 1], ["0%", "calc(100% - 11rem)"]);
+  // Pure % units ensure smooth 60fps interpolation from first card to last card
+  const glowTop = useTransform(scrollYProgress, [0, 1], ["-6%", "94%"]);
+  const glowOpacity = useTransform(scrollYProgress, [0, 0.06, 0.94, 1], [0, 1, 1, 0]);
 
   return (
     <div ref={feedRef} className="relative mx-auto max-w-[540px] px-4 pb-8 pt-2 md:hidden">
-      {/* Base vertical rope behind all cards (z-0) */}
+      {/* Base vertical connecting path behind all cards (z-0) */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-y-4 left-1/2 z-0 w-px -translate-x-1/2 bg-gradient-to-b from-transparent via-foreground/15 to-transparent"
       />
-      {/* Scroll-driven traveling rope glow passing card by card (z-0, behind cards) */}
+      {/* Single continuous scroll-driven travelling glow along the connecting path */}
       {!prefersReducedMotion && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-4 left-1/2 z-0 w-6 -translate-x-1/2 overflow-hidden"
+          className="pointer-events-none absolute inset-y-4 left-1/2 z-0 w-5 -translate-x-1/2 overflow-hidden"
         >
           <motion.div
-            style={{ top: glowTop }}
-            className="absolute left-1/2 h-44 w-[2px] -translate-x-1/2 rounded-full bg-gradient-to-b from-transparent via-[#3b82f6] to-[#6366f1] shadow-[0_0_14px_2px_rgba(59,130,246,0.7)]"
+            style={{ top: glowTop, opacity: glowOpacity, willChange: "top, opacity" }}
+            className="absolute left-1/2 h-48 w-4 -translate-x-1/2"
           >
-            <span className="absolute inset-y-6 left-0 w-px bg-gradient-to-b from-transparent via-[#93c5fd] to-transparent" />
+            {/* Softly diffused orange aura blended along the rope */}
+            <span
+              style={{
+                background:
+                  "linear-gradient(to bottom, transparent 0%, rgba(255, 106, 0, 0.25) 28%, rgba(255, 106, 0, 0.65) 50%, rgba(255, 106, 0, 0.25) 72%, transparent 100%)",
+              }}
+              className="absolute inset-y-0 left-1/2 w-[3px] -translate-x-1/2 rounded-full blur-[3.5px]"
+            />
+            {/* Seamless 1px core integrated right into the rope */}
+            <span
+              style={{
+                background:
+                  "linear-gradient(to bottom, transparent 0%, rgba(224, 90, 57, 0.45) 25%, rgba(255, 120, 40, 0.95) 50%, rgba(224, 90, 57, 0.45) 75%, transparent 100%)",
+              }}
+              className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2"
+            />
           </motion.div>
         </div>
       )}
