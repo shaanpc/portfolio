@@ -164,13 +164,8 @@ export function AboutSection({ works }: AboutSectionProps) {
             ref={cardRef}
             className="rounded-[18px] border border-[var(--color-section-card-border)] bg-[var(--color-section-card)]/[0.97] px-4 py-5 shadow-[0_14px_38px_-6px_rgba(0,0,0,0.09),0_4px_14px_-2px_rgba(0,0,0,0.05)] dark:shadow-[0_18px_44px_-8px_rgba(0,0,0,0.55)] sm:rounded-[28px] sm:px-12 sm:py-14 md:bg-[var(--color-section-card)]/92 md:px-16 md:py-16 md:backdrop-blur-md lg:px-20 lg:py-20"
           >
-            {/* Subtle section label */}
-            <Reveal variant="fade" delay={40}>
-              <p className="font-label text-[10px] text-primary sm:text-xs">About</p>
-            </Reveal>
-
             {/* Interactive Weight Wave Prominent Line */}
-            <Reveal variant="up" delay={90} className="mt-2.5 overflow-x-clip sm:mt-4">
+            <Reveal variant="up" delay={90} className="overflow-x-clip">
               <div id="about-heading">
                 <WeightWave
                   as="h2"

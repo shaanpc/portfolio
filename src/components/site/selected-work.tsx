@@ -750,13 +750,10 @@ export function SelectedWork({ works, archiveCount }: SelectedWorkProps) {
       <div className="mx-auto max-w-[1360px] px-6 pb-8 pt-20 md:px-12 md:pb-10 md:pt-28 lg:px-16">
         <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <div className="max-w-2xl">
-            <Reveal variant="fade">
-              <p className="font-label text-primary">SELECTED WORKS</p>
-            </Reveal>
             <Reveal variant="up" delay={70}>
               <h2
                 id="selected-works-heading"
-                className="mt-3 font-heading text-3xl font-medium tracking-[-0.025em] text-foreground sm:text-4xl md:text-5xl"
+                className="font-heading text-3xl font-medium tracking-[-0.025em] text-foreground sm:text-4xl md:text-5xl"
               >
                 Things I&apos;ve Created.
               </h2>

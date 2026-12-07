@@ -155,12 +155,7 @@ export function SiteFooter() {
       <div className="mx-auto max-w-[1380px] px-6 pb-34 pt-20 md:px-14 md:pb-36 md:pt-28 lg:px-16">
         <div className="grid gap-10 md:grid-cols-12 md:items-start">
           <div className="md:col-span-7">
-            <Reveal delay={0}>
-              <p className="font-label text-[var(--contact-accent)] transition-colors duration-300">
-                Contact
-              </p>
-            </Reveal>
-            <h2 className="mt-4 font-heading text-4xl font-medium leading-[1.06] text-[var(--contact-heading)] transition-colors duration-300 sm:text-5xl md:text-6xl">
+            <h2 className="font-heading text-4xl font-medium leading-[1.06] text-[var(--contact-heading)] transition-colors duration-300 sm:text-5xl md:text-6xl">
               <Reveal delay={80}>
                 What shall we{" "}
                 <span className="text-[var(--contact-muted)] transition-colors duration-300">
