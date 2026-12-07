@@ -1,9 +1,11 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { AboutSection } from "@/components/site/about-section";
+import { JsonLd } from "@/components/site/json-ld";
 import { Reveal } from "@/components/site/scroll-reveal";
 import { SelectedWork } from "@/components/site/selected-work";
 import { DESIGNER_PROFILE } from "@/data/profile";
+import { buildHomeJsonLd, DEFAULT_OG_IMAGE, SITE_NAME, SITE_URL } from "@/lib/seo";
 import { useIsDesktop } from "@/lib/use-is-desktop";
 import { useRestoreListingScroll } from "@/lib/scroll-restore";
 import {
@@ -16,21 +18,36 @@ import {
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Shan pc — Graphic Designer & Visual Storyteller" },
+      { title: `${SITE_NAME} — Graphic Designer & Visual Storyteller` },
       {
         name: "description",
         content:
-          "Portfolio of Shan pc — independent graphic designer in Kozhikode, India working across brand identity, packaging, illustration, ad campaigns, and photo manipulation.",
+          "Portfolio of Shan Mohammed PC — independent graphic designer in Kozhikode, India working across brand identity, packaging design, illustration, ad campaigns, and photo manipulation.",
       },
-      { property: "og:title", content: "Shan pc — Graphic Designer & Visual Storyteller" },
+      { property: "og:site_name", content: SITE_NAME },
+      { property: "og:title", content: `${SITE_NAME} — Graphic Designer & Visual Storyteller` },
       {
         property: "og:description",
         content:
-          "Brand identity, packaging design, illustrated storytelling, social media campaigns, and photo manipulation by Shan pc.",
+          "Brand identity, packaging design, illustrated storytelling, social media campaigns, and photo manipulation by Shan Mohammed PC.",
       },
       { property: "og:type", content: "website" },
+      { property: "og:url", content: `${SITE_URL}/` },
+      { property: "og:image", content: DEFAULT_OG_IMAGE },
+      {
+        property: "og:image:alt",
+        content: "Shan Mohammed PC — Graphic Designer & Visual Storyteller",
+      },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: `${SITE_NAME} — Graphic Designer & Visual Storyteller` },
+      {
+        name: "twitter:description",
+        content:
+          "Brand identity, packaging design, illustrated storytelling, social media campaigns, and photo manipulation by Shan Mohammed PC.",
+      },
+      { name: "twitter:image", content: DEFAULT_OG_IMAGE },
     ],
+    links: [{ rel: "canonical", href: `${SITE_URL}/` }],
   }),
   loader: async ({ context }) => {
     await Promise.all([
@@ -49,6 +66,7 @@ function Index() {
 
   return (
     <main>
+      <JsonLd data={buildHomeJsonLd()} />
       {/* Hero — Minimalist Monochrome Studio Composition matching Reference */}
       <section
         id="overview"
@@ -145,7 +163,7 @@ function Index() {
           <div className="grid gap-12 md:grid-cols-12">
             <div className="md:col-span-4">
               <Reveal>
-                <p className="font-label text-primary">03 / Skills &amp; Expertise</p>
+                <p className="font-label text-primary">Skills &amp; Expertise</p>
               </Reveal>
               <Reveal delay={60}>
                 <h2 className="mt-3 font-heading text-3xl font-medium text-foreground sm:text-4xl">
@@ -156,6 +174,15 @@ function Index() {
                 <p className="mt-4 max-w-xs text-sm leading-relaxed text-muted-foreground">
                   Helping startups, brands and creators look the way they deserve to look.
                 </p>
+                <div className="mt-6">
+                  <Link
+                    to="/work"
+                    className="inline-flex items-center gap-1.5 border-b border-foreground/40 pb-0.5 text-xs font-medium text-foreground transition-colors hover:border-primary hover:text-primary"
+                  >
+                    <span>Browse all design projects</span>
+                    <span aria-hidden="true">-&gt;</span>
+                  </Link>
+                </div>
               </Reveal>
             </div>
 
@@ -164,18 +191,46 @@ function Index() {
                 {DESIGNER_PROFILE.capabilities.map((cap, idx) => (
                   <li key={cap.title}>
                     <Reveal delay={Math.min(idx * 50, 250)}>
-                      <div className="grid gap-3 py-6 sm:grid-cols-12 sm:items-center sm:gap-6">
-                        <span className="font-label text-[11px] text-muted-foreground sm:col-span-1">
+                      <div className="grid gap-3 py-6 sm:grid-cols-12 sm:items-start sm:gap-6">
+                        <span className="font-label pt-1 text-[11px] text-muted-foreground sm:col-span-1">
                           {String(idx + 1).padStart(2, "0")}
                         </span>
                         <div className="sm:col-span-5">
                           <h3 className="font-heading text-xl font-medium text-foreground">
                             {cap.title}
                           </h3>
+                          <p className="mt-1.5 text-xs font-medium text-foreground/80">
+                            {cap.summary}
+                          </p>
+                          <p className="mt-1 text-xs leading-relaxed text-muted-foreground/85">
+                            For {cap.audience.charAt(0).toLowerCase() + cap.audience.slice(1)}
+                          </p>
                         </div>
-                        <p className="text-sm leading-relaxed text-muted-foreground sm:col-span-6">
-                          {cap.detail}
-                        </p>
+                        <div className="space-y-2 sm:col-span-6">
+                          <p className="text-sm leading-relaxed text-muted-foreground">
+                            {cap.detail}
+                          </p>
+                          <p className="text-xs leading-relaxed text-muted-foreground/80">
+                            <span className="font-medium text-foreground/80">Deliverables:</span>{" "}
+                            {cap.deliverables}
+                          </p>
+                          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-0.5">
+                            <Link
+                              to="/work"
+                              search={{ category: cap.category }}
+                              className="font-label text-[11px] text-primary transition-opacity hover:opacity-80"
+                            >
+                              Explore {cap.category}
+                            </Link>
+                            <Link
+                              to="/work/$projectSlug"
+                              params={{ projectSlug: cap.featuredSlug }}
+                              className="font-label text-[11px] text-muted-foreground transition-colors hover:text-foreground"
+                            >
+                              Case study: {cap.examples.split(",")[0]}
+                            </Link>
+                          </div>
+                        </div>
                       </div>
                     </Reveal>
                   </li>

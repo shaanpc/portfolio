@@ -154,7 +154,15 @@ function buildProjectPayload(w: Work, idx: number, categoryId?: string | null) {
     behance_url: w.behanceUrl ?? null,
     contra_url: w.contraUrl ?? null,
     content_blocks: normalizeContentBlocks(w.contentBlocks ?? []),
-    content_styles: normalizeProjectStyles(w.contentStyles ?? DEFAULT_PROJECT_STYLES),
+    content_styles: normalizeProjectStyles({
+      ...(w.contentStyles ?? DEFAULT_PROJECT_STYLES),
+      seo: {
+        seoTitle: w.seoTitle,
+        seoDescription: w.seoDescription,
+        seoImage: w.seoImage,
+        coverAlt: w.coverAlt,
+      },
+    }),
     status: w.status === "draft" ? "draft" : "published",
     is_featured: Boolean(w.featured),
     display_order: typeof w.sortOrder === "number" ? w.sortOrder : idx,

@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /pcsha
+Disallow: /studio
+Disallow: /stacking-cards
+Disallow: /api/
+
+Sitemap: https://shanpcdesigner.com/sitemap.xml

@@ -63,11 +63,19 @@ export interface ContentBlock {
   title?: string;
 }
 
+export interface ProjectSeoMeta {
+  seoTitle?: string;
+  seoDescription?: string;
+  seoImage?: string;
+  coverAlt?: string;
+}
+
 export interface ProjectStyles {
   imageSpacing: number;
   imageLayout: "full" | "contained";
   imageBackground: "none" | "surface" | "dark";
   embedGap?: "none" | "default";
+  seo?: ProjectSeoMeta;
 }
 
 export const DEFAULT_PROJECT_STYLES: ProjectStyles = {
@@ -103,6 +111,10 @@ export interface Work {
   sortOrder?: number;
   projectNumber?: string;
   likesCount?: number;
+  seoTitle?: string;
+  seoDescription?: string;
+  seoImage?: string;
+  coverAlt?: string;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -682,6 +694,18 @@ export function normalizeProjectStyles(raw: unknown): ProjectStyles {
     typeof s.imageSpacing === "number" && Number.isFinite(s.imageSpacing)
       ? Math.max(0, Math.min(80, Math.round(s.imageSpacing)))
       : DEFAULT_PROJECT_STYLES.imageSpacing;
+  const rawSeo =
+    s.seo && typeof s.seo === "object" ? (s.seo as Partial<ProjectSeoMeta>) : undefined;
+  const seo: ProjectSeoMeta | undefined = rawSeo
+    ? {
+        ...(rawSeo.seoTitle?.trim() ? { seoTitle: rawSeo.seoTitle.trim() } : {}),
+        ...(rawSeo.seoDescription?.trim() ? { seoDescription: rawSeo.seoDescription.trim() } : {}),
+        ...(rawSeo.seoImage?.trim() ? { seoImage: rawSeo.seoImage.trim() } : {}),
+        ...(rawSeo.coverAlt?.trim() ? { coverAlt: rawSeo.coverAlt.trim() } : {}),
+      }
+    : undefined;
+  const hasSeo = Boolean(seo && Object.keys(seo).length > 0);
+
   return {
     imageSpacing: spacing,
     imageLayout: s.imageLayout === "full" ? "full" : "contained",
@@ -690,6 +714,7 @@ export function normalizeProjectStyles(raw: unknown): ProjectStyles {
         ? s.imageBackground
         : "none",
     embedGap: s.embedGap === "default" ? "default" : "none",
+    ...(hasSeo ? { seo } : {}),
   };
 }
 
@@ -734,6 +759,10 @@ export function normalizeWork(raw: Partial<Work>, fallbackIndex = 0): Work {
     sortOrder: typeof raw.sortOrder === "number" ? raw.sortOrder : fallbackIndex,
     projectNumber: raw.projectNumber?.trim() || undefined,
     likesCount: typeof raw.likesCount === "number" ? Math.max(0, raw.likesCount) : 0,
+    seoTitle: raw.seoTitle?.trim() || contentStyles?.seo?.seoTitle || undefined,
+    seoDescription: raw.seoDescription?.trim() || contentStyles?.seo?.seoDescription || undefined,
+    seoImage: raw.seoImage?.trim() || contentStyles?.seo?.seoImage || undefined,
+    coverAlt: raw.coverAlt?.trim() || contentStyles?.seo?.coverAlt || undefined,
     createdAt: raw.createdAt,
     updatedAt: raw.updatedAt,
   };

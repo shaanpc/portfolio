@@ -11,6 +11,7 @@ import {
 import { ArrowRight, ThumbsUp } from "lucide-react";
 import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { saveListingScrollOrigin } from "@/lib/scroll-restore";
+import { getProjectCoverAlt } from "@/lib/seo";
 import { useIsDesktop } from "@/lib/use-is-desktop";
 import {
   fetchProjectLikeCounts,
@@ -179,7 +180,7 @@ export function WorksCoverCard({
       {work.imageSrc ? (
         <img
           src={work.imageSrc}
-          alt={`${work.title || "Project"}${work.subtitle ? ` — ${work.subtitle}` : ""}`}
+          alt={getProjectCoverAlt(work)}
           loading={eager ? "eager" : "lazy"}
           style={getCoverImageStyle(work.coverPosition)}
           className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.02]"
@@ -442,7 +443,7 @@ const MobileMotionWorkCard = memo(function MobileMotionWorkCard({
                 <img
                   src={work.imageSrc}
                   {...getResponsiveCoverProps(work.imageSrc, "(max-width: 767px) 92vw, 720px")}
-                  alt={`${work.title || "Project"}${work.subtitle ? ` — ${work.subtitle}` : ""}`}
+                  alt={getProjectCoverAlt(work)}
                   loading={pos < 2 ? "eager" : "lazy"}
                   decoding="async"
                   style={getCoverImageStyle(work.coverPosition)}

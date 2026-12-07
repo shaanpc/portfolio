@@ -13,6 +13,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { readListingOrigin } from "@/lib/scroll-restore";
+import { buildProjectJsonLd } from "@/lib/seo";
 import {
   DEFAULT_PROJECT_STYLES,
   extractGalleryFromBlocks,
@@ -21,6 +22,7 @@ import {
   type ContentBlock,
   type Work,
 } from "@/lib/works";
+import { JsonLd } from "./json-ld";
 import { ProjectNavigation } from "./project-navigation";
 import { Reveal } from "./scroll-reveal";
 
@@ -192,6 +194,7 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
 
   return (
     <main className="w-full pb-28 md:mx-auto md:max-w-[1360px] md:px-12 md:pb-24 md:pt-8 lg:px-16 2xl:max-w-[1680px]">
+      {!previewMode && <JsonLd data={buildProjectJsonLd(work)} />}
       {/* Mobile-only (< 768px) Immersive Editorial Project Detail */}
       <div className="md:hidden">
         {/* Floating circular back button */}
@@ -258,7 +261,7 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
                     >
                       <img
                         src={block.imageUrl}
-                        alt={block.caption || `${work.title} — image ${blockIdx + 1}`}
+                        alt={block.caption || `${work.title} — ${work.category} plate ${blockIdx + 1}`}
                         loading={blockIdx < 2 ? "eager" : "lazy"}
                         decoding="async"
                         className="block h-auto w-full object-contain"
@@ -690,7 +693,7 @@ export function ProjectDetail({ works, projectSlug, previewMode = false }: Proje
                       >
                         <img
                           src={block.imageUrl}
-                          alt={block.caption || `${work.title} — image ${blockIdx + 1}`}
+                          alt={block.caption || `${work.title} — ${work.category} plate ${blockIdx + 1}`}
                           loading="lazy"
                           className={`block ${imgMaxWidthClass} h-auto object-contain`}
                         />

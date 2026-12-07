@@ -22,7 +22,8 @@
       "/projects/gallery/Z6bFvPkv-traces-illustrated-storybook/slide-03.webp",
       "/projects/gallery/Z6bFvPkv-traces-illustrated-storybook/slide-04.webp",
       "/projects/gallery/Z6bFvPkv-traces-illustrated-storybook/slide-05.webp",
-      "/projects/gallery/Z6bFvPkv-traces-illustrated-storybook/slide-06.webp"
+      "/projects/gallery/Z6bFvPkv-traces-illustrated-storybook/slide-06.webp",
+      "/uploads/1796581507427-output_screenshot-png.png"
     ],
     "contentBlocks": [
       {
@@ -103,22 +104,28 @@
         "title": ""
       },
       {
-        "id": "blk-1796579151647-pp4jb",
-        "type": "gif",
+        "id": "blk-1796581490351-25pwc",
+        "type": "embed",
         "order": 7,
-        "imageUrl": "",
-        "caption": "",
         "textVariant": "paragraph",
         "textAlign": "left",
         "gridColumns": 2,
-        "mediaKind": "video"
+        "mediaKind": "video",
+        "embedUrl": "https://player.vimeo.com/video/1213231316?autopause=0&player_id=0&app_id=58479&autoplay=1&muted=1&loop=1",
+        "embedProvider": "vimeo",
+        "embedAspectRatio": 36.46,
+        "embedAllow": "autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share",
+        "embedReferrerPolicy": "strict-origin-when-cross-origin",
+        "title": ""
       },
       {
-        "id": "blk-1796579162312-3v555",
-        "type": "gif",
+        "id": "blk-1796581499936-ilejr",
+        "type": "image",
         "order": 8,
-        "imageUrl": "",
+        "imageUrl": "/uploads/1796581507427-output_screenshot-png.png",
         "caption": "",
+        "imageLayout": "full-width",
+        "horizontalPadding": 48,
         "textVariant": "paragraph",
         "textAlign": "left",
         "gridColumns": 2,
@@ -139,7 +146,7 @@
     "projectNumber": "01",
     "likesCount": 0,
     "createdAt": "2026-11-30T17:20:54.686Z",
-    "updatedAt": "2026-12-06T17:46:04.144Z"
+    "updatedAt": "2026-12-06T18:25:18.286Z"
   },
   {
     "id": "dot-to-dot-event-branding",

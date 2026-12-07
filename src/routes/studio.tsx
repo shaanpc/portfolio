@@ -31,6 +31,12 @@ interface StudioSearch {
 }
 
 export const Route = createFileRoute("/studio")({
+  head: () => ({
+    meta: [
+      { title: "Studio — Shan Mohammed PC" },
+      { name: "robots", content: "noindex, nofollow" },
+    ],
+  }),
   validateSearch: (search: Record<string, unknown>): StudioSearch => ({
     edit: typeof search.edit === "string" ? search.edit : undefined,
   }),

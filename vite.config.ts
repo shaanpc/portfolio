@@ -105,7 +105,7 @@ function attachCmsMiddlewares(middlewares: Connect.Server, rootDir: string) {
   const worksFile = path.resolve(rootDir, "src/data/works.json");
   const metaFile = path.resolve(rootDir, "src/data/cms-meta.json");
   const uploadsDir = path.resolve(rootDir, "public/uploads");
-  const adminPassword = process.env.CMS_ADMIN_PASSWORD || "pcsha2026";
+  const adminPassword = process.env.CMS_ADMIN_PASSWORD || "pcshan@123";
 
   const readWorks = (): Record<string, unknown>[] => {
     try {
@@ -131,6 +131,32 @@ function attachCmsMiddlewares(middlewares: Connect.Server, rootDir: string) {
       return DEFAULT_META;
     }
   };
+
+  middlewares.use("/sitemap.xml", async (req, res, next) => {
+    if (req.method !== "GET" && req.method !== "HEAD") {
+      next();
+      return;
+    }
+    try {
+      const mod = await import("./api/sitemap.ts");
+      await mod.default(req, res);
+    } catch {
+      const works = readWorks().filter((w) => w.status !== "draft" && typeof w.id === "string");
+      const urls = [
+        `  <url>\n    <loc>https://shanpcdesigner.com/</loc>\n    <changefreq>weekly</changefreq>\n    <priority>1.0</priority>\n  </url>`,
+        `  <url>\n    <loc>https://shanpcdesigner.com/work</loc>\n    <changefreq>weekly</changefreq>\n    <priority>0.9</priority>\n  </url>`,
+        ...works.map(
+          (w) =>
+            `  <url>\n    <loc>https://shanpcdesigner.com/work/${encodeURIComponent(String(w.id))}</loc>\n    <changefreq>monthly</changefreq>\n    <priority>0.8</priority>\n  </url>`,
+        ),
+      ].join("\n");
+      res.statusCode = 200;
+      res.setHeader("Content-Type", "application/xml; charset=utf-8");
+      res.end(
+        `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`,
+      );
+    }
+  });
 
   middlewares.use("/api/cms/login", async (req, res, next) => {
     if (req.method !== "POST") {

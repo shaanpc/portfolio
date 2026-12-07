@@ -1631,6 +1631,70 @@ function PcshaCmsPage() {
                       className="h-4 w-4 accent-neutral-950"
                     />
                   </label>
+
+                  <div className="space-y-3 rounded-lg border border-neutral-200 bg-neutral-50/60 p-3.5">
+                    <div>
+                      <p className="text-xs font-semibold text-neutral-900">
+                        SEO &amp; Social Sharing (Optional)
+                      </p>
+                      <p className="text-[11px] text-neutral-500">
+                        Leave blank to automatically generate from title, description, and cover image.
+                      </p>
+                    </div>
+                    <label className="block">
+                      <span className="text-xs font-medium text-neutral-700">SEO Title</span>
+                      <input
+                        type="text"
+                        value={draft.seoTitle ?? ""}
+                        onChange={(e) => setDraft({ ...draft, seoTitle: e.target.value })}
+                        placeholder={`${draft.title || "Project Title"} — ${draft.category || "Design"} | Shan Mohammed PC`}
+                        className="mt-1 w-full rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-xs outline-none focus:border-neutral-950"
+                      />
+                    </label>
+                    <label className="block">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-medium text-neutral-700">
+                          SEO Meta Description
+                        </span>
+                        <span className="font-mono text-[10px] text-neutral-400">
+                          {(draft.seoDescription ?? "").trim().length}/160
+                        </span>
+                      </div>
+                      <textarea
+                        rows={2}
+                        value={draft.seoDescription ?? ""}
+                        onChange={(e) => setDraft({ ...draft, seoDescription: e.target.value })}
+                        placeholder="Concise 140–160 character summary for search engines and link previews..."
+                        className="mt-1 w-full rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-xs outline-none focus:border-neutral-950"
+                      />
+                    </label>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <label className="block">
+                        <span className="text-xs font-medium text-neutral-700">
+                          Social Sharing Image (OG Image)
+                        </span>
+                        <input
+                          type="text"
+                          value={draft.seoImage ?? ""}
+                          onChange={(e) => setDraft({ ...draft, seoImage: e.target.value })}
+                          placeholder="Defaults to project cover image"
+                          className="mt-1 w-full rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-xs outline-none focus:border-neutral-950"
+                        />
+                      </label>
+                      <label className="block">
+                        <span className="text-xs font-medium text-neutral-700">
+                          Cover Image Alt Text
+                        </span>
+                        <input
+                          type="text"
+                          value={draft.coverAlt ?? ""}
+                          onChange={(e) => setDraft({ ...draft, coverAlt: e.target.value })}
+                          placeholder={`${draft.title || "Project"} — ${draft.category || "Design"}`}
+                          className="mt-1 w-full rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-xs outline-none focus:border-neutral-950"
+                        />
+                      </label>
+                    </div>
+                  </div>
                 </div>
 
                 {/* A. Main Cover Image & Positioning */}
