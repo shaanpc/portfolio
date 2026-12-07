@@ -25,6 +25,7 @@ export const DESIGNER_PROFILE = {
   capabilities: [
     {
       title: "Graphic Design",
+      shortDetail: "Posters, typographic compositions, print collateral & visual systems",
       category: "Branding & Identity",
       featuredSlug: "dot-to-dot-event-branding",
       summary: "Typographic posters, event collateral, and visual communication systems.",
@@ -36,6 +37,7 @@ export const DESIGNER_PROFILE = {
     },
     {
       title: "Branding & Identity",
+      shortDetail: "Logotypes, monograms, event branding, signage & brand guidelines",
       category: "Branding & Identity",
       featuredSlug: "max-builders-branding",
       summary: "Cohesive brand identities built around distinctive logotypes and signage.",
@@ -47,6 +49,7 @@ export const DESIGNER_PROFILE = {
     },
     {
       title: "Illustration & Visual Storytelling",
+      shortDetail: "Sketchbook-to-digital narrative series, character illustration & storybooks",
       category: "Visual Storytelling",
       featuredSlug: "traces",
       summary: "Sketchbook-to-digital narrative illustration and illustrated storybooks.",
@@ -58,6 +61,7 @@ export const DESIGNER_PROFILE = {
     },
     {
       title: "Packaging Design",
+      shortDetail: "Structural box concepts, dieline presentation, foil & Spot UV finishes",
       category: "Packaging Design",
       featuredSlug: "plug-packaging-design",
       summary: "Structural packaging concepts and shelf-ready print finish direction.",
@@ -69,6 +73,7 @@ export const DESIGNER_PROFILE = {
     },
     {
       title: "Social Media & Ad Campaigns",
+      shortDetail: "Conceptual carousels, visual metaphor campaigns & festive brand ads",
       category: "Ad Campaigns",
       featuredSlug: "dyson-social-media-campaign",
       summary: "Concept-driven ad visuals and multi-slide social media carousels.",
@@ -80,6 +85,7 @@ export const DESIGNER_PROFILE = {
     },
     {
       title: "Photo Manipulation",
+      shortDetail: "Cinematic compositing, lighting integration, color grading & surreal scenes",
       category: "Photo Manipulation",
       featuredSlug: "ratatouille-manipulation",
       summary: "Cinematic Adobe Photoshop compositing, lighting, and surreal scenes.",

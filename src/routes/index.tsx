@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { AboutSection } from "@/components/site/about-section";
 import { JsonLd } from "@/components/site/json-ld";
@@ -174,15 +174,6 @@ function Index() {
                 <p className="mt-4 max-w-xs text-sm leading-relaxed text-muted-foreground">
                   Helping startups, brands and creators look the way they deserve to look.
                 </p>
-                <div className="mt-6">
-                  <Link
-                    to="/work"
-                    className="inline-flex items-center gap-1.5 border-b border-foreground/40 pb-0.5 text-xs font-medium text-foreground transition-colors hover:border-primary hover:text-primary"
-                  >
-                    <span>Browse all design projects</span>
-                    <span aria-hidden="true">-&gt;</span>
-                  </Link>
-                </div>
               </Reveal>
             </div>
 
@@ -191,46 +182,18 @@ function Index() {
                 {DESIGNER_PROFILE.capabilities.map((cap, idx) => (
                   <li key={cap.title}>
                     <Reveal delay={Math.min(idx * 50, 250)}>
-                      <div className="grid gap-3 py-6 sm:grid-cols-12 sm:items-start sm:gap-6">
-                        <span className="font-label pt-1 text-[11px] text-muted-foreground sm:col-span-1">
+                      <div className="grid gap-3 py-6 sm:grid-cols-12 sm:items-center sm:gap-6">
+                        <span className="font-label text-[11px] text-muted-foreground sm:col-span-1">
                           {String(idx + 1).padStart(2, "0")}
                         </span>
                         <div className="sm:col-span-5">
                           <h3 className="font-heading text-xl font-medium text-foreground">
                             {cap.title}
                           </h3>
-                          <p className="mt-1.5 text-xs font-medium text-foreground/80">
-                            {cap.summary}
-                          </p>
-                          <p className="mt-1 text-xs leading-relaxed text-muted-foreground/85">
-                            For {cap.audience.charAt(0).toLowerCase() + cap.audience.slice(1)}
-                          </p>
                         </div>
-                        <div className="space-y-2 sm:col-span-6">
-                          <p className="text-sm leading-relaxed text-muted-foreground">
-                            {cap.detail}
-                          </p>
-                          <p className="text-xs leading-relaxed text-muted-foreground/80">
-                            <span className="font-medium text-foreground/80">Deliverables:</span>{" "}
-                            {cap.deliverables}
-                          </p>
-                          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-0.5">
-                            <Link
-                              to="/work"
-                              search={{ category: cap.category }}
-                              className="font-label text-[11px] text-primary transition-opacity hover:opacity-80"
-                            >
-                              Explore {cap.category}
-                            </Link>
-                            <Link
-                              to="/work/$projectSlug"
-                              params={{ projectSlug: cap.featuredSlug }}
-                              className="font-label text-[11px] text-muted-foreground transition-colors hover:text-foreground"
-                            >
-                              Case study: {cap.examples.split(",")[0]}
-                            </Link>
-                          </div>
-                        </div>
+                        <p className="text-sm leading-relaxed text-muted-foreground sm:col-span-6">
+                          {cap.shortDetail}
+                        </p>
                       </div>
                     </Reveal>
                   </li>
