@@ -162,8 +162,11 @@ function Index() {
         <div className="mx-auto max-w-[1360px] px-6 py-20 md:px-12 md:py-28 lg:px-16">
           <div className="grid gap-12 md:grid-cols-12">
             <div className="md:col-span-4">
+              <Reveal>
+                <p className="font-label normal-case text-primary">Skills &amp; Expertise</p>
+              </Reveal>
               <Reveal delay={60}>
-                <h2 className="font-heading text-3xl font-medium text-foreground sm:text-4xl">
+                <h2 className="mt-3 font-heading text-3xl font-medium text-foreground sm:text-4xl">
                   Services
                 </h2>
               </Reveal>
