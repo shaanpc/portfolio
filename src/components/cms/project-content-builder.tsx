@@ -27,7 +27,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { deleteCmsStorageFile, uploadCmsImage } from "@/lib/cms";
+import { deleteCmsStorageFile, uploadCmsImage, uploadCmsVideo } from "@/lib/cms";
 import {
   DEFAULT_PROJECT_STYLES,
   parseEmbedCode,
@@ -463,6 +463,25 @@ function EmbedBlockPreview({
       ? block.embedAspectRatio
       : 56.25;
 
+  const [videoUploading, setVideoUploading] = useState(false);
+  const [videoProgress, setVideoProgress] = useState(0);
+  const [videoError, setVideoError] = useState<string | null>(null);
+
+  async function handleVideoSelect(file: File | null) {
+    if (!file) return;
+    setVideoError(null);
+    setVideoUploading(true);
+    setVideoProgress(0);
+    try {
+      const url = await uploadCmsVideo(file, setVideoProgress);
+      onUpdate({ embedUrl: url, mediaKind: "video" });
+    } catch (err) {
+      setVideoError(err instanceof Error ? err.message : "Video upload failed");
+    } finally {
+      setVideoUploading(false);
+    }
+  }
+
   return (
     <div className="space-y-3">
       {block.type === "embed" && (
@@ -486,6 +505,36 @@ function EmbedBlockPreview({
             </button>
           )}
         </div>
+      )}
+
+      {block.type === "media" && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2">
+          <div className="text-[11px] text-neutral-600">
+            Upload MP4/WebM/MOV directly to ImageKit (max 25 MB) or paste a YouTube/Vimeo URL below.
+          </div>
+          <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-neutral-950 px-3 py-1.5 text-xs font-medium text-white hover:bg-neutral-800">
+            <Plus className="h-3.5 w-3.5" />
+            <span>{videoUploading ? `Uploading ${videoProgress}%…` : "Upload Video"}</span>
+            <input
+              type="file"
+              accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"
+              disabled={videoUploading}
+              onChange={(e) => {
+                const f = e.target.files?.[0] ?? null;
+                void handleVideoSelect(f).finally(() => {
+                  e.target.value = "";
+                });
+              }}
+              className="sr-only"
+            />
+          </label>
+        </div>
+      )}
+
+      {videoError && (
+        <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+          {videoError}
+        </p>
       )}
 
       <div className="grid gap-3 sm:grid-cols-2">

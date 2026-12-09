@@ -1,0 +1,1149 @@
+{
+  "generatedAt": "2026-12-09T06:21:09.815Z",
+  "imagekitMaxBytes": 26214400,
+  "assets": {
+    "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/covers/1796463140031-coveree.png": {
+      "originalUrl": "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/covers/1796463140031-coveree.png",
+      "bucket": "portfolio-images",
+      "storagePath": "projects/covers/1796463140031-coveree.png",
+      "fileName": "1796463140031-coveree.png",
+      "imagekitFolder": "/projects/covers",
+      "projectSlugs": [
+        "traces"
+      ],
+      "references": [
+        "projects.cover_image_url:traces"
+      ],
+      "status": "verified",
+      "size": 1621374,
+      "mime": "image/png",
+      "imagekitUrl": "https://ik.imagekit.io/n7e2dbkldx/projects/covers/1796463140031-coveree.png",
+      "imagekitFileId": "6b18f355ead997d09a8b9209",
+      "error": null,
+      "migratedAt": "2026-12-09T06:21:12.886Z"
+    },
+    "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/1796463026040-mock1-4x.png": {
+      "originalUrl": "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/1796463026040-mock1-4x.png",
+      "bucket": "portfolio-images",
+      "storagePath": "projects/gallery/1796463026040-mock1-4x.png",
+      "fileName": "1796463026040-mock1-4x.png",
+      "imagekitFolder": "/projects/gallery",
+      "projectSlugs": [
+        "traces"
+      ],
+      "references": [
+        "projects.content_blocks[1].imageUrl:traces",
+        "project_images(gallery):4b8b5077-6d4e-462b-b6d6-986878753262"
+      ],
+      "status": "skipped_over_limit",
+      "size": 27205057,
+      "mime": "image/png",
+      "error": "Exceeds ImageKit 25 MB (26214400 bytes) upload limit (25.94 MB)"
+    },
+    "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/1796486843655-mock2-copy-4x-100.jpg": {
+      "originalUrl": "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/1796486843655-mock2-copy-4x-100.jpg",
+      "bucket": "portfolio-images",
+      "storagePath": "projects/gallery/1796486843655-mock2-copy-4x-100.jpg",
+      "fileName": "1796486843655-mock2-copy-4x-100.jpg",
+      "imagekitFolder": "/projects/gallery",
+      "projectSlugs": [
+        "traces"
+      ],
+      "references": [
+        "projects.content_blocks[3].imageUrl:traces",
+        "project_images(gallery):c7b6df75-4d6b-4775-89aa-69bbf53c34dd"
+      ],
+      "status": "skipped_over_limit",
+      "size": 46086309,
+      "mime": "image/jpeg",
+      "error": "Exceeds ImageKit 25 MB (26214400 bytes) upload limit (43.95 MB)"
+    },
+    "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/covers/dyson-social-media-campaign/dyson-social-media-campaign.png": {
+      "originalUrl": "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/covers/dyson-social-media-campaign/dyson-social-media-campaign.png",
+      "bucket": "portfolio-images",
+      "storagePath": "projects/covers/dyson-social-media-campaign/dyson-social-media-campaign.png",
+      "fileName": "dyson-social-media-campaign.png",
+      "imagekitFolder": "/projects/covers/dyson-social-media-campaign",
+      "projectSlugs": [
+        "dyson-social-media-campaign"
+      ],
+      "references": [
+        "projects.cover_image_url:dyson-social-media-campaign"
+      ],
+      "status": "verified",
+      "size": 794526,
+      "mime": "image/png",
+      "imagekitUrl": "https://ik.imagekit.io/n7e2dbkldx/projects/covers/dyson-social-media-campaign/dyson-social-media-campaign.png",
+      "imagekitFileId": "6b18f358ead997d09a8b9faf",
+      "error": null,
+      "migratedAt": "2026-12-09T06:21:15.450Z"
+    },
+    "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/1796572189670-artboard-21-4x.png": {
+      "originalUrl": "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/1796572189670-artboard-21-4x.png",
+      "bucket": "portfolio-images",
+      "storagePath": "projects/gallery/1796572189670-artboard-21-4x.png",
+      "fileName": "1796572189670-artboard-21-4x.png",
+      "imagekitFolder": "/projects/gallery",
+      "projectSlugs": [
+        "dyson-social-media-campaign"
+      ],
+      "references": [
+        "projects.content_blocks[0].imageUrl:dyson-social-media-campaign",
+        "project_images(gallery):cfa44977-9533-48a2-a61d-d499653f5d3e"
+      ],
+      "status": "verified",
+      "size": 1495921,
+      "mime": "image/png",
+      "imagekitUrl": "https://ik.imagekit.io/n7e2dbkldx/projects/gallery/1796572189670-artboard-21-4x.png",
+      "imagekitFileId": "6b18f35aead997d09a8babf2",
+      "error": null,
+      "migratedAt": "2026-12-09T06:21:19.024Z"
+    },
+    "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/1796572207648-artboard-31-4x.png": {
+      "originalUrl": "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/1796572207648-artboard-31-4x.png",
+      "bucket": "portfolio-images",
+      "storagePath": "projects/gallery/1796572207648-artboard-31-4x.png",
+      "fileName": "1796572207648-artboard-31-4x.png",
+      "imagekitFolder": "/projects/gallery",
+      "projectSlugs": [
+        "dyson-social-media-campaign"
+      ],
+      "references": [
+        "projects.content_blocks[1].imageUrl:dyson-social-media-campaign",
+        "project_images(gallery):d4f40057-458f-4b12-8ef8-8ac8eceef17e"
+      ],
+      "status": "verified",
+      "size": 3207298,
+      "mime": "image/png",
+      "imagekitUrl": "https://ik.imagekit.io/n7e2dbkldx/projects/gallery/1796572207648-artboard-31-4x.png",
+      "imagekitFileId": "6b18f35eead997d09a8bb9d0",
+      "error": null,
+      "migratedAt": "2026-12-09T06:21:22.837Z"
+    },
+    "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/1796657671089-artboard-41-4x.png": {
+      "originalUrl": "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/1796657671089-artboard-41-4x.png",
+      "bucket": "portfolio-images",
+      "storagePath": "projects/gallery/1796657671089-artboard-41-4x.png",
+      "fileName": "1796657671089-artboard-41-4x.png",
+      "imagekitFolder": "/projects/gallery",
+      "projectSlugs": [
+        "dyson-social-media-campaign"
+      ],
+      "references": [
+        "projects.content_blocks[2].imageUrl:dyson-social-media-campaign",
+        "project_images(gallery):fb831188-048d-47be-98f2-cd0a84f72772"
+      ],
+      "status": "verified",
+      "size": 10835985,
+      "mime": "image/png",
+      "imagekitUrl": "https://ik.imagekit.io/n7e2dbkldx/projects/gallery/1796657671089-artboard-41-4x.png",
+      "imagekitFileId": "6b18f364ead997d09a8bcdf6",
+      "error": null,
+      "migratedAt": "2026-12-09T06:21:30.606Z"
+    },
+    "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/covers/plug-packaging-design/plug-packaging-design.jpg": {
+      "originalUrl": "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/covers/plug-packaging-design/plug-packaging-design.jpg",
+      "bucket": "portfolio-images",
+      "storagePath": "projects/covers/plug-packaging-design/plug-packaging-design.jpg",
+      "fileName": "plug-packaging-design.jpg",
+      "imagekitFolder": "/projects/covers/plug-packaging-design",
+      "projectSlugs": [
+        "plug-packaging-design"
+      ],
+      "references": [
+        "projects.cover_image_url:plug-packaging-design"
+      ],
+      "status": "verified",
+      "size": 214317,
+      "mime": "image/jpeg",
+      "imagekitUrl": "https://ik.imagekit.io/n7e2dbkldx/projects/covers/plug-packaging-design/plug-packaging-design.jpg",
+      "imagekitFileId": "6b18f369ead997d09a8be98a",
+      "error": null,
+      "migratedAt": "2026-12-09T06:21:33.067Z"
+    },
+    "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/plug-packaging-design/slide-01.webp": {
+      "originalUrl": "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/plug-packaging-design/slide-01.webp",
+      "bucket": "portfolio-images",
+      "storagePath": "projects/gallery/plug-packaging-design/slide-01.webp",
+      "fileName": "slide-01.webp",
+      "imagekitFolder": "/projects/gallery/plug-packaging-design",
+      "projectSlugs": [
+        "plug-packaging-design"
+      ],
+      "references": [
+        "projects.content_blocks[0].imageUrl:plug-packaging-design",
+        "project_images(gallery):f0355bfd-3255-4db6-8e03-fca281158dbe"
+      ],
+      "status": "verified",
+      "size": 89236,
+      "mime": "image/webp",
+      "imagekitUrl": "https://ik.imagekit.io/n7e2dbkldx/projects/gallery/plug-packaging-design/slide-01.webp",
+      "imagekitFileId": "6b18f36cead997d09a8bf134",
+      "error": null,
+      "migratedAt": "2026-12-09T06:21:35.685Z"
+    },
+    "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/plug-packaging-design/slide-02.webp": {
+      "originalUrl": "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/plug-packaging-design/slide-02.webp",
+      "bucket": "portfolio-images",
+      "storagePath": "projects/gallery/plug-packaging-design/slide-02.webp",
+      "fileName": "slide-02.webp",
+      "imagekitFolder": "/projects/gallery/plug-packaging-design",
+      "projectSlugs": [
+        "plug-packaging-design"
+      ],
+      "references": [
+        "projects.content_blocks[1].imageUrl:plug-packaging-design",
+        "project_images(gallery):589daa3b-e737-443a-8c06-fde742f15ace"
+      ],
+      "status": "verified",
+      "size": 164166,
+      "mime": "image/webp",
+      "imagekitUrl": "https://ik.imagekit.io/n7e2dbkldx/projects/gallery/plug-packaging-design/slide-02.webp",
+      "imagekitFileId": "6b18f36eead997d09a8bf9d5",
+      "error": null,
+      "migratedAt": "2026-12-09T06:21:38.078Z"
+    },
+    "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/plug-packaging-design/slide-03.webp": {
+      "originalUrl": "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/plug-packaging-design/slide-03.webp",
+      "bucket": "portfolio-images",
+      "storagePath": "projects/gallery/plug-packaging-design/slide-03.webp",
+      "fileName": "slide-03.webp",
+      "imagekitFolder": "/projects/gallery/plug-packaging-design",
+      "projectSlugs": [
+        "plug-packaging-design"
+      ],
+      "references": [
+        "projects.content_blocks[2].imageUrl:plug-packaging-design",
+        "project_images(gallery):c39cc883-d068-4c27-9f96-e3043fbfa16e"
+      ],
+      "status": "verified",
+      "size": 171604,
+      "mime": "image/webp",
+      "imagekitUrl": "https://ik.imagekit.io/n7e2dbkldx/projects/gallery/plug-packaging-design/slide-03.webp",
+      "imagekitFileId": "6b18f371ead997d09a8c019c",
+      "error": null,
+      "migratedAt": "2026-12-09T06:21:40.648Z"
+    },
+    "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/1796654278889-artboard-5-4x-100.jpg": {
+      "originalUrl": "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/1796654278889-artboard-5-4x-100.jpg",
+      "bucket": "portfolio-images",
+      "storagePath": "projects/gallery/1796654278889-artboard-5-4x-100.jpg",
+      "fileName": "1796654278889-artboard-5-4x-100.jpg",
+      "imagekitFolder": "/projects/gallery",
+      "projectSlugs": [
+        "plug-packaging-design"
+      ],
+      "references": [
+        "projects.content_blocks[3].imageUrl:plug-packaging-design",
+        "project_images(gallery):cd654120-ef68-456b-8922-de13003889de"
+      ],
+      "status": "verified",
+      "size": 11877135,
+      "mime": "image/jpeg",
+      "error": null,
+      "imagekitUrl": "https://ik.imagekit.io/n7e2dbkldx/projects/gallery/1796654278889-artboard-5-4x-100.jpg?tr=orig-true",
+      "imagekitFileId": "6b18f375ead997d09a8c15fc",
+      "migratedAt": "2026-12-09T06:26:40.333Z"
+    },
+    "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/plug-packaging-design/slide-04.webp": {
+      "originalUrl": "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/plug-packaging-design/slide-04.webp",
+      "bucket": "portfolio-images",
+      "storagePath": "projects/gallery/plug-packaging-design/slide-04.webp",
+      "fileName": "slide-04.webp",
+      "imagekitFolder": "/projects/gallery/plug-packaging-design",
+      "projectSlugs": [
+        "plug-packaging-design"
+      ],
+      "references": [
+        "projects.content_blocks[4].imageUrl:plug-packaging-design",
+        "project_images(gallery):11c0a7e0-aa98-41b4-b909-e3f23bd4fba0"
+      ],
+      "status": "verified",
+      "size": 160692,
+      "mime": "image/webp",
+      "imagekitUrl": "https://ik.imagekit.io/n7e2dbkldx/projects/gallery/plug-packaging-design/slide-04.webp",
+      "imagekitFileId": "6b18f379ead997d09a8c26ed",
+      "error": null,
+      "migratedAt": "2026-12-09T06:21:48.417Z"
+    },
+    "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/covers/philips-trimmer/1796036884090-philips-social-media-carousel.png": {
+      "originalUrl": "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/covers/philips-trimmer/1796036884090-philips-social-media-carousel.png",
+      "bucket": "portfolio-images",
+      "storagePath": "projects/covers/philips-trimmer/1796036884090-philips-social-media-carousel.png",
+      "fileName": "1796036884090-philips-social-media-carousel.png",
+      "imagekitFolder": "/projects/covers/philips-trimmer",
+      "projectSlugs": [
+        "philips-trimmer"
+      ],
+      "references": [
+        "projects.cover_image_url:philips-trimmer"
+      ],
+      "status": "verified",
+      "size": 6867895,
+      "mime": "image/png",
+      "imagekitUrl": "https://ik.imagekit.io/n7e2dbkldx/projects/covers/philips-trimmer/1796036884090-philips-social-media-carousel.png",
+      "imagekitFileId": "6b18f37cead997d09a8c32fe",
+      "error": null,
+      "migratedAt": "2026-12-09T06:21:51.549Z"
+    },
+    "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/philips-trimmer/1796037413893-slide-01.webp": {
+      "originalUrl": "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/philips-trimmer/1796037413893-slide-01.webp",
+      "bucket": "portfolio-images",
+      "storagePath": "projects/gallery/philips-trimmer/1796037413893-slide-01.webp",
+      "fileName": "1796037413893-slide-01.webp",
+      "imagekitFolder": "/projects/gallery/philips-trimmer",
+      "projectSlugs": [
+        "philips-trimmer"
+      ],
+      "references": [
+        "projects.content_blocks[0].imageUrl:philips-trimmer",
+        "project_images(gallery):17452f28-98f0-4e8e-900a-00edd69d239e"
+      ],
+      "status": "verified",
+      "size": 221490,
+      "mime": "image/webp",
+      "imagekitUrl": "https://ik.imagekit.io/n7e2dbkldx/projects/gallery/philips-trimmer/1796037413893-slide-01.webp",
+      "imagekitFileId": "6b18f37fead997d09a8c4209",
+      "error": null,
+      "migratedAt": "2026-12-09T06:21:55.345Z"
+    },
+    "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/philips-trimmer/1796037413919-slide-02.webp": {
+      "originalUrl": "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/philips-trimmer/1796037413919-slide-02.webp",
+      "bucket": "portfolio-images",
+      "storagePath": "projects/gallery/philips-trimmer/1796037413919-slide-02.webp",
+      "fileName": "1796037413919-slide-02.webp",
+      "imagekitFolder": "/projects/gallery/philips-trimmer",
+      "projectSlugs": [
+        "philips-trimmer"
+      ],
+      "references": [
+        "projects.content_blocks[1].imageUrl:philips-trimmer",
+        "project_images(gallery):3aad96d9-3aac-4fc8-acfd-d88daaed778b"
+      ],
+      "status": "verified",
+      "size": 165896,
+      "mime": "image/webp",
+      "imagekitUrl": "https://ik.imagekit.io/n7e2dbkldx/projects/gallery/philips-trimmer/1796037413919-slide-02.webp",
+      "imagekitFileId": "6b18f383ead997d09a8c5205",
+      "error": null,
+      "migratedAt": "2026-12-09T06:21:59.298Z"
+    },
+    "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/philips-trimmer/1796037413941-slide-03.webp": {
+      "originalUrl": "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/philips-trimmer/1796037413941-slide-03.webp",
+      "bucket": "portfolio-images",
+      "storagePath": "projects/gallery/philips-trimmer/1796037413941-slide-03.webp",
+      "fileName": "1796037413941-slide-03.webp",
+      "imagekitFolder": "/projects/gallery/philips-trimmer",
+      "projectSlugs": [
+        "philips-trimmer"
+      ],
+      "references": [
+        "projects.content_blocks[2].imageUrl:philips-trimmer",
+        "project_images(gallery):3ed5d394-45d7-40f2-9816-d5651abd11b1"
+      ],
+      "status": "verified",
+      "size": 398678,
+      "mime": "image/webp",
+      "imagekitUrl": "https://ik.imagekit.io/n7e2dbkldx/projects/gallery/philips-trimmer/1796037413941-slide-03.webp",
+      "imagekitFileId": "6b18f387ead997d09a8c6454",
+      "error": null,
+      "migratedAt": "2026-12-09T06:22:03.601Z"
+    },
+    "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/philips-trimmer/1796037413972-slide-04.webp": {
+      "originalUrl": "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/philips-trimmer/1796037413972-slide-04.webp",
+      "bucket": "portfolio-images",
+      "storagePath": "projects/gallery/philips-trimmer/1796037413972-slide-04.webp",
+      "fileName": "1796037413972-slide-04.webp",
+      "imagekitFolder": "/projects/gallery/philips-trimmer",
+      "projectSlugs": [
+        "philips-trimmer"
+      ],
+      "references": [
+        "projects.content_blocks[3].imageUrl:philips-trimmer",
+        "project_images(gallery):4b3c7d5c-8a7e-48d3-b7a9-dce1705fb64e"
+      ],
+      "status": "verified",
+      "size": 174358,
+      "mime": "image/webp",
+      "imagekitUrl": "https://ik.imagekit.io/n7e2dbkldx/projects/gallery/philips-trimmer/1796037413972-slide-04.webp",
+      "imagekitFileId": "6b18f38bead997d09a8c87d3",
+      "error": null,
+      "migratedAt": "2026-12-09T06:22:07.592Z"
+    },
+    "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/covers/aladin-manipulation/aladin-manipulation.jpg": {
+      "originalUrl": "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/covers/aladin-manipulation/aladin-manipulation.jpg",
+      "bucket": "portfolio-images",
+      "storagePath": "projects/covers/aladin-manipulation/aladin-manipulation.jpg",
+      "fileName": "aladin-manipulation.jpg",
+      "imagekitFolder": "/projects/covers/aladin-manipulation",
+      "projectSlugs": [
+        "aladin-manipulation"
+      ],
+      "references": [
+        "projects.cover_image_url:aladin-manipulation"
+      ],
+      "status": "verified",
+      "size": 169492,
+      "mime": "image/jpeg",
+      "imagekitUrl": "https://ik.imagekit.io/n7e2dbkldx/projects/covers/aladin-manipulation/aladin-manipulation.jpg",
+      "imagekitFileId": "6b18f38eead997d09a8ca0ce",
+      "error": null,
+      "migratedAt": "2026-12-09T06:22:09.985Z"
+    },
+    "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/1796582137072-artboard-1-4x-100.jpg": {
+      "originalUrl": "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/1796582137072-artboard-1-4x-100.jpg",
+      "bucket": "portfolio-images",
+      "storagePath": "projects/gallery/1796582137072-artboard-1-4x-100.jpg",
+      "fileName": "1796582137072-artboard-1-4x-100.jpg",
+      "imagekitFolder": "/projects/gallery",
+      "projectSlugs": [
+        "aladin-manipulation"
+      ],
+      "references": [
+        "projects.content_blocks[0].imageUrl:aladin-manipulation",
+        "project_images(gallery):9bd85991-e396-4050-b26a-85c2591f4b0e"
+      ],
+      "status": "skipped_over_limit",
+      "size": 36150204,
+      "mime": "image/jpeg",
+      "error": "Exceeds ImageKit 25 MB (26214400 bytes) upload limit (34.48 MB)"
+    },
+    "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/covers/max-builders-branding/max-builders-branding.jpg": {
+      "originalUrl": "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/covers/max-builders-branding/max-builders-branding.jpg",
+      "bucket": "portfolio-images",
+      "storagePath": "projects/covers/max-builders-branding/max-builders-branding.jpg",
+      "fileName": "max-builders-branding.jpg",
+      "imagekitFolder": "/projects/covers/max-builders-branding",
+      "projectSlugs": [
+        "max-builders-branding"
+      ],
+      "references": [
+        "projects.cover_image_url:max-builders-branding"
+      ],
+      "status": "verified",
+      "size": 164275,
+      "mime": "image/jpeg",
+      "imagekitUrl": "https://ik.imagekit.io/n7e2dbkldx/projects/covers/max-builders-branding/max-builders-branding.jpg",
+      "imagekitFileId": "6b18f391ead997d09a8cb402",
+      "error": null,
+      "migratedAt": "2026-12-09T06:22:12.736Z"
+    },
+    "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/max-builders-branding/slide-01.webp": {
+      "originalUrl": "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/max-builders-branding/slide-01.webp",
+      "bucket": "portfolio-images",
+      "storagePath": "projects/gallery/max-builders-branding/slide-01.webp",
+      "fileName": "slide-01.webp",
+      "imagekitFolder": "/projects/gallery/max-builders-branding",
+      "projectSlugs": [
+        "max-builders-branding"
+      ],
+      "references": [
+        "projects.content_blocks[0].imageUrl:max-builders-branding",
+        "project_images(gallery):1641fb7d-e93a-47e7-b6eb-3857c0e5df3f"
+      ],
+      "status": "verified",
+      "size": 77292,
+      "mime": "image/webp",
+      "imagekitUrl": "https://ik.imagekit.io/n7e2dbkldx/projects/gallery/max-builders-branding/slide-01.webp",
+      "imagekitFileId": "6b18f394ead997d09a8ccb6c",
+      "error": null,
+      "migratedAt": "2026-12-09T06:22:15.351Z"
+    },
+    "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/max-builders-branding/slide-02.webp": {
+      "originalUrl": "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/max-builders-branding/slide-02.webp",
+      "bucket": "portfolio-images",
+      "storagePath": "projects/gallery/max-builders-branding/slide-02.webp",
+      "fileName": "slide-02.webp",
+      "imagekitFolder": "/projects/gallery/max-builders-branding",
+      "projectSlugs": [
+        "max-builders-branding"
+      ],
+      "references": [
+        "projects.content_blocks[1].imageUrl:max-builders-branding",
+        "project_images(gallery):9b5283ac-6d2f-4205-a31c-0889c10f96f6"
+      ],
+      "status": "verified",
+      "size": 354400,
+      "mime": "image/webp",
+      "imagekitUrl": "https://ik.imagekit.io/n7e2dbkldx/projects/gallery/max-builders-branding/slide-02.webp",
+      "imagekitFileId": "6b18f397ead997d09a8cee29",
+      "error": null,
+      "migratedAt": "2026-12-09T06:22:18.836Z"
+    },
+    "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/max-builders-branding/slide-03.webp": {
+      "originalUrl": "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/max-builders-branding/slide-03.webp",
+      "bucket": "portfolio-images",
+      "storagePath": "projects/gallery/max-builders-branding/slide-03.webp",
+      "fileName": "slide-03.webp",
+      "imagekitFolder": "/projects/gallery/max-builders-branding",
+      "projectSlugs": [
+        "max-builders-branding"
+      ],
+      "references": [
+        "projects.content_blocks[2].imageUrl:max-builders-branding",
+        "project_images(gallery):5728155e-61fa-42d8-bdf9-278eb926557a"
+      ],
+      "status": "verified",
+      "size": 17988,
+      "mime": "image/webp",
+      "imagekitUrl": "https://ik.imagekit.io/n7e2dbkldx/projects/gallery/max-builders-branding/slide-03.webp",
+      "imagekitFileId": "6b18f39aead997d09a8d05da",
+      "error": null,
+      "migratedAt": "2026-12-09T06:22:21.654Z"
+    },
+    "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/max-builders-branding/slide-04.webp": {
+      "originalUrl": "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/max-builders-branding/slide-04.webp",
+      "bucket": "portfolio-images",
+      "storagePath": "projects/gallery/max-builders-branding/slide-04.webp",
+      "fileName": "slide-04.webp",
+      "imagekitFolder": "/projects/gallery/max-builders-branding",
+      "projectSlugs": [
+        "max-builders-branding"
+      ],
+      "references": [
+        "projects.content_blocks[3].imageUrl:max-builders-branding",
+        "project_images(gallery):ee6ba253-a0a2-4776-a77e-e83ca959eecd"
+      ],
+      "status": "verified",
+      "size": 189066,
+      "mime": "image/webp",
+      "imagekitUrl": "https://ik.imagekit.io/n7e2dbkldx/projects/gallery/max-builders-branding/slide-04.webp",
+      "imagekitFileId": "6b18f39dead997d09a8d1d8b",
+      "error": null,
+      "migratedAt": "2026-12-09T06:22:24.874Z"
+    },
+    "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/covers/dot-to-dot-event-branding/dot-to-dot-event-branding.png": {
+      "originalUrl": "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/covers/dot-to-dot-event-branding/dot-to-dot-event-branding.png",
+      "bucket": "portfolio-images",
+      "storagePath": "projects/covers/dot-to-dot-event-branding/dot-to-dot-event-branding.png",
+      "fileName": "dot-to-dot-event-branding.png",
+      "imagekitFolder": "/projects/covers/dot-to-dot-event-branding",
+      "projectSlugs": [
+        "dot-to-dot-event-branding"
+      ],
+      "references": [
+        "projects.cover_image_url:dot-to-dot-event-branding"
+      ],
+      "status": "verified",
+      "size": 97509,
+      "mime": "image/png",
+      "imagekitUrl": "https://ik.imagekit.io/n7e2dbkldx/projects/covers/dot-to-dot-event-branding/dot-to-dot-event-branding.png",
+      "imagekitFileId": "6b18f39fead997d09a8d2ef7",
+      "error": null,
+      "migratedAt": "2026-12-09T06:22:26.910Z"
+    },
+    "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/dot-to-dot-event-branding/slide-01.webp": {
+      "originalUrl": "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/dot-to-dot-event-branding/slide-01.webp",
+      "bucket": "portfolio-images",
+      "storagePath": "projects/gallery/dot-to-dot-event-branding/slide-01.webp",
+      "fileName": "slide-01.webp",
+      "imagekitFolder": "/projects/gallery/dot-to-dot-event-branding",
+      "projectSlugs": [
+        "dot-to-dot-event-branding"
+      ],
+      "references": [
+        "projects.content_blocks[0].imageUrl:dot-to-dot-event-branding",
+        "project_images(gallery):e529e789-70b3-42d2-b627-51e768cc527e",
+        "project_images(gallery):4cab1380-1509-4e45-9db0-4b158221dd26"
+      ],
+      "status": "verified",
+      "size": 62202,
+      "mime": "image/webp",
+      "imagekitUrl": "https://ik.imagekit.io/n7e2dbkldx/projects/gallery/dot-to-dot-event-branding/slide-01.webp",
+      "imagekitFileId": "6b18f3a2ead997d09a8d3f66",
+      "error": null,
+      "migratedAt": "2026-12-09T06:22:29.733Z"
+    },
+    "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/dot-to-dot-event-branding/slide-02.webp": {
+      "originalUrl": "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/dot-to-dot-event-branding/slide-02.webp",
+      "bucket": "portfolio-images",
+      "storagePath": "projects/gallery/dot-to-dot-event-branding/slide-02.webp",
+      "fileName": "slide-02.webp",
+      "imagekitFolder": "/projects/gallery/dot-to-dot-event-branding",
+      "projectSlugs": [
+        "dot-to-dot-event-branding"
+      ],
+      "references": [
+        "projects.content_blocks[1].imageUrl:dot-to-dot-event-branding",
+        "project_images(gallery):ec3f4181-e19c-4374-b42f-99a39ec69081",
+        "project_images(gallery):58e5655e-2332-4d8b-9124-ed98f2da4f25"
+      ],
+      "status": "verified",
+      "size": 202284,
+      "mime": "image/webp",
+      "imagekitUrl": "https://ik.imagekit.io/n7e2dbkldx/projects/gallery/dot-to-dot-event-branding/slide-02.webp",
+      "imagekitFileId": "6b18f3a4ead997d09a8d6467",
+      "error": null,
+      "migratedAt": "2026-12-09T06:22:32.604Z"
+    },
+    "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/dot-to-dot-event-branding/slide-03.webp": {
+      "originalUrl": "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/dot-to-dot-event-branding/slide-03.webp",
+      "bucket": "portfolio-images",
+      "storagePath": "projects/gallery/dot-to-dot-event-branding/slide-03.webp",
+      "fileName": "slide-03.webp",
+      "imagekitFolder": "/projects/gallery/dot-to-dot-event-branding",
+      "projectSlugs": [
+        "dot-to-dot-event-branding"
+      ],
+      "references": [
+        "projects.content_blocks[2].imageUrl:dot-to-dot-event-branding",
+        "project_images(gallery):16d71c84-c667-4e28-93e3-8a36fb7837cc",
+        "project_images(gallery):1fe228d7-cd56-4693-9dbc-5feffab9decd"
+      ],
+      "status": "verified",
+      "size": 41388,
+      "mime": "image/webp",
+      "imagekitUrl": "https://ik.imagekit.io/n7e2dbkldx/projects/gallery/dot-to-dot-event-branding/slide-03.webp",
+      "imagekitFileId": "6b18f3a7ead997d09a8d7ee4",
+      "error": null,
+      "migratedAt": "2026-12-09T06:22:35.564Z"
+    },
+    "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/dot-to-dot-event-branding/slide-04.webp": {
+      "originalUrl": "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/dot-to-dot-event-branding/slide-04.webp",
+      "bucket": "portfolio-images",
+      "storagePath": "projects/gallery/dot-to-dot-event-branding/slide-04.webp",
+      "fileName": "slide-04.webp",
+      "imagekitFolder": "/projects/gallery/dot-to-dot-event-branding",
+      "projectSlugs": [
+        "dot-to-dot-event-branding"
+      ],
+      "references": [
+        "projects.content_blocks[3].imageUrl:dot-to-dot-event-branding",
+        "project_images(gallery):6ecbbb5f-e093-4010-b4fe-b1cdbff27bd3",
+        "project_images(gallery):f4589979-369f-47df-b711-726ba607d26f"
+      ],
+      "status": "verified",
+      "size": 70162,
+      "mime": "image/webp",
+      "imagekitUrl": "https://ik.imagekit.io/n7e2dbkldx/projects/gallery/dot-to-dot-event-branding/slide-04.webp",
+      "imagekitFileId": "6b18f3aaead997d09a8d9367",
+      "error": null,
+      "migratedAt": "2026-12-09T06:22:38.063Z"
+    },
+    "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/dot-to-dot-event-branding/slide-05.webp": {
+      "originalUrl": "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/dot-to-dot-event-branding/slide-05.webp",
+      "bucket": "portfolio-images",
+      "storagePath": "projects/gallery/dot-to-dot-event-branding/slide-05.webp",
+      "fileName": "slide-05.webp",
+      "imagekitFolder": "/projects/gallery/dot-to-dot-event-branding",
+      "projectSlugs": [
+        "dot-to-dot-event-branding"
+      ],
+      "references": [
+        "projects.content_blocks[4].imageUrl:dot-to-dot-event-branding",
+        "project_images(gallery):5c4cffaf-64a3-4109-a1e9-8668cf9f4d95",
+        "project_images(gallery):e93547a4-16d6-4e0f-be6c-9181bb7fbae3"
+      ],
+      "status": "verified",
+      "size": 58330,
+      "mime": "image/webp",
+      "imagekitUrl": "https://ik.imagekit.io/n7e2dbkldx/projects/gallery/dot-to-dot-event-branding/slide-05.webp",
+      "imagekitFileId": "6b18f3acead997d09a8da4d3",
+      "error": null,
+      "migratedAt": "2026-12-09T06:22:40.489Z"
+    },
+    "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/dot-to-dot-event-branding/slide-06.webp": {
+      "originalUrl": "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/dot-to-dot-event-branding/slide-06.webp",
+      "bucket": "portfolio-images",
+      "storagePath": "projects/gallery/dot-to-dot-event-branding/slide-06.webp",
+      "fileName": "slide-06.webp",
+      "imagekitFolder": "/projects/gallery/dot-to-dot-event-branding",
+      "projectSlugs": [
+        "dot-to-dot-event-branding"
+      ],
+      "references": [
+        "projects.content_blocks[5].imageUrl:dot-to-dot-event-branding",
+        "project_images(gallery):622abb27-b98e-4243-94bf-da32fc57593b",
+        "project_images(gallery):1fb610a2-76a7-44f5-bec7-f220b8cc03d5"
+      ],
+      "status": "verified",
+      "size": 244140,
+      "mime": "image/webp",
+      "imagekitUrl": "https://ik.imagekit.io/n7e2dbkldx/projects/gallery/dot-to-dot-event-branding/slide-06.webp",
+      "imagekitFileId": "6b18f3b0ead997d09a8dc1c4",
+      "error": null,
+      "migratedAt": "2026-12-09T06:22:44.471Z"
+    },
+    "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/dot-to-dot-event-branding/slide-07.webp": {
+      "originalUrl": "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/dot-to-dot-event-branding/slide-07.webp",
+      "bucket": "portfolio-images",
+      "storagePath": "projects/gallery/dot-to-dot-event-branding/slide-07.webp",
+      "fileName": "slide-07.webp",
+      "imagekitFolder": "/projects/gallery/dot-to-dot-event-branding",
+      "projectSlugs": [
+        "dot-to-dot-event-branding"
+      ],
+      "references": [
+        "projects.content_blocks[6].imageUrl:dot-to-dot-event-branding",
+        "project_images(gallery):4ed3eec2-1e8f-4915-b31f-e13b42709c53",
+        "project_images(gallery):f29b67ab-5a2d-4c2e-8f64-2580dc10ca1b"
+      ],
+      "status": "verified",
+      "size": 65848,
+      "mime": "image/webp",
+      "imagekitUrl": "https://ik.imagekit.io/n7e2dbkldx/projects/gallery/dot-to-dot-event-branding/slide-07.webp",
+      "imagekitFileId": "6b18f3b4ead997d09a8ddd89",
+      "error": null,
+      "migratedAt": "2026-12-09T06:22:47.951Z"
+    },
+    "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/dot-to-dot-event-branding/slide-08.webp": {
+      "originalUrl": "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/dot-to-dot-event-branding/slide-08.webp",
+      "bucket": "portfolio-images",
+      "storagePath": "projects/gallery/dot-to-dot-event-branding/slide-08.webp",
+      "fileName": "slide-08.webp",
+      "imagekitFolder": "/projects/gallery/dot-to-dot-event-branding",
+      "projectSlugs": [
+        "dot-to-dot-event-branding"
+      ],
+      "references": [
+        "projects.content_blocks[7].imageUrl:dot-to-dot-event-branding",
+        "project_images(gallery):e6516686-5122-46c4-a279-db11403ed5e8",
+        "project_images(gallery):830ebc2f-f505-481e-a809-4d41222de5b7"
+      ],
+      "status": "verified",
+      "size": 358356,
+      "mime": "image/webp",
+      "imagekitUrl": "https://ik.imagekit.io/n7e2dbkldx/projects/gallery/dot-to-dot-event-branding/slide-08.webp",
+      "imagekitFileId": "6b18f3b7ead997d09a8df760",
+      "error": null,
+      "migratedAt": "2026-12-09T06:22:51.859Z"
+    },
+    "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/covers/traditional-keralam-sweet-campaign/traditional-keralam-sweet-campaign.png": {
+      "originalUrl": "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/covers/traditional-keralam-sweet-campaign/traditional-keralam-sweet-campaign.png",
+      "bucket": "portfolio-images",
+      "storagePath": "projects/covers/traditional-keralam-sweet-campaign/traditional-keralam-sweet-campaign.png",
+      "fileName": "traditional-keralam-sweet-campaign.png",
+      "imagekitFolder": "/projects/covers/traditional-keralam-sweet-campaign",
+      "projectSlugs": [
+        "traditional-keralam-sweet-campaign"
+      ],
+      "references": [
+        "projects.cover_image_url:traditional-keralam-sweet-campaign"
+      ],
+      "status": "verified",
+      "size": 338346,
+      "mime": "image/png",
+      "imagekitUrl": "https://ik.imagekit.io/n7e2dbkldx/projects/covers/traditional-keralam-sweet-campaign/traditional-keralam-sweet-campaign.png",
+      "imagekitFileId": "6b18f3baead997d09a8e0fe8",
+      "error": null,
+      "migratedAt": "2026-12-09T06:22:53.940Z"
+    },
+    "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/1796581993199-artboard-1-4x.png": {
+      "originalUrl": "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/1796581993199-artboard-1-4x.png",
+      "bucket": "portfolio-images",
+      "storagePath": "projects/gallery/1796581993199-artboard-1-4x.png",
+      "fileName": "1796581993199-artboard-1-4x.png",
+      "imagekitFolder": "/projects/gallery",
+      "projectSlugs": [
+        "traditional-keralam-sweet-campaign"
+      ],
+      "references": [
+        "projects.content_blocks[0].imageUrl:traditional-keralam-sweet-campaign",
+        "project_images(gallery):b18f3da1-c9ef-4251-8e24-4958c19cb6db"
+      ],
+      "status": "verified",
+      "size": 21295983,
+      "mime": "image/png",
+      "error": null,
+      "imagekitUrl": "https://ik.imagekit.io/n7e2dbkldx/projects/gallery/1796581993199-artboard-1-4x.png?tr=orig-true",
+      "imagekitFileId": "6b18f3c1ead997d09a8e3063",
+      "migratedAt": "2026-12-09T06:26:41.525Z"
+    },
+    "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/1796581962105-artboard-2-4x.png": {
+      "originalUrl": "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/1796581962105-artboard-2-4x.png",
+      "bucket": "portfolio-images",
+      "storagePath": "projects/gallery/1796581962105-artboard-2-4x.png",
+      "fileName": "1796581962105-artboard-2-4x.png",
+      "imagekitFolder": "/projects/gallery",
+      "projectSlugs": [
+        "traditional-keralam-sweet-campaign"
+      ],
+      "references": [
+        "projects.content_blocks[1].imageUrl:traditional-keralam-sweet-campaign",
+        "project_images(gallery):0505d07a-e999-4b21-8b8c-11a20c925b14"
+      ],
+      "status": "verified",
+      "size": 7991652,
+      "mime": "image/png",
+      "error": null,
+      "imagekitUrl": "https://ik.imagekit.io/n7e2dbkldx/projects/gallery/1796581962105-artboard-2-4x.png?tr=orig-true",
+      "imagekitFileId": "6b18f3c7ead997d09a8ee48f",
+      "migratedAt": "2026-12-09T06:26:42.511Z"
+    },
+    "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/1796582027809-artboard-3-4x.png": {
+      "originalUrl": "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/1796582027809-artboard-3-4x.png",
+      "bucket": "portfolio-images",
+      "storagePath": "projects/gallery/1796582027809-artboard-3-4x.png",
+      "fileName": "1796582027809-artboard-3-4x.png",
+      "imagekitFolder": "/projects/gallery",
+      "projectSlugs": [
+        "traditional-keralam-sweet-campaign"
+      ],
+      "references": [
+        "projects.content_blocks[2].imageUrl:traditional-keralam-sweet-campaign",
+        "project_images(gallery):58b787bd-589f-496a-bbad-42ccf2f3f688"
+      ],
+      "status": "verified",
+      "size": 3041734,
+      "mime": "image/png",
+      "error": null,
+      "imagekitUrl": "https://ik.imagekit.io/n7e2dbkldx/projects/gallery/1796582027809-artboard-3-4x.png?tr=orig-true",
+      "imagekitFileId": "6b18f3ccead997d09a8f5d16",
+      "migratedAt": "2026-12-09T06:26:43.246Z"
+    },
+    "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/covers/ratatouille-manipulation/ratatouille-manipulation.png": {
+      "originalUrl": "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/covers/ratatouille-manipulation/ratatouille-manipulation.png",
+      "bucket": "portfolio-images",
+      "storagePath": "projects/covers/ratatouille-manipulation/ratatouille-manipulation.png",
+      "fileName": "ratatouille-manipulation.png",
+      "imagekitFolder": "/projects/covers/ratatouille-manipulation",
+      "projectSlugs": [
+        "ratatouille-manipulation"
+      ],
+      "references": [
+        "projects.cover_image_url:ratatouille-manipulation"
+      ],
+      "status": "verified",
+      "size": 2066973,
+      "mime": "image/png",
+      "imagekitUrl": "https://ik.imagekit.io/n7e2dbkldx/projects/covers/ratatouille-manipulation/ratatouille-manipulation.png",
+      "imagekitFileId": "6b18f3cfead997d09a8f92fd",
+      "error": null,
+      "migratedAt": "2026-12-09T06:23:15.099Z"
+    },
+    "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/1796656129162-artboard-1-4x.png": {
+      "originalUrl": "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/1796656129162-artboard-1-4x.png",
+      "bucket": "portfolio-images",
+      "storagePath": "projects/gallery/1796656129162-artboard-1-4x.png",
+      "fileName": "1796656129162-artboard-1-4x.png",
+      "imagekitFolder": "/projects/gallery",
+      "projectSlugs": [
+        "ratatouille-manipulation"
+      ],
+      "references": [
+        "projects.content_blocks[0].imageUrl:ratatouille-manipulation",
+        "project_images(gallery):bb8ffc9c-c14b-404b-9122-064a540ec768"
+      ],
+      "status": "verified",
+      "size": 14756420,
+      "mime": "image/png",
+      "error": null,
+      "imagekitUrl": "https://ik.imagekit.io/n7e2dbkldx/projects/gallery/1796656129162-artboard-1-4x.png?tr=orig-true",
+      "imagekitFileId": "6b18f3d4ead997d09a8fd5cb",
+      "migratedAt": "2026-12-09T06:26:44.095Z"
+    },
+    "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/covers/1796620016530-fevicol.png": {
+      "originalUrl": "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/covers/1796620016530-fevicol.png",
+      "bucket": "portfolio-images",
+      "storagePath": "projects/covers/1796620016530-fevicol.png",
+      "fileName": "1796620016530-fevicol.png",
+      "imagekitFolder": "/projects/covers",
+      "projectSlugs": [
+        "fevicol-social-media-ad"
+      ],
+      "references": [
+        "projects.cover_image_url:fevicol-social-media-ad"
+      ],
+      "status": "verified",
+      "size": 980843,
+      "mime": "image/png",
+      "imagekitUrl": "https://ik.imagekit.io/n7e2dbkldx/projects/covers/1796620016530-fevicol.png",
+      "imagekitFileId": "6b18f3d9ead997d09a8ff038",
+      "error": null,
+      "migratedAt": "2026-12-09T06:23:24.922Z"
+    },
+    "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/1796619953389-fevicol.png": {
+      "originalUrl": "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/1796619953389-fevicol.png",
+      "bucket": "portfolio-images",
+      "storagePath": "projects/gallery/1796619953389-fevicol.png",
+      "fileName": "1796619953389-fevicol.png",
+      "imagekitFolder": "/projects/gallery",
+      "projectSlugs": [
+        "fevicol-social-media-ad"
+      ],
+      "references": [
+        "projects.content_blocks[0].imageUrl:fevicol-social-media-ad",
+        "project_images(gallery):23ed3ae7-49fa-4823-bc07-21f5e939ca10"
+      ],
+      "status": "verified",
+      "size": 980843,
+      "mime": "image/png",
+      "imagekitUrl": "https://ik.imagekit.io/n7e2dbkldx/projects/gallery/1796619953389-fevicol.png",
+      "imagekitFileId": "6b18f3ddead997d09a8ffe0e",
+      "error": null,
+      "migratedAt": "2026-12-09T06:23:29.174Z"
+    },
+    "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/covers/happydent-ad/happydent-ad.png": {
+      "originalUrl": "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/covers/happydent-ad/happydent-ad.png",
+      "bucket": "portfolio-images",
+      "storagePath": "projects/covers/happydent-ad/happydent-ad.png",
+      "fileName": "happydent-ad.png",
+      "imagekitFolder": "/projects/covers/happydent-ad",
+      "projectSlugs": [
+        "happydent-ad"
+      ],
+      "references": [
+        "projects.cover_image_url:happydent-ad"
+      ],
+      "status": "verified",
+      "size": 1962481,
+      "mime": "image/png",
+      "imagekitUrl": "https://ik.imagekit.io/n7e2dbkldx/projects/covers/happydent-ad/happydent-ad.png",
+      "imagekitFileId": "6b18f3e0ead997d09a902e65",
+      "error": null,
+      "migratedAt": "2026-12-09T06:23:32.006Z"
+    },
+    "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/1796620094592-happydent1.png": {
+      "originalUrl": "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/1796620094592-happydent1.png",
+      "bucket": "portfolio-images",
+      "storagePath": "projects/gallery/1796620094592-happydent1.png",
+      "fileName": "1796620094592-happydent1.png",
+      "imagekitFolder": "/projects/gallery",
+      "projectSlugs": [
+        "happydent-ad"
+      ],
+      "references": [
+        "projects.content_blocks[0].imageUrl:happydent-ad",
+        "project_images(gallery):b44aa631-7f04-482d-bed0-bb9853586512"
+      ],
+      "status": "verified",
+      "size": 1337556,
+      "mime": "image/png",
+      "imagekitUrl": "https://ik.imagekit.io/n7e2dbkldx/projects/gallery/1796620094592-happydent1.png",
+      "imagekitFileId": "6b18f3e5ead997d09a90a811",
+      "error": null,
+      "migratedAt": "2026-12-09T06:23:36.332Z"
+    },
+    "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/covers/art-portfolio/art-portfolio.png": {
+      "originalUrl": "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/covers/art-portfolio/art-portfolio.png",
+      "bucket": "portfolio-images",
+      "storagePath": "projects/covers/art-portfolio/art-portfolio.png",
+      "fileName": "art-portfolio.png",
+      "imagekitFolder": "/projects/covers/art-portfolio",
+      "projectSlugs": [
+        "art-portfolio"
+      ],
+      "references": [
+        "projects.cover_image_url:art-portfolio"
+      ],
+      "status": "verified",
+      "size": 1477934,
+      "mime": "image/png",
+      "imagekitUrl": "https://ik.imagekit.io/n7e2dbkldx/projects/covers/art-portfolio/art-portfolio.png",
+      "imagekitFileId": "6b18f3e7ead997d09a90eadd",
+      "error": null,
+      "migratedAt": "2026-12-09T06:23:39.124Z"
+    },
+    "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/1796659154412-artboard-14-4x.png": {
+      "originalUrl": "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/1796659154412-artboard-14-4x.png",
+      "bucket": "portfolio-images",
+      "storagePath": "projects/gallery/1796659154412-artboard-14-4x.png",
+      "fileName": "1796659154412-artboard-14-4x.png",
+      "imagekitFolder": "/projects/gallery",
+      "projectSlugs": [
+        "art-portfolio"
+      ],
+      "references": [
+        "projects.content_blocks[0].imageUrl:art-portfolio",
+        "project_images(gallery):432361bf-85fa-4b7b-ac85-be9590767fea"
+      ],
+      "status": "verified",
+      "size": 3367416,
+      "mime": "image/png",
+      "error": null,
+      "imagekitUrl": "https://ik.imagekit.io/n7e2dbkldx/projects/gallery/1796659154412-artboard-14-4x.png?tr=orig-true",
+      "imagekitFileId": "6b18f3ebead997d09a90fabe",
+      "migratedAt": "2026-12-09T06:26:44.867Z"
+    },
+    "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/1796659188640-artboard-15-4x.png": {
+      "originalUrl": "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/1796659188640-artboard-15-4x.png",
+      "bucket": "portfolio-images",
+      "storagePath": "projects/gallery/1796659188640-artboard-15-4x.png",
+      "fileName": "1796659188640-artboard-15-4x.png",
+      "imagekitFolder": "/projects/gallery",
+      "projectSlugs": [
+        "art-portfolio"
+      ],
+      "references": [
+        "projects.content_blocks[1].imageUrl:art-portfolio",
+        "project_images(gallery):e71a38e3-9584-4651-8c59-5fc938493ca2"
+      ],
+      "status": "verified",
+      "size": 5786363,
+      "mime": "image/png",
+      "error": null,
+      "imagekitUrl": "https://ik.imagekit.io/n7e2dbkldx/projects/gallery/1796659188640-artboard-15-4x.png?tr=orig-true",
+      "imagekitFileId": "6b18f3eeead997d09a9107b9",
+      "migratedAt": "2026-12-09T06:26:45.646Z"
+    },
+    "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/1796659247299-artboard-16-4x.png": {
+      "originalUrl": "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/1796659247299-artboard-16-4x.png",
+      "bucket": "portfolio-images",
+      "storagePath": "projects/gallery/1796659247299-artboard-16-4x.png",
+      "fileName": "1796659247299-artboard-16-4x.png",
+      "imagekitFolder": "/projects/gallery",
+      "projectSlugs": [
+        "art-portfolio"
+      ],
+      "references": [
+        "projects.content_blocks[2].imageUrl:art-portfolio",
+        "project_images(gallery):ce7c9821-5af6-4c70-bed6-8b4f2b61c3b1"
+      ],
+      "status": "verified",
+      "size": 6084460,
+      "mime": "image/png",
+      "error": null,
+      "imagekitUrl": "https://ik.imagekit.io/n7e2dbkldx/projects/gallery/1796659247299-artboard-16-4x.png?tr=orig-true",
+      "imagekitFileId": "6b18f3f2ead997d09a911a5a",
+      "migratedAt": "2026-12-09T06:26:46.666Z"
+    },
+    "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/1796659296924-artboard-17-4x.png": {
+      "originalUrl": "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/1796659296924-artboard-17-4x.png",
+      "bucket": "portfolio-images",
+      "storagePath": "projects/gallery/1796659296924-artboard-17-4x.png",
+      "fileName": "1796659296924-artboard-17-4x.png",
+      "imagekitFolder": "/projects/gallery",
+      "projectSlugs": [
+        "art-portfolio"
+      ],
+      "references": [
+        "projects.content_blocks[3].imageUrl:art-portfolio",
+        "project_images(gallery):cd39fce5-61a0-4d7f-8a47-44660dd3be97"
+      ],
+      "status": "verified",
+      "size": 10609067,
+      "mime": "image/png",
+      "error": null,
+      "imagekitUrl": "https://ik.imagekit.io/n7e2dbkldx/projects/gallery/1796659296924-artboard-17-4x.png?tr=orig-true",
+      "imagekitFileId": "6b18f3f7ead997d09a91325a",
+      "migratedAt": "2026-12-09T06:26:47.570Z"
+    },
+    "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/previews/1796320462457-t1.png": {
+      "originalUrl": "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/previews/1796320462457-t1.png",
+      "bucket": "portfolio-images",
+      "storagePath": "projects/previews/1796320462457-t1.png",
+      "fileName": "1796320462457-t1.png",
+      "imagekitFolder": "/projects/previews",
+      "projectSlugs": [],
+      "references": [
+        "project_images(preview):ddbd2b14-322c-4fa6-8211-eeae4659f5ab"
+      ],
+      "status": "verified",
+      "size": 2416881,
+      "mime": "image/png",
+      "imagekitUrl": "https://ik.imagekit.io/n7e2dbkldx/projects/previews/1796320462457-t1.png",
+      "imagekitFileId": "6b18f3faead997d09a914068",
+      "error": null,
+      "migratedAt": "2026-12-09T06:23:57.886Z"
+    },
+    "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/1796552551801-indian-tailor-edit.png": {
+      "originalUrl": "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/1796552551801-indian-tailor-edit.png",
+      "bucket": "portfolio-images",
+      "storagePath": "projects/gallery/1796552551801-indian-tailor-edit.png",
+      "fileName": "1796552551801-indian-tailor-edit.png",
+      "imagekitFolder": "/projects/gallery",
+      "projectSlugs": [],
+      "references": [
+        "site_settings.about_gallery_images[0]:default"
+      ],
+      "status": "verified",
+      "size": 12397141,
+      "mime": "image/png",
+      "imagekitUrl": "https://ik.imagekit.io/n7e2dbkldx/projects/gallery/1796552551801-indian-tailor-edit.png",
+      "imagekitFileId": "6b18f3feead997d09a914ff9",
+      "error": null,
+      "migratedAt": "2026-12-09T06:24:03.198Z"
+    },
+    "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/1796552643931-coveree.png": {
+      "originalUrl": "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/1796552643931-coveree.png",
+      "bucket": "portfolio-images",
+      "storagePath": "projects/gallery/1796552643931-coveree.png",
+      "fileName": "1796552643931-coveree.png",
+      "imagekitFolder": "/projects/gallery",
+      "projectSlugs": [],
+      "references": [
+        "site_settings.about_gallery_images[1]:default"
+      ],
+      "status": "verified",
+      "size": 1621374,
+      "mime": "image/png",
+      "imagekitUrl": "https://ik.imagekit.io/n7e2dbkldx/projects/gallery/1796552643931-coveree.png",
+      "imagekitFileId": "6b18f402ead997d09a915bcf",
+      "error": null,
+      "migratedAt": "2026-12-09T06:24:05.669Z"
+    },
+    "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/1796552753841-dyson-1.png": {
+      "originalUrl": "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/1796552753841-dyson-1.png",
+      "bucket": "portfolio-images",
+      "storagePath": "projects/gallery/1796552753841-dyson-1.png",
+      "fileName": "1796552753841-dyson-1.png",
+      "imagekitFolder": "/projects/gallery",
+      "projectSlugs": [],
+      "references": [
+        "site_settings.about_gallery_images[2]:default"
+      ],
+      "status": "verified",
+      "size": 1942199,
+      "mime": "image/png",
+      "imagekitUrl": "https://ik.imagekit.io/n7e2dbkldx/projects/gallery/1796552753841-dyson-1.png",
+      "imagekitFileId": "6b18f405ead997d09a916717",
+      "error": null,
+      "migratedAt": "2026-12-09T06:24:08.572Z"
+    },
+    "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/1796552797485-web-banner.png": {
+      "originalUrl": "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/1796552797485-web-banner.png",
+      "bucket": "portfolio-images",
+      "storagePath": "projects/gallery/1796552797485-web-banner.png",
+      "fileName": "1796552797485-web-banner.png",
+      "imagekitFolder": "/projects/gallery",
+      "projectSlugs": [],
+      "references": [
+        "site_settings.about_gallery_images[3]:default"
+      ],
+      "status": "verified",
+      "size": 2042397,
+      "mime": "image/png",
+      "imagekitUrl": "https://ik.imagekit.io/n7e2dbkldx/projects/gallery/1796552797485-web-banner.png",
+      "imagekitFileId": "6b18f407ead997d09a917cd6",
+      "error": null,
+      "migratedAt": "2026-12-09T06:24:11.092Z"
+    },
+    "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/1796552820426-artboard-1-4x.png": {
+      "originalUrl": "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/1796552820426-artboard-1-4x.png",
+      "bucket": "portfolio-images",
+      "storagePath": "projects/gallery/1796552820426-artboard-1-4x.png",
+      "fileName": "1796552820426-artboard-1-4x.png",
+      "imagekitFolder": "/projects/gallery",
+      "projectSlugs": [],
+      "references": [
+        "site_settings.about_gallery_images[4]:default"
+      ],
+      "status": "verified",
+      "size": 9660057,
+      "mime": "image/png",
+      "error": null,
+      "imagekitUrl": "https://ik.imagekit.io/n7e2dbkldx/projects/gallery/1796552820426-artboard-1-4x.png?tr=orig-true",
+      "imagekitFileId": "6b18f40bead997d09a918b55",
+      "migratedAt": "2026-12-09T06:26:48.574Z"
+    },
+    "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/1796572002641-aladdinfin.png": {
+      "originalUrl": "https://rnqxgytefqqvqonaggfz.supabase.co/storage/v1/object/public/portfolio-images/projects/gallery/1796572002641-aladdinfin.png",
+      "bucket": "portfolio-images",
+      "storagePath": "projects/gallery/1796572002641-aladdinfin.png",
+      "fileName": "1796572002641-aladdinfin.png",
+      "imagekitFolder": "/projects/gallery",
+      "projectSlugs": [],
+      "references": [
+        "site_settings.about_gallery_images[5]:default"
+      ],
+      "status": "verified",
+      "size": 1103408,
+      "mime": "image/png",
+      "imagekitUrl": "https://ik.imagekit.io/n7e2dbkldx/projects/gallery/1796572002641-aladdinfin.png",
+      "imagekitFileId": "6b18f40eead997d09a919986",
+      "error": null,
+      "migratedAt": "2026-12-09T06:24:18.064Z"
+    }
+  },
+  "updatedAt": "2026-12-09T09:19:45.186Z"
+}

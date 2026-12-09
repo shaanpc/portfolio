@@ -31,12 +31,18 @@ export interface CmsMeta {
   settings: SiteSettings;
 }
 
-export type StorageFolder = "projects/covers" | "projects/previews" | "projects/gallery";
+export type StorageFolder =
+  | "projects/covers"
+  | "projects/previews"
+  | "projects/gallery"
+  | "projects/videos";
 
 const STORAGE_BUCKET = "portfolio-images";
 const ASSETS_BUCKET = "portfolio-assets";
 const ALLOWED_MIME = new Set(["image/jpeg", "image/jpg", "image/png", "image/webp", "image/gif"]);
+const ALLOWED_VIDEO_MIME = new Set(["video/mp4", "video/webm", "video/quicktime"]);
 const MAX_IMAGE_BYTES = 50 * 1024 * 1024; // 50 MB
+const IMAGEKIT_PLAN_MAX_BYTES = 26_214_400; // 25 MB ImageKit per-file upload limit
 const MAX_RESUME_BYTES = 10 * 1024 * 1024; // 10 MB
 
 function toSlug(value: string): string {
@@ -995,15 +1001,25 @@ function uploadFileToImageKit(
     };
 
     xhr.onload = () => {
-      let body: { url?: string; message?: string } = {};
+      let body: { url?: string; message?: string; width?: number; height?: number } = {};
       try {
-        body = JSON.parse(xhr.responseText || "{}") as { url?: string; message?: string };
+        body = JSON.parse(xhr.responseText || "{}") as {
+          url?: string;
+          message?: string;
+          width?: number;
+          height?: number;
+        };
       } catch {
         // Ignore invalid JSON
       }
       if (xhr.status >= 200 && xhr.status < 300 && body.url) {
         onProgress?.(100);
-        resolve(body.url);
+        const pixelCount = (body.width ?? 0) * (body.height ?? 0);
+        const finalUrl =
+          pixelCount > 25_000_000 && !body.url.includes("tr=orig-true")
+            ? `${body.url}${body.url.includes("?") ? "&" : "?"}tr=orig-true`
+            : body.url;
+        resolve(finalUrl);
         return;
       }
       reject(
@@ -1040,6 +1056,11 @@ export async function uploadCmsImage(
   onProgress?.(10);
 
   if (isSupabaseConfigured) {
+    if (file.size > IMAGEKIT_PLAN_MAX_BYTES) {
+      throw new Error(
+        `File is ${(file.size / 1024 / 1024).toFixed(1)} MB, which exceeds ImageKit's 25 MB upload limit.`,
+      );
+    }
     const sb = getSupabaseClient();
     if (!sb) throw new Error("Supabase client unavailable");
 
@@ -1107,6 +1128,66 @@ export async function uploadCmsImage(
   const body = (await res.json()) as { url: string };
   onProgress?.(100);
   return body.url;
+}
+
+export async function uploadCmsVideo(
+  file: File,
+  onProgress?: (pct: number) => void,
+): Promise<string> {
+  if (!ALLOWED_VIDEO_MIME.has(file.type.toLowerCase())) {
+    throw new Error("Unsupported video format. Please upload MP4, WebM, or MOV.");
+  }
+  if (file.size > IMAGEKIT_PLAN_MAX_BYTES) {
+    throw new Error(
+      `Video is ${(file.size / 1024 / 1024).toFixed(1)} MB, which exceeds ImageKit's 25 MB upload limit.`,
+    );
+  }
+  if (!isSupabaseConfigured) {
+    throw new Error("Video upload to ImageKit requires Supabase admin authentication.");
+  }
+
+  onProgress?.(10);
+  const sb = getSupabaseClient();
+  if (!sb) throw new Error("Supabase client unavailable");
+
+  const { data: sessionData, error: sessionErr } = await sb.auth.getSession();
+  const accessToken = sessionData.session?.access_token;
+  if (sessionErr || !accessToken) {
+    throw new Error("CMS admin session expired. Please sign in again to upload videos.");
+  }
+
+  const authRes = await fetch("/api/imagekit-auth", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${accessToken}` },
+    cache: "no-store",
+  });
+  const authBody = (await authRes.json().catch(() => ({}))) as Partial<ImageKitAuthResponse> & {
+    error?: string;
+  };
+  if (
+    !authRes.ok ||
+    !authBody.token ||
+    !authBody.signature ||
+    !authBody.expire ||
+    !authBody.publicKey
+  ) {
+    throw new Error(
+      authBody.error || `ImageKit upload authentication failed (${authRes.status}).`,
+    );
+  }
+
+  onProgress?.(20);
+  const ext = file.name.split(".").pop()?.toLowerCase() || "mp4";
+  const safeName = toSlug(file.name.replace(/\.[^/.]+$/, "")).slice(0, 48) || "video";
+  const fileName = `${Date.now()}-${safeName}.${ext}`;
+
+  return uploadFileToImageKit(
+    file,
+    fileName,
+    "projects/videos",
+    authBody as ImageKitAuthResponse,
+    onProgress,
+  );
 }
 
 export async function uploadResumePdf(
