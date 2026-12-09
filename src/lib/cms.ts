@@ -218,13 +218,9 @@ export function extractStoragePathFromUrl(url: string): string | null {
   return decodeURIComponent(url.slice(idx + marker.length).split("?")[0]);
 }
 
-export async function deleteCmsStorageFile(url: string): Promise<void> {
-  if (!isSupabaseConfigured) return;
-  const storagePath = extractStoragePathFromUrl(url);
-  if (!storagePath) return;
-  const sb = getSupabaseClient();
-  if (!sb) return;
-  await sb.storage.from(STORAGE_BUCKET).remove([storagePath]);
+export async function deleteCmsStorageFile(_url: string): Promise<void> {
+  // Phase 3A: preserve all existing Supabase Storage files (do not delete or modify them).
+  return;
 }
 
 let suppressAuthExpired = false;
@@ -963,36 +959,131 @@ export async function saveCmsMeta(meta: CmsMeta): Promise<CmsMeta> {
   return meta;
 }
 
+interface ImageKitAuthResponse {
+  token: string;
+  expire: number;
+  signature: string;
+  publicKey: string;
+  urlEndpoint: string;
+}
+
+function uploadFileToImageKit(
+  file: File,
+  fileName: string,
+  folder: string,
+  auth: ImageKitAuthResponse,
+  onProgress?: (pct: number) => void,
+): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const form = new FormData();
+    form.append("file", file);
+    form.append("fileName", fileName);
+    form.append("folder", folder.startsWith("/") ? folder : `/${folder}`);
+    form.append("useUniqueFileName", "true");
+    form.append("publicKey", auth.publicKey);
+    form.append("signature", auth.signature);
+    form.append("expire", String(auth.expire));
+    form.append("token", auth.token);
+
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", "https://upload.imagekit.io/api/v1/files/upload");
+
+    xhr.upload.onprogress = (event) => {
+      if (!event.lengthComputable || event.total <= 0) return;
+      const pct = Math.min(95, 20 + Math.round((event.loaded / event.total) * 75));
+      onProgress?.(pct);
+    };
+
+    xhr.onload = () => {
+      let body: { url?: string; message?: string } = {};
+      try {
+        body = JSON.parse(xhr.responseText || "{}") as { url?: string; message?: string };
+      } catch {
+        // Ignore invalid JSON
+      }
+      if (xhr.status >= 200 && xhr.status < 300 && body.url) {
+        onProgress?.(100);
+        resolve(body.url);
+        return;
+      }
+      reject(
+        new Error(
+          body.message || `ImageKit upload failed with status ${xhr.status || "unknown"}.`,
+        ),
+      );
+    };
+
+    xhr.onerror = () => {
+      reject(new Error("Network error while uploading image to ImageKit."));
+    };
+
+    xhr.ontimeout = () => {
+      reject(new Error("ImageKit upload timed out. Please try again."));
+    };
+
+    xhr.send(form);
+  });
+}
+
 export async function uploadCmsImage(
   file: File,
   onProgress?: (pct: number) => void,
   folder: StorageFolder = "projects/covers",
 ): Promise<string> {
   if (!ALLOWED_MIME.has(file.type.toLowerCase())) {
-    throw new Error("Unsupported file type. Please upload JPG, JPEG, PNG, or WebP.");
+    throw new Error("Unsupported file type. Please upload JPG, JPEG, PNG, GIF, or WebP.");
   }
   if (file.size > MAX_IMAGE_BYTES) {
     throw new Error("File is too large. Maximum allowed image size is 50 MB.");
   }
 
-  onProgress?.(15);
+  onProgress?.(10);
 
   if (isSupabaseConfigured) {
     const sb = getSupabaseClient();
     if (!sb) throw new Error("Supabase client unavailable");
+
+    const { data: sessionData, error: sessionErr } = await sb.auth.getSession();
+    const accessToken = sessionData.session?.access_token;
+    if (sessionErr || !accessToken) {
+      throw new Error("CMS admin session expired. Please sign in again to upload images.");
+    }
+
+    const authRes = await fetch("/api/imagekit-auth", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+      cache: "no-store",
+    });
+
+    const authBody = (await authRes.json().catch(() => ({}))) as Partial<ImageKitAuthResponse> & {
+      error?: string;
+    };
+    if (
+      !authRes.ok ||
+      !authBody.token ||
+      !authBody.signature ||
+      !authBody.expire ||
+      !authBody.publicKey
+    ) {
+      throw new Error(
+        authBody.error || `ImageKit upload authentication failed (${authRes.status}).`,
+      );
+    }
+
+    onProgress?.(20);
     const ext = file.name.split(".").pop()?.toLowerCase() || "png";
     const safeName = toSlug(file.name.replace(/\.[^/.]+$/, "")).slice(0, 48) || "artwork";
-    const filePath = `${folder}/${Date.now()}-${safeName}.${ext}`;
-    onProgress?.(45);
-    const { error } = await sb.storage.from(STORAGE_BUCKET).upload(filePath, file, {
-      cacheControl: "3600",
-      upsert: false,
-    });
-    if (error) throw new Error(error.message);
-    onProgress?.(90);
-    const { data } = sb.storage.from(STORAGE_BUCKET).getPublicUrl(filePath);
-    onProgress?.(100);
-    return data.publicUrl;
+    const fileName = `${Date.now()}-${safeName}.${ext}`;
+
+    return uploadFileToImageKit(
+      file,
+      fileName,
+      folder,
+      authBody as ImageKitAuthResponse,
+      onProgress,
+    );
   }
 
   const dataUrl = await new Promise<string>((resolve, reject) => {

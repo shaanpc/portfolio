@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { defineConfig, type Plugin, type Connect } from "vite";
+import { defineConfig, loadEnv, type Plugin, type Connect } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
@@ -131,6 +131,17 @@ function attachCmsMiddlewares(middlewares: Connect.Server, rootDir: string) {
       return DEFAULT_META;
     }
   };
+
+  middlewares.use("/api/imagekit-auth", async (req, res) => {
+    try {
+      const mod = await import("./api/imagekit-auth.ts");
+      await mod.default(req, res);
+    } catch (error) {
+      sendJson(res, 500, {
+        error: error instanceof Error ? error.message : "ImageKit auth handler failed",
+      });
+    }
+  });
 
   middlewares.use("/sitemap.xml", async (req, res, next) => {
     if (req.method !== "GET" && req.method !== "HEAD") {
@@ -355,13 +366,20 @@ function portfolioCmsPlugin(): Plugin {
   };
 }
 
-export default defineConfig({
-  plugins: [
-    tanstackRouter({
-      target: "react",
-      autoCodeSplitting: true,
-    }),
-    react(),
+export default defineConfig(({ mode }) => {
+  const env = loadEnv(mode, __dirname, "");
+  for (const [k, v] of Object.entries(env)) {
+    if (!(k in process.env)) {
+      process.env[k] = v;
+    }
+  }
+  return {
+    plugins: [
+      tanstackRouter({
+        target: "react",
+        autoCodeSplitting: true,
+      }),
+      react(),
     tailwindcss(),
     portfolioCmsPlugin(),
   ],
@@ -370,16 +388,17 @@ export default defineConfig({
       "@": path.resolve(__dirname, "./src"),
     },
   },
-  build: {
-    rollupOptions: {
-      output: {
-        manualChunks: {
-          "react-vendor": ["react", "react-dom"],
-          "router-vendor": ["@tanstack/react-router", "@tanstack/react-query"],
-          "motion-vendor": ["framer-motion"],
-          "supabase-vendor": ["@supabase/supabase-js"],
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks: {
+            "react-vendor": ["react", "react-dom"],
+            "router-vendor": ["@tanstack/react-router", "@tanstack/react-query"],
+            "motion-vendor": ["framer-motion"],
+            "supabase-vendor": ["@supabase/supabase-js"],
+          },
         },
       },
     },
-  },
+  };
 });
