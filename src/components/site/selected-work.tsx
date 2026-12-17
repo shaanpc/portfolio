@@ -525,7 +525,7 @@ export function SelectedWork({ works, archiveCount }: SelectedWorkProps) {
     <section
       id="work"
       aria-labelledby="selected-works-heading"
-      className="relative scroll-mt-20 border-t border-rule bg-[var(--color-section-alt)] text-foreground"
+      className="relative scroll-mt-20 bg-[var(--color-section-alt)] text-foreground"
     >
       {/* Section Header */}
       <div className="w-full px-5 pb-10 pt-20 sm:px-8 md:px-10 md:pb-14 md:pt-28 lg:px-12 xl:px-16">
