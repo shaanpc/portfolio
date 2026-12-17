@@ -125,42 +125,42 @@ interface CardPresentation {
 const CARD_PRESENTATIONS: CardPresentation[] = [
   {
     aspectClass: "aspect-[16/11]",
-    tiltClass: "lg:-rotate-[1.3deg]",
+    tiltClass: "md:-rotate-[1.3deg]",
     floatVariant: "a",
     floatDuration: "7.8s",
     floatDelay: "0s",
   },
   {
     aspectClass: "aspect-[16/11]",
-    tiltClass: "lg:rotate-[1.3deg]",
+    tiltClass: "md:rotate-[1.3deg]",
     floatVariant: "b",
     floatDuration: "8.8s",
     floatDelay: "-2.1s",
   },
   {
     aspectClass: "aspect-[16/11]",
-    tiltClass: "lg:-rotate-[0.9deg]",
+    tiltClass: "md:-rotate-[0.9deg]",
     floatVariant: "c",
     floatDuration: "9.3s",
     floatDelay: "-4.0s",
   },
   {
     aspectClass: "aspect-[16/11]",
-    tiltClass: "lg:rotate-[1.1deg]",
+    tiltClass: "md:rotate-[1.1deg]",
     floatVariant: "a",
     floatDuration: "8.2s",
     floatDelay: "-1.4s",
   },
   {
     aspectClass: "aspect-[16/11]",
-    tiltClass: "lg:-rotate-[1.1deg]",
+    tiltClass: "md:-rotate-[1.1deg]",
     floatVariant: "b",
     floatDuration: "9.1s",
     floatDelay: "-3.3s",
   },
   {
     aspectClass: "aspect-[16/11]",
-    tiltClass: "lg:rotate-[0.9deg]",
+    tiltClass: "md:rotate-[0.9deg]",
     floatVariant: "c",
     floatDuration: "7.5s",
     floatDelay: "-5.1s",
@@ -512,7 +512,7 @@ export function SelectedWork({ works, archiveCount }: SelectedWorkProps) {
   const isDesktop = useIsDesktop();
   const galleryRef = useRef<HTMLDivElement | null>(null);
 
-  // Split works into 3 staggered columns on desktop while preserving index order
+  // Split works into 3 staggered columns on all desktop/tablet viewports (>= 768px)
   const desktopColumns = useMemo(() => {
     const cols: Array<Array<{ work: Work; index: number }>> = [[], [], []];
     works.forEach((work, index) => {
@@ -576,13 +576,17 @@ export function SelectedWork({ works, archiveCount }: SelectedWorkProps) {
           </p>
         ) : (
           <>
-            {/* Desktop (>= 1024px): 3-column staggered asymmetric editorial gallery */}
-            <div className="hidden lg:grid lg:grid-cols-3 lg:items-start lg:gap-8 xl:gap-10">
+            {/* Desktop & Mobile-Desktop-Site (>= 768px): 3-column staggered web view */}
+            <div className="hidden md:grid md:grid-cols-3 md:items-start md:gap-6 lg:gap-8 xl:gap-10">
               {desktopColumns.map((colItems, colIdx) => (
                 <div
                   key={colIdx}
-                  className={`flex flex-col gap-8 xl:gap-10 ${
-                    colIdx === 1 ? "pt-36 xl:pt-40" : colIdx === 2 ? "pt-16 xl:pt-20" : "pt-0"
+                  className={`flex flex-col gap-7 lg:gap-8 xl:gap-10 ${
+                    colIdx === 1
+                      ? "md:pt-24 lg:pt-36 xl:pt-40"
+                      : colIdx === 2
+                        ? "md:pt-10 lg:pt-16 xl:pt-20"
+                        : "pt-0"
                   }`}
                 >
                   {colItems.map(({ work, index }) => (
@@ -604,20 +608,6 @@ export function SelectedWork({ works, archiveCount }: SelectedWorkProps) {
               works={works}
               prefersReducedMotion={prefersReducedMotion}
             />
-
-            {/* Tablet (768px–1023px): clean 2-column grid */}
-            <div className="hidden md:grid md:grid-cols-2 md:gap-8 lg:hidden">
-              {works.map((work, index) => (
-                <ReferenceGalleryCard
-                  key={work.id}
-                  work={work}
-                  index={index}
-                  presentation={CARD_PRESENTATIONS[index % CARD_PRESENTATIONS.length]!}
-                  isDesktop={isDesktop}
-                  prefersReducedMotion={prefersReducedMotion}
-                />
-              ))}
-            </div>
           </>
         )}
       </div>

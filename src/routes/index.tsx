@@ -238,7 +238,7 @@ function Index() {
       {/* Hero — Minimalist Monochrome Studio Composition matching Reference */}
       <section
         id="overview"
-        className="relative mx-auto flex min-h-0 max-w-[1360px] flex-col justify-center overflow-x-clip px-6 pb-14 pt-12 md:min-h-[calc(100vh-5rem)] md:justify-end md:px-12 md:pb-0 md:pt-6 lg:justify-between lg:px-16"
+        className="relative mx-auto flex min-h-0 max-w-[1360px] flex-col justify-center overflow-x-clip px-6 pb-14 pt-12 md:min-h-[min(calc(100vh-5rem),760px)] md:justify-between md:px-12 md:pb-0 md:pt-6 lg:min-h-[calc(100vh-5rem)] lg:px-16"
       >
         {/* Subtle grid background on phone (< 768px) only */}
         <div
@@ -246,9 +246,9 @@ function Index() {
           className="mobile-hero-grid pointer-events-none absolute inset-0 z-0 md:hidden"
         />
 
-        <div className="relative z-10 grid flex-1 items-stretch gap-6 sm:gap-8 lg:min-h-[calc(100vh-5.5rem)] lg:grid-cols-12 lg:gap-8">
+        <div className="relative z-10 grid flex-1 items-stretch gap-6 sm:gap-8 md:min-h-[min(calc(100vh-5.5rem),740px)] md:grid-cols-12 md:gap-8 lg:min-h-[calc(100vh-5.5rem)]">
           {/* Left Typographic Identity (Vertically Balanced) + Bottom-Left Description */}
-          <div className="flex flex-col justify-start gap-7 pb-0 pt-2 md:justify-between md:gap-10 md:pb-2 md:pt-10 lg:col-span-6 lg:gap-8 lg:pb-[180px] lg:pt-[200px] xl:pb-[196px] xl:pt-[215px]">
+          <div className="flex flex-col justify-start gap-7 pb-0 pt-2 md:col-span-6 md:justify-between md:gap-8 md:pb-[96px] md:pt-[110px] lg:pb-[180px] lg:pt-[200px] xl:pb-[196px] xl:pt-[215px]">
             <div className="space-y-2.5 md:space-y-0">
               <p className="animate-soft-enter text-[15px] font-normal tracking-[0.02em] text-[#9b9b9b] md:hidden">
                 I&rsquo;M !!
@@ -282,10 +282,10 @@ function Index() {
           {/* Right Portrait Cutout (only mounted on tablet/laptop/desktop >= 768px to avoid eager mobile downloads) */}
           {isDesktop && (
             <div
-              className="hidden min-w-0 w-full items-end justify-end self-end md:flex lg:col-span-6 lg:mt-0 lg:justify-end lg:pb-0 lg:pr-0 animate-soft-enter"
+              className="hidden min-w-0 w-full items-end justify-end self-end md:col-span-6 md:mt-0 md:flex md:justify-end md:pb-0 md:pr-0 animate-soft-enter"
               style={{ animationDelay: "140ms" }}
             >
-              <div className="relative flex h-[480px] w-full min-w-0 items-end justify-end lg:h-[clamp(600px,90vh,860px)] lg:justify-end lg:-translate-y-[80px] lg:translate-x-[112px] xl:-translate-y-[85px] xl:translate-x-[150px]">
+              <div className="relative flex h-[480px] w-full min-w-0 items-end justify-end md:h-[clamp(480px,68vw,720px)] md:-translate-y-[32px] md:translate-x-[56px] lg:h-[clamp(600px,90vh,860px)] lg:-translate-y-[80px] lg:translate-x-[112px] xl:-translate-y-[85px] xl:translate-x-[150px]">
                 {/* Light theme portrait */}
                 <img
                   src="/shan-portrait.png"
