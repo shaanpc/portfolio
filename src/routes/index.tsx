@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { AboutSection } from "@/components/site/about-section";
@@ -63,6 +64,98 @@ function Index() {
   const { data: featuredWorks } = useSuspenseQuery(homepageWorksQueryOptions());
   const { data: allWorks } = useSuspenseQuery(worksQueryOptions());
   const isDesktop = useIsDesktop();
+
+  useEffect(() => {
+    const BOTTOM_TOLERANCE_PX = 4;
+    const WHEEL_THRESHOLD = 60;
+    const TOUCH_THRESHOLD = 55;
+    const SETTLE_MS = 250;
+    const COOLDOWN_MS = 1000;
+
+    let wasAtBottom = false;
+    let reachedBottomAt = 0;
+    let wheelOverscroll = 0;
+    let lastWheelAt = 0;
+    let lastWrapAt = 0;
+    let touchStartY: number | null = null;
+    let touchStartedAtBottom = false;
+
+    const isAtBottom = () =>
+      document.documentElement.scrollHeight - (window.scrollY + window.innerHeight) <= BOTTOM_TOLERANCE_PX;
+
+    const wrapToHome = () => {
+      const now = Date.now();
+      if (now - lastWrapAt < COOLDOWN_MS) return;
+      lastWrapAt = now;
+      wheelOverscroll = 0;
+      const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.scrollTo({ top: 0, behavior: prefersReduced ? "auto" : "smooth" });
+    };
+
+    const onScroll = () => {
+      const atBottom = isAtBottom();
+      if (atBottom && !wasAtBottom) {
+        reachedBottomAt = Date.now();
+        wheelOverscroll = 0;
+      }
+      if (!atBottom) {
+        wheelOverscroll = 0;
+      }
+      wasAtBottom = atBottom;
+    };
+
+    const onWheel = (e: WheelEvent) => {
+      if (e.deltaY <= 0 || !isAtBottom()) {
+        wheelOverscroll = 0;
+        return;
+      }
+      const now = Date.now();
+      if (now - reachedBottomAt < SETTLE_MS) return;
+      if (now - lastWheelAt > 400) {
+        wheelOverscroll = 0;
+      }
+      lastWheelAt = now;
+      wheelOverscroll += e.deltaY;
+      if (wheelOverscroll >= WHEEL_THRESHOLD) {
+        wrapToHome();
+      }
+    };
+
+    const onTouchStart = (e: TouchEvent) => {
+      touchStartY = e.touches[0]?.clientY ?? null;
+      touchStartedAtBottom = isAtBottom();
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (!touchStartedAtBottom || touchStartY === null || !isAtBottom()) return;
+      const currentY = e.touches[0]?.clientY;
+      if (typeof currentY !== "number") return;
+      if (touchStartY - currentY >= TOUCH_THRESHOLD) {
+        touchStartY = null;
+        touchStartedAtBottom = false;
+        wrapToHome();
+      }
+    };
+
+    const onTouchEnd = () => {
+      touchStartY = null;
+      touchStartedAtBottom = false;
+    };
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("wheel", onWheel, { passive: true });
+    window.addEventListener("touchstart", onTouchStart, { passive: true });
+    window.addEventListener("touchmove", onTouchMove, { passive: true });
+    window.addEventListener("touchend", onTouchEnd, { passive: true });
+
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("wheel", onWheel);
+      window.removeEventListener("touchstart", onTouchStart);
+      window.removeEventListener("touchmove", onTouchMove);
+      window.removeEventListener("touchend", onTouchEnd);
+    };
+  }, []);
 
   return (
     <main>
