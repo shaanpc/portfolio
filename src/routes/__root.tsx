@@ -1,6 +1,7 @@
 import { HeadContent, Link, Outlet, createRootRouteWithContext, useRouterState } from "@tanstack/react-router";
 import type { QueryClient } from "@tanstack/react-query";
 import { FloatingDock } from "@/components/site/floating-dock";
+import { InitialPreloader } from "@/components/site/initial-preloader";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteNav } from "@/components/site/site-nav";
 
@@ -20,6 +21,7 @@ function RootLayout() {
   return (
     <div id="top" className="flex min-h-screen flex-col bg-background text-foreground">
       <HeadContent />
+      {!isPrivateCms && <InitialPreloader />}
       {!isPrivateCms && <SiteNav />}
       <div key={pathname} className="page-enter flex-1">
         <Outlet />

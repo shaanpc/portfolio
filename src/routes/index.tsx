@@ -67,15 +67,18 @@ function Index() {
 
   useEffect(() => {
     const BOTTOM_TOLERANCE_PX = 4;
-    const WHEEL_THRESHOLD = 60;
-    const TOUCH_THRESHOLD = 55;
-    const SETTLE_MS = 250;
+    const REQUIRED_SCROLLS = 3;
+    const WHEEL_GESTURE_GAP_MS = 160;
+    const TOUCH_THRESHOLD = 45;
+    const SETTLE_MS = 400;
+    const RESET_IDLE_MS = 2500;
     const COOLDOWN_MS = 1000;
 
     let wasAtBottom = false;
     let reachedBottomAt = 0;
-    let wheelOverscroll = 0;
-    let lastWheelAt = 0;
+    let scrollAttempts = 0;
+    let lastAttemptAt = 0;
+    let lastWheelEventAt = 0;
     let lastWrapAt = 0;
     let touchStartY: number | null = null;
     let touchStartedAtBottom = false;
@@ -83,41 +86,56 @@ function Index() {
     const isAtBottom = () =>
       document.documentElement.scrollHeight - (window.scrollY + window.innerHeight) <= BOTTOM_TOLERANCE_PX;
 
+    const resetAttempts = () => {
+      scrollAttempts = 0;
+      lastAttemptAt = 0;
+    };
+
     const wrapToHome = () => {
       const now = Date.now();
       if (now - lastWrapAt < COOLDOWN_MS) return;
       lastWrapAt = now;
-      wheelOverscroll = 0;
+      resetAttempts();
       const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       window.scrollTo({ top: 0, behavior: prefersReduced ? "auto" : "smooth" });
+    };
+
+    const recordAttempt = () => {
+      const now = Date.now();
+      if (now - lastAttemptAt > RESET_IDLE_MS) {
+        scrollAttempts = 0;
+      }
+      lastAttemptAt = now;
+      scrollAttempts += 1;
+      if (scrollAttempts >= REQUIRED_SCROLLS) {
+        wrapToHome();
+      }
     };
 
     const onScroll = () => {
       const atBottom = isAtBottom();
       if (atBottom && !wasAtBottom) {
         reachedBottomAt = Date.now();
-        wheelOverscroll = 0;
+        resetAttempts();
       }
       if (!atBottom) {
-        wheelOverscroll = 0;
+        resetAttempts();
       }
       wasAtBottom = atBottom;
     };
 
     const onWheel = (e: WheelEvent) => {
       if (e.deltaY <= 0 || !isAtBottom()) {
-        wheelOverscroll = 0;
+        if (e.deltaY < 0) resetAttempts();
         return;
       }
       const now = Date.now();
       if (now - reachedBottomAt < SETTLE_MS) return;
-      if (now - lastWheelAt > 400) {
-        wheelOverscroll = 0;
-      }
-      lastWheelAt = now;
-      wheelOverscroll += e.deltaY;
-      if (wheelOverscroll >= WHEEL_THRESHOLD) {
-        wrapToHome();
+      // Group continuous trackpad inertia into one gesture; count each new scroll gesture
+      const isNewGesture = now - lastWheelEventAt > WHEEL_GESTURE_GAP_MS;
+      lastWheelEventAt = now;
+      if (isNewGesture && e.deltaY >= 12) {
+        recordAttempt();
       }
     };
 
@@ -133,7 +151,9 @@ function Index() {
       if (touchStartY - currentY >= TOUCH_THRESHOLD) {
         touchStartY = null;
         touchStartedAtBottom = false;
-        wrapToHome();
+        if (Date.now() - reachedBottomAt >= SETTLE_MS) {
+          recordAttempt();
+        }
       }
     };
 

@@ -473,9 +473,35 @@
   }
 
   .about-marquee-left,
-  .about-marquee-right {
+  .about-marquee-right,
+  .preloader-logo-wipe {
     animation: none !important;
   }
+}
+
+@keyframes preloader-logo-wipe {
+  0% {
+    clip-path: inset(100% 0 0 0);
+  }
+
+  28% {
+    clip-path: inset(75% 0 0 0);
+  }
+
+  62% {
+    clip-path: inset(45% 0 0 0);
+  }
+
+  100% {
+    clip-path: inset(0% 0 0 0);
+  }
+}
+
+.preloader-logo-wipe {
+  clip-path: inset(100% 0 0 0);
+  will-change: clip-path;
+  transform: translateZ(0);
+  animation: preloader-logo-wipe 1.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @keyframes about-marquee-left {
