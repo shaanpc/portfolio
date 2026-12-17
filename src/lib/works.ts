@@ -4,6 +4,17 @@ import { DESIGNER_PROFILE } from "@/data/profile";
 import seedWorks from "@/data/works.json";
 import { getSupabaseClient, isSupabaseConfigured } from "./supabase";
 
+async function loadFirebasePublicModule() {
+  return import("./firebase-public");
+}
+
+function isFirebasePublicProviderSelected(): boolean {
+  const raw = (import.meta.env?.VITE_PUBLIC_DATA_PROVIDER as string | undefined)
+    ?.trim()
+    .toLowerCase();
+  return Boolean(raw && raw !== "supabase");
+}
+
 export interface CoverPosition {
   x: number;
   y: number;
@@ -768,7 +779,7 @@ export function normalizeWork(raw: Partial<Work>, fallbackIndex = 0): Work {
   };
 }
 
-interface SupabaseProjectRow {
+export interface SupabaseProjectRow {
   id: string;
   slug: string;
   title: string;
@@ -854,14 +865,46 @@ export function mapSupabaseRowToWork(row: SupabaseProjectRow, idx = 0): Work {
   );
 }
 
+const PUBLIC_PROJECT_CARD_SELECT =
+  "id, slug, title, subtitle, category_id, project_number, year, tools, client, short_description, cover_image_url, cover_position_x, cover_position_y, cover_zoom, cover_crop_metadata, behance_url, contra_url, status, is_featured, display_order, created_at, updated_at, categories(name)";
+
+/**
+ * Validates that a project's `behance_url` is an explicit HTTP(S) Behance project URL.
+ * Returns the normalized href or null if missing, empty, or invalid.
+ * Never guesses or constructs a URL from a slug.
+ */
+export function getValidBehanceProjectUrl(raw?: string | null): string | null {
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
+    const host = parsed.hostname.toLowerCase();
+    if (host !== "behance.net" && !host.endsWith(".behance.net")) return null;
+    const path = parsed.pathname.replace(/\/+$/, "");
+    if (!path || path === "/") return null;
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
 export async function fetchWorks(): Promise<Work[]> {
+  if (isFirebasePublicProviderSelected()) {
+    const fb = await loadFirebasePublicModule();
+    if (fb.getPublicDataProvider() === "firebase") {
+      return fb.fetchFirebasePublishedWorks();
+    }
+  }
+
   if (isSupabaseConfigured) {
     const sb = getSupabaseClient();
     if (sb) {
       try {
         const { data, error } = await sb
           .from("projects")
-          .select("*, categories(name), project_images(image_url, image_type, display_order)")
+          .select(PUBLIC_PROJECT_CARD_SELECT)
           .eq("status", "published")
           .order("display_order", { ascending: true })
           .order("created_at", { ascending: true });
@@ -896,13 +939,20 @@ export async function fetchWorks(): Promise<Work[]> {
 }
 
 export async function fetchHomepageWorks(): Promise<Work[]> {
+  if (isFirebasePublicProviderSelected()) {
+    const fb = await loadFirebasePublicModule();
+    if (fb.getPublicDataProvider() === "firebase") {
+      return fb.fetchFirebaseHomepageWorks();
+    }
+  }
+
   if (isSupabaseConfigured) {
     const sb = getSupabaseClient();
     if (sb) {
       try {
         const { data, error } = await sb
           .from("projects")
-          .select("*, categories(name), project_images(image_url, image_type, display_order)")
+          .select(PUBLIC_PROJECT_CARD_SELECT)
           .eq("status", "published")
           .eq("is_featured", true)
           .order("display_order", { ascending: true })
@@ -958,167 +1008,6 @@ export const worksQueryOptions = () =>
 
 export async function ensureWorksData(queryClient: QueryClient): Promise<Work[]> {
   return queryClient.ensureQueryData(worksQueryOptions());
-}
-
-const VISITOR_ID_KEY = "shan_pc_visitor_id";
-
-function readVisitorCookie(): string | null {
-  if (typeof document === "undefined") return null;
-  const match = document.cookie.match(new RegExp(`(?:^|; )${VISITOR_ID_KEY}=([^;]*)`));
-  return match?.[1] ? decodeURIComponent(match[1]).trim() : null;
-}
-
-function writeVisitorCookie(id: string) {
-  if (typeof document === "undefined") return;
-  try {
-    document.cookie = `${VISITOR_ID_KEY}=${encodeURIComponent(id)}; path=/; max-age=315360000; SameSite=Lax`;
-  } catch {
-    // Ignore cookie errors
-  }
-}
-
-export function getOrCreateVisitorId(): string {
-  if (typeof window === "undefined") return "";
-  try {
-    const fromStorage = window.localStorage.getItem(VISITOR_ID_KEY)?.trim();
-    if (fromStorage && fromStorage.length >= 8) {
-      writeVisitorCookie(fromStorage);
-      return fromStorage;
-    }
-    const fromCookie = readVisitorCookie();
-    if (fromCookie && fromCookie.length >= 8) {
-      window.localStorage.setItem(VISITOR_ID_KEY, fromCookie);
-      return fromCookie;
-    }
-    const generated =
-      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
-        ? crypto.randomUUID()
-        : `v_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 14)}`;
-    window.localStorage.setItem(VISITOR_ID_KEY, generated);
-    writeVisitorCookie(generated);
-    return generated;
-  } catch {
-    return readVisitorCookie() ?? "";
-  }
-}
-
-export interface ToggleLikeResult {
-  liked: boolean;
-  likesCount: number;
-}
-
-export async function toggleProjectLike(
-  slug: string,
-  visitorId = getOrCreateVisitorId(),
-): Promise<ToggleLikeResult | null> {
-  if (!isSupabaseConfigured || !visitorId) return null;
-  const sb = getSupabaseClient();
-  if (!sb) return null;
-
-  for (let attempt = 0; attempt < 2; attempt += 1) {
-    try {
-      const { data, error } = await sb.rpc("toggle_project_like", {
-        p_slug: slug,
-        p_visitor_id: visitorId,
-      });
-      if (error) {
-        console.warn("[likes] toggle_project_like error:", error.message);
-        return null;
-      }
-      if (!data || typeof data !== "object") return null;
-      const record = data as { liked?: unknown; likesCount?: unknown };
-      if (typeof record.liked !== "boolean" || typeof record.likesCount !== "number") {
-        return null;
-      }
-      return {
-        liked: record.liked,
-        likesCount: Math.max(0, record.likesCount),
-      };
-    } catch {
-      if (attempt === 0) {
-        await new Promise((resolve) => setTimeout(resolve, 450));
-        continue;
-      }
-      return null;
-    }
-  }
-  return null;
-}
-
-export async function fetchProjectLikeCounts(): Promise<Record<string, number> | null> {
-  if (!isSupabaseConfigured) return null;
-  const sb = getSupabaseClient();
-  if (!sb) return null;
-  try {
-    const { data, error } = await sb
-      .from("projects")
-      .select("slug, likes_count")
-      .eq("status", "published");
-    if (error || !Array.isArray(data)) return null;
-    const map: Record<string, number> = {};
-    for (const row of data) {
-      if (typeof row.slug === "string") {
-        map[row.slug] = typeof row.likes_count === "number" ? Math.max(0, row.likes_count) : 0;
-      }
-    }
-    return map;
-  } catch {
-    return null;
-  }
-}
-
-export async function fetchVisitorLikedProjects(
-  visitorId = getOrCreateVisitorId(),
-): Promise<string[] | null> {
-  if (!isSupabaseConfigured || !visitorId) return null;
-  const sb = getSupabaseClient();
-  if (!sb) return null;
-  try {
-    const { data, error } = await sb.rpc("get_visitor_liked_projects", {
-      p_visitor_id: visitorId,
-    });
-    if (error || !Array.isArray(data)) return null;
-    return data.map(String);
-  } catch {
-    return null;
-  }
-}
-
-export function subscribeToProjectLikes(
-  onUpdate: (payload: { slug: string; likesCount: number }) => void,
-): () => void {
-  if (!isSupabaseConfigured) return () => {};
-  const sb = getSupabaseClient();
-  if (!sb) return () => {};
-
-  const channel = sb
-    .channel("public:projects-likes")
-    .on(
-      "postgres_changes",
-      {
-        event: "UPDATE",
-        schema: "public",
-        table: "projects",
-      },
-      (payload) => {
-        const next = payload.new as { slug?: unknown; likes_count?: unknown } | null;
-        if (
-          next &&
-          typeof next.slug === "string" &&
-          typeof next.likes_count === "number"
-        ) {
-          onUpdate({
-            slug: next.slug,
-            likesCount: Math.max(0, next.likes_count),
-          });
-        }
-      },
-    )
-    .subscribe();
-
-  return () => {
-    void sb.removeChannel(channel);
-  };
 }
 
 export const homepageWorksQueryOptions = () =>
@@ -1193,6 +1082,13 @@ export function normalizeSiteSettings(
 }
 
 export async function fetchPublicSiteSettings(): Promise<SiteSettings> {
+  if (isFirebasePublicProviderSelected()) {
+    const fb = await loadFirebasePublicModule();
+    if (fb.getPublicDataProvider() === "firebase") {
+      return fb.fetchFirebasePublicSiteSettings();
+    }
+  }
+
   if (isSupabaseConfigured) {
     const sb = getSupabaseClient();
     if (sb) {

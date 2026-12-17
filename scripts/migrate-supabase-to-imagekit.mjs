@@ -22,6 +22,11 @@ const IMAGEKIT_MAX_BYTES = 26214400; // 25 MB limit enforced by ImageKit API
 
 const MANIFEST_PATH = path.resolve(process.cwd(), "scripts/migration-manifest.json");
 const CLEANUP_REPORT_PATH = path.resolve(process.cwd(), "scripts/cleanup-dry-run.json");
+const DELETION_REPORT_PATH = path.resolve(process.cwd(), "scripts/deletion-report.json");
+const COVERS_GALLERY_DELETION_REPORT_PATH = path.resolve(
+  process.cwd(),
+  "scripts/covers-gallery-deletion-report.json",
+);
 
 const args = new Set(process.argv.slice(2));
 const modeAuditOnly = args.has("--audit-only");
@@ -29,6 +34,8 @@ const modeUploadOnly = args.has("--upload-only");
 const modeUpdateDb = args.has("--update-db");
 const modeCleanupDryRun = args.has("--cleanup-dry-run");
 const modeCleanupExecute = args.has("--cleanup-execute") && args.has("--confirm-delete");
+const modeEmptyCoversGallery =
+  args.has("--empty-covers-gallery") && args.has("--confirm-delete");
 
 function isNewSupabaseApiKey(key) {
   return key.startsWith("sb_publishable_") || key.startsWith("sb_secret_");
@@ -474,7 +481,7 @@ async function main() {
     console.log(JSON.stringify({ updatedProjects, updatedImages, updatedSettings }, null, 2));
   }
 
-  if (modeCleanupDryRun || modeCleanupExecute) {
+  if (modeCleanupDryRun) {
     const allObjects = [
       ...(await listBucketObjects("portfolio-images")),
       ...(await listBucketObjects("portfolio-assets")),
@@ -521,6 +528,242 @@ async function main() {
           orphanMB: Number(
             (report.unreferencedOrphans.reduce((s, x) => s + x.size, 0) / 1024 / 1024).toFixed(2),
           ),
+        },
+        null,
+        2,
+      ),
+    );
+  }
+
+  if (modeCleanupExecute) {
+    if (!SUPABASE_SERVICE_ROLE_KEY) {
+      throw new Error(
+        "SUPABASE_SERVICE_ROLE_KEY is required to delete Supabase Storage objects.",
+      );
+    }
+    if (!fs.existsSync(CLEANUP_REPORT_PATH)) {
+      throw new Error("Missing scripts/cleanup-dry-run.json. Run --cleanup-dry-run first.");
+    }
+
+    const dryRun = JSON.parse(fs.readFileSync(CLEANUP_REPORT_PATH, "utf8"));
+    const eligibleList = Array.isArray(dryRun.eligibleForDeletion)
+      ? dryRun.eligibleForDeletion
+      : [];
+    const protectedSet = new Set([
+      ...(dryRun.keepReferenced || []).map((x) => `${x.bucket}/${x.storagePath}`),
+      ...(dryRun.unreferencedOrphans || []).map((x) => `${x.bucket}/${x.storagePath}`),
+    ]);
+
+    const targets = [];
+    for (const item of eligibleList) {
+      const m = manifest.assets[item.publicUrl];
+      if (!m || m.status !== "verified" || !m.imagekitUrl || !m.imagekitUrl.includes("ik.imagekit.io")) {
+        throw new Error(`Refusing deletion: unverified manifest entry for ${item.storagePath}`);
+      }
+      if (protectedSet.has(`${item.bucket}/${item.storagePath}`)) {
+        throw new Error(`Refusing deletion: protected path ${item.bucket}/${item.storagePath}`);
+      }
+      if (refMap.has(item.publicUrl)) {
+        throw new Error(
+          `Refusing deletion: ${item.storagePath} is still referenced in live Supabase DB (${refMap.get(item.publicUrl).references.join(", ")})`,
+        );
+      }
+      const headRes = await fetch(m.imagekitUrl, { method: "HEAD" });
+      if (!headRes.ok) {
+        throw new Error(`Refusing deletion: ImageKit URL returned HTTP ${headRes.status} for ${item.storagePath}`);
+      }
+      targets.push(item);
+    }
+
+    const hdrs = readHeaders(true);
+    const BATCH_SIZE = 10;
+    const deleted = [];
+    const failed = [];
+
+    for (let i = 0; i < targets.length; i += BATCH_SIZE) {
+      const batch = targets.slice(i, i + BATCH_SIZE);
+      const byBucket = new Map();
+      for (const item of batch) {
+        if (!byBucket.has(item.bucket)) byBucket.set(item.bucket, []);
+        byBucket.get(item.bucket).push(item);
+      }
+
+      for (const [bucket, items] of byBucket.entries()) {
+        const res = await fetch(`${SUPABASE_URL}/storage/v1/object/${bucket}`, {
+          method: "DELETE",
+          headers: hdrs,
+          body: JSON.stringify({ prefixes: items.map((x) => x.storagePath) }),
+        });
+        if (!res.ok) {
+          const errText = await res.text();
+          for (const item of items) {
+            failed.push({
+              bucket: item.bucket,
+              storagePath: item.storagePath,
+              size: item.size,
+              error: `HTTP ${res.status}: ${errText.slice(0, 200)}`,
+            });
+          }
+        } else {
+          for (const item of items) {
+            deleted.push({
+              bucket: item.bucket,
+              storagePath: item.storagePath,
+              size: item.size,
+              imagekitUrl: item.imagekitUrl,
+            });
+          }
+        }
+      }
+    }
+
+    const remainingObjects = [
+      ...(await listBucketObjects("portfolio-images")),
+      ...(await listBucketObjects("portfolio-assets")),
+    ];
+    const remainingKeys = new Set(remainingObjects.map((o) => `${o.bucket}/${o.storagePath}`));
+    const deletedStillPresent = deleted.filter((d) => remainingKeys.has(`${d.bucket}/${d.storagePath}`));
+    const protectedMissing = Array.from(protectedSet).filter((k) => !remainingKeys.has(k));
+
+    const bytesFreed = deleted.reduce((sum, x) => sum + (x.size || 0), 0);
+    const deletionReport = {
+      executedAt: new Date().toISOString(),
+      requestedCount: targets.length,
+      deletedCount: deleted.length,
+      failedCount: failed.length,
+      bytesFreed,
+      mbFreed: Number((bytesFreed / 1024 / 1024).toFixed(2)),
+      remainingStorageCount: remainingObjects.length,
+      remainingStorageMB: Number(
+        (remainingObjects.reduce((s, o) => s + (o.size || 0), 0) / 1024 / 1024).toFixed(2),
+      ),
+      deletedStillPresentCount: deletedStillPresent.length,
+      protectedMissingCount: protectedMissing.length,
+      deleted,
+      failed,
+    };
+
+    fs.writeFileSync(DELETION_REPORT_PATH, JSON.stringify(deletionReport, null, 2) + "\n", "utf8");
+    console.log(
+      JSON.stringify(
+        {
+          requestedCount: deletionReport.requestedCount,
+          deletedCount: deletionReport.deletedCount,
+          failedCount: deletionReport.failedCount,
+          bytesFreed: deletionReport.bytesFreed,
+          mbFreed: deletionReport.mbFreed,
+          remainingStorageCount: deletionReport.remainingStorageCount,
+          remainingStorageMB: deletionReport.remainingStorageMB,
+          deletedStillPresentCount: deletionReport.deletedStillPresentCount,
+          protectedMissingCount: deletionReport.protectedMissingCount,
+        },
+        null,
+        2,
+      ),
+    );
+  }
+
+  if (modeEmptyCoversGallery) {
+    if (!SUPABASE_SERVICE_ROLE_KEY) {
+      throw new Error(
+        "SUPABASE_SERVICE_ROLE_KEY is required to delete Supabase Storage objects.",
+      );
+    }
+    if (!fs.existsSync(CLEANUP_REPORT_PATH)) {
+      throw new Error("Missing scripts/cleanup-dry-run.json.");
+    }
+
+    const dryRun = JSON.parse(fs.readFileSync(CLEANUP_REPORT_PATH, "utf8"));
+    const candidates = [
+      ...(dryRun.keepReferenced || []),
+      ...(dryRun.unreferencedOrphans || []),
+    ].filter(
+      (item) =>
+        item.bucket === "portfolio-images" &&
+        (item.storagePath.startsWith("projects/covers/") ||
+          item.storagePath.startsWith("projects/gallery/")),
+    );
+
+    const targets = [];
+    for (const item of candidates) {
+      const headRes = await fetch(item.publicUrl, { method: "HEAD" });
+      if (headRes.ok) {
+        targets.push(item);
+      }
+    }
+
+    const hdrs = readHeaders(true);
+    const BATCH_SIZE = 10;
+    const deleted = [];
+    const failed = [];
+
+    for (let i = 0; i < targets.length; i += BATCH_SIZE) {
+      const batch = targets.slice(i, i + BATCH_SIZE);
+      const res = await fetch(`${SUPABASE_URL}/storage/v1/object/portfolio-images`, {
+        method: "DELETE",
+        headers: hdrs,
+        body: JSON.stringify({ prefixes: batch.map((x) => x.storagePath) }),
+      });
+      if (!res.ok) {
+        const errText = await res.text();
+        for (const item of batch) {
+          failed.push({
+            storagePath: item.storagePath,
+            size: item.size,
+            error: `HTTP ${res.status}: ${errText.slice(0, 200)}`,
+          });
+        }
+      } else {
+        for (const item of batch) {
+          deleted.push({
+            storagePath: item.storagePath,
+            size: item.size,
+          });
+        }
+      }
+    }
+
+    const remainingCovers = await listBucketObjects("portfolio-images", "projects/covers");
+    const remainingGallery = await listBucketObjects("portfolio-images", "projects/gallery");
+
+    let stillReachableCount = 0;
+    for (const item of targets) {
+      const headRes = await fetch(item.publicUrl, { method: "HEAD" });
+      if (headRes.ok) stillReachableCount++;
+    }
+
+    const bytesFreed = deleted.reduce((sum, x) => sum + (x.size || 0), 0);
+    const report = {
+      executedAt: new Date().toISOString(),
+      requestedCount: targets.length,
+      deletedCount: deleted.length,
+      failedCount: failed.length,
+      bytesFreed,
+      mbFreed: Number((bytesFreed / 1024 / 1024).toFixed(2)),
+      remainingCoversCount: remainingCovers.length,
+      remainingGalleryCount: remainingGallery.length,
+      stillReachableCount,
+      deleted,
+      failed,
+    };
+
+    fs.writeFileSync(
+      COVERS_GALLERY_DELETION_REPORT_PATH,
+      JSON.stringify(report, null, 2) + "\n",
+      "utf8",
+    );
+    console.log(
+      JSON.stringify(
+        {
+          requestedCount: report.requestedCount,
+          deletedCount: report.deletedCount,
+          failedCount: report.failedCount,
+          bytesFreed: report.bytesFreed,
+          mbFreed: report.mbFreed,
+          remainingCoversCount: report.remainingCoversCount,
+          remainingGalleryCount: report.remainingGalleryCount,
+          stillReachableCount: report.stillReachableCount,
+          reportFile: "scripts/covers-gallery-deletion-report.json",
         },
         null,
         2,

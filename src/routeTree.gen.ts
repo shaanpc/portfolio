@@ -14,8 +14,6 @@ import { Route as PcshaRouteImport } from './routes/pcsha'
 import { Route as StackingCardsRouteImport } from './routes/stacking-cards'
 import { Route as StudioRouteImport } from './routes/studio'
 import { Route as WorkIndexRouteImport } from './routes/work/index'
-import { Route as WorkProjectSlugRouteImport } from './routes/work/$projectSlug'
-import { Route as WorksWorkIdRouteImport } from './routes/works.$workId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -42,24 +40,12 @@ const WorkIndexRoute = WorkIndexRouteImport.update({
   path: '/work/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const WorkProjectSlugRoute = WorkProjectSlugRouteImport.update({
-  id: '/work/$projectSlug',
-  path: '/work/$projectSlug',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const WorksWorkIdRoute = WorksWorkIdRouteImport.update({
-  id: '/works/$workId',
-  path: '/works/$workId',
-  getParentRoute: () => rootRouteImport,
-} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/pcsha': typeof PcshaRoute
   '/stacking-cards': typeof StackingCardsRoute
   '/studio': typeof StudioRoute
-  '/work/$projectSlug': typeof WorkProjectSlugRoute
-  '/works/$workId': typeof WorksWorkIdRoute
   '/work/': typeof WorkIndexRoute
 }
 export interface FileRoutesByTo {
@@ -67,8 +53,6 @@ export interface FileRoutesByTo {
   '/pcsha': typeof PcshaRoute
   '/stacking-cards': typeof StackingCardsRoute
   '/studio': typeof StudioRoute
-  '/work/$projectSlug': typeof WorkProjectSlugRoute
-  '/works/$workId': typeof WorksWorkIdRoute
   '/work': typeof WorkIndexRoute
 }
 export interface FileRoutesById {
@@ -77,38 +61,14 @@ export interface FileRoutesById {
   '/pcsha': typeof PcshaRoute
   '/stacking-cards': typeof StackingCardsRoute
   '/studio': typeof StudioRoute
-  '/work/$projectSlug': typeof WorkProjectSlugRoute
-  '/works/$workId': typeof WorksWorkIdRoute
   '/work/': typeof WorkIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths:
-    | '/'
-    | '/pcsha'
-    | '/stacking-cards'
-    | '/studio'
-    | '/work/$projectSlug'
-    | '/works/$workId'
-    | '/work/'
+  fullPaths: '/' | '/pcsha' | '/stacking-cards' | '/studio' | '/work/'
   fileRoutesByTo: FileRoutesByTo
-  to:
-    | '/'
-    | '/pcsha'
-    | '/stacking-cards'
-    | '/studio'
-    | '/work/$projectSlug'
-    | '/works/$workId'
-    | '/work'
-  id:
-    | '__root__'
-    | '/'
-    | '/pcsha'
-    | '/stacking-cards'
-    | '/studio'
-    | '/work/$projectSlug'
-    | '/works/$workId'
-    | '/work/'
+  to: '/' | '/pcsha' | '/stacking-cards' | '/studio' | '/work'
+  id: '__root__' | '/' | '/pcsha' | '/stacking-cards' | '/studio' | '/work/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -116,8 +76,6 @@ export interface RootRouteChildren {
   PcshaRoute: typeof PcshaRoute
   StackingCardsRoute: typeof StackingCardsRoute
   StudioRoute: typeof StudioRoute
-  WorkProjectSlugRoute: typeof WorkProjectSlugRoute
-  WorksWorkIdRoute: typeof WorksWorkIdRoute
   WorkIndexRoute: typeof WorkIndexRoute
 }
 
@@ -158,20 +116,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WorkIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/work/$projectSlug': {
-      id: '/work/$projectSlug'
-      path: '/work/$projectSlug'
-      fullPath: '/work/$projectSlug'
-      preLoaderRoute: typeof WorkProjectSlugRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/works/$workId': {
-      id: '/works/$workId'
-      path: '/works/$workId'
-      fullPath: '/works/$workId'
-      preLoaderRoute: typeof WorksWorkIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
   }
 }
 
@@ -180,8 +124,6 @@ const rootRouteChildren: RootRouteChildren = {
   PcshaRoute: PcshaRoute,
   StackingCardsRoute: StackingCardsRoute,
   StudioRoute: StudioRoute,
-  WorkProjectSlugRoute: WorkProjectSlugRoute,
-  WorksWorkIdRoute: WorksWorkIdRoute,
   WorkIndexRoute: WorkIndexRoute,
 }
 export const routeTree = rootRouteImport

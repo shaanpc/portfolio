@@ -1,4 +1,3 @@
-import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import {
   motion,
@@ -8,18 +7,14 @@ import {
   useTransform,
   type MotionValue,
 } from "framer-motion";
-import { ArrowRight, ThumbsUp } from "lucide-react";
-import { memo, useCallback, useEffect, useRef, useState } from "react";
-import { saveListingScrollOrigin } from "@/lib/scroll-restore";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { memo, useRef, useState } from "react";
 import { getProjectCoverAlt } from "@/lib/seo";
 import { useIsDesktop } from "@/lib/use-is-desktop";
 import {
-  fetchProjectLikeCounts,
-  fetchVisitorLikedProjects,
   getCoverImageStyle,
   getResponsiveCoverProps,
-  subscribeToProjectLikes,
-  toggleProjectLike,
+  getValidBehanceProjectUrl,
   type Work,
 } from "@/lib/works";
 import { Reveal } from "./scroll-reveal";
@@ -29,151 +24,20 @@ interface SelectedWorkProps {
   archiveCount?: number;
 }
 
-const LIKED_STORAGE_KEY = "shan_pc_liked_works";
-
-function readLikedSet(): Set<string> {
-  if (typeof window === "undefined") return new Set();
-  try {
-    const raw = window.localStorage.getItem(LIKED_STORAGE_KEY);
-    if (!raw) return new Set();
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? new Set(parsed.map(String)) : new Set();
-  } catch {
-    return new Set();
-  }
-}
-
-function writeLikedSet(next: Set<string>) {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(LIKED_STORAGE_KEY, JSON.stringify(Array.from(next)));
-  } catch {
-    // Ignore storage errors
-  }
-}
-
 interface WorksCoverCardProps {
   work: Work;
   eager?: boolean;
   previewOnly?: boolean;
-  initialLiked?: boolean;
   onImageClick?: () => void;
-  onLikeSynced?: (slug: string, liked: boolean, likesCount: number) => void;
-}
-
-function useProjectLike(
-  work: Work,
-  previewOnly = false,
-  initialLiked?: boolean,
-  onLikeSynced?: (slug: string, liked: boolean, likesCount: number) => void,
-) {
-  const [liked, setLiked] = useState<boolean>(() => {
-    if (previewOnly) return false;
-    if (typeof initialLiked === "boolean") return initialLiked;
-    return readLikedSet().has(work.id);
-  });
-  const [likeCount, setLikeCount] = useState<number>(() => work.likesCount ?? 0);
-  const [pendingLike, setPendingLike] = useState(false);
-  const [animatePop, setAnimatePop] = useState(false);
-
-  // Sync authoritative server-side liked state when hydrated from Supabase
-  useEffect(() => {
-    if (!previewOnly && typeof initialLiked === "boolean" && !pendingLike) {
-      setLiked(initialLiked);
-    }
-  }, [initialLiked, previewOnly, pendingLike]);
-
-  // Sync live count when work.likesCount updates via Realtime or query refetch
-  useEffect(() => {
-    if (!pendingLike && typeof work.likesCount === "number") {
-      setLikeCount(work.likesCount);
-    }
-  }, [work.likesCount, pendingLike]);
-
-  const displayCount = previewOnly ? (work.likesCount ?? 0) : likeCount;
-
-  function triggerPopAnimation() {
-    setAnimatePop(true);
-    window.setTimeout(() => setAnimatePop(false), 320);
-  }
-
-  async function handleLikeClick(e: React.MouseEvent<HTMLButtonElement>) {
-    e.preventDefault();
-    e.stopPropagation();
-    if (previewOnly || pendingLike) return;
-
-    const prevLiked = liked;
-    const prevCount = likeCount;
-    const nextLiked = !prevLiked;
-    const optimisticCount = Math.max(0, prevCount + (nextLiked ? 1 : -1));
-
-    setLiked(nextLiked);
-    setLikeCount(optimisticCount);
-    triggerPopAnimation();
-
-    const nextSet = readLikedSet();
-    if (nextLiked) {
-      nextSet.add(work.id);
-    } else {
-      nextSet.delete(work.id);
-    }
-    writeLikedSet(nextSet);
-
-    setPendingLike(true);
-    try {
-      const result = await toggleProjectLike(work.id);
-      if (result) {
-        setLiked(result.liked);
-        setLikeCount(result.likesCount);
-
-        const syncedSet = readLikedSet();
-        if (result.liked) {
-          syncedSet.add(work.id);
-        } else {
-          syncedSet.delete(work.id);
-        }
-        writeLikedSet(syncedSet);
-        onLikeSynced?.(work.id, result.liked, result.likesCount);
-      } else {
-        setLiked(prevLiked);
-        setLikeCount(prevCount);
-        const rollbackSet = readLikedSet();
-        if (prevLiked) {
-          rollbackSet.add(work.id);
-        } else {
-          rollbackSet.delete(work.id);
-        }
-        writeLikedSet(rollbackSet);
-      }
-    } finally {
-      setPendingLike(false);
-    }
-  }
-
-  return {
-    liked,
-    displayCount,
-    pendingLike,
-    animatePop,
-    handleLikeClick,
-  };
 }
 
 export function WorksCoverCard({
   work,
   eager,
   previewOnly = false,
-  initialLiked,
   onImageClick,
-  onLikeSynced,
 }: WorksCoverCardProps) {
-  const {
-    liked,
-    displayCount,
-    pendingLike,
-    animatePop,
-    handleLikeClick,
-  } = useProjectLike(work, previewOnly, initialLiked, onLikeSynced);
+  const behanceHref = previewOnly ? null : getValidBehanceProjectUrl(work.behanceUrl);
 
   const innerContent = (
     <>
@@ -197,7 +61,7 @@ export function WorksCoverCard({
         className="pointer-events-none absolute inset-x-0 bottom-0 h-[48%] bg-gradient-to-t from-black/85 via-black/40 to-transparent"
       />
 
-      {/* Bottom overlay: Title + Subtitle (left) & Like + Count (right) */}
+      {/* Bottom overlay: Title + Subtitle (left) & Behance indicator (right) */}
       <div className="absolute inset-x-0 bottom-0 z-10 flex items-end justify-between gap-3 px-4 pb-3.5 pt-8 sm:gap-4 sm:px-8 sm:pb-7 sm:pt-10">
         <div className="min-w-0">
           <h3 className="truncate font-heading text-lg font-semibold leading-tight tracking-[-0.02em] text-white sm:text-2xl md:text-[1.85rem]">
@@ -208,30 +72,12 @@ export function WorksCoverCard({
           </p>
         </div>
 
-        <button
-          type="button"
-          onPointerDown={(e) => e.stopPropagation()}
-          onClick={handleLikeClick}
-          disabled={previewOnly || pendingLike}
-          aria-pressed={liked}
-          aria-busy={pendingLike}
-          aria-label={liked ? `Unlike ${work.title}` : `Like ${work.title}`}
-          className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold transition-all duration-200 sm:gap-2 sm:px-3 sm:py-1.5 sm:text-sm ${
-            previewOnly
-              ? "cursor-default text-white/95"
-              : liked
-                ? "cursor-pointer bg-white/25 text-white ring-1 ring-white/40 backdrop-blur-xs active:scale-95"
-                : "cursor-pointer text-white/90 hover:bg-white/15 hover:text-white active:scale-95"
-          }`}
-        >
-          <ThumbsUp
-            className={`h-4 w-4 transition-transform duration-200 sm:h-[18px] sm:w-[18px] ${
-              animatePop ? "scale-125 -rotate-6" : liked ? "scale-110" : "scale-100"
-            } ${liked ? "fill-white text-white" : ""}`}
-            aria-hidden="true"
-          />
-          <span className="tabular-nums">{displayCount}</span>
-        </button>
+        {behanceHref && (
+          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium text-white/85 sm:px-3 sm:py-1.5 sm:text-sm">
+            <span className="hidden sm:inline">Behance</span>
+            <ArrowUpRight className="h-4 w-4 sm:h-[18px] sm:w-[18px]" aria-hidden="true" />
+          </span>
+        )}
       </div>
     </>
   );
@@ -247,15 +93,20 @@ export function WorksCoverCard({
         >
           {innerContent}
         </div>
-      ) : (
-        <Link
-          to="/work/$projectSlug"
-          params={{ projectSlug: work.id }}
-          aria-label={`Open project: ${work.title}`}
+      ) : behanceHref ? (
+        <a
+          href={behanceHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`View ${work.title} on Behance`}
           className="relative block aspect-[16/10] w-full overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c4492b] sm:aspect-[19/10]"
         >
           {innerContent}
-        </Link>
+        </a>
+      ) : (
+        <div className="relative block aspect-[16/10] w-full overflow-hidden sm:aspect-[19/10]">
+          {innerContent}
+        </div>
       )}
     </article>
   );
@@ -266,8 +117,6 @@ interface ScrollStageCardProps {
   pos: number;
   total: number;
   scrollYProgress: MotionValue<number>;
-  initialLiked?: boolean;
-  onLikeSynced?: (slug: string, liked: boolean, likesCount: number) => void;
 }
 
 function ScrollStageCard({
@@ -275,8 +124,6 @@ function ScrollStageCard({
   pos,
   total,
   scrollYProgress,
-  initialLiked,
-  onLikeSynced,
 }: ScrollStageCardProps) {
   const isFirst = pos === 0;
   const isLast = pos === total - 1;
@@ -369,12 +216,7 @@ function ScrollStageCard({
       }}
       className="absolute inset-x-0 mx-auto w-full max-w-[1360px] px-4 sm:px-6 md:px-12 lg:px-16"
     >
-      <WorksCoverCard
-        work={work}
-        eager={pos < 2}
-        initialLiked={initialLiked}
-        onLikeSynced={onLikeSynced}
-      />
+      <WorksCoverCard work={work} eager={pos < 2} />
     </motion.div>
   );
 }
@@ -383,25 +225,15 @@ interface MobileMotionWorkCardProps {
   work: Work;
   pos: number;
   prefersReducedMotion: boolean;
-  initialLiked?: boolean;
-  onLikeSynced?: (slug: string, liked: boolean, likesCount: number) => void;
 }
 
 const MobileMotionWorkCard = memo(function MobileMotionWorkCard({
   work,
   pos,
   prefersReducedMotion,
-  initialLiked,
-  onLikeSynced,
 }: MobileMotionWorkCardProps) {
   const cardRef = useRef<HTMLDivElement | null>(null);
-  const {
-    liked,
-    displayCount,
-    pendingLike,
-    animatePop,
-    handleLikeClick,
-  } = useProjectLike(work, false, initialLiked, onLikeSynced);
+  const behanceHref = getValidBehanceProjectUrl(work.behanceUrl);
 
   const { scrollYProgress } = useScroll({
     target: cardRef,
@@ -413,6 +245,37 @@ const MobileMotionWorkCard = memo(function MobileMotionWorkCard({
   const scale = useTransform(scrollYProgress, [0, 0.4, 0.6, 1], [0.92, 1, 1, 0.94]);
 
   const num = work.projectNumber || String(pos + 1).padStart(2, "0");
+
+  const cardMedia = (
+    <div className="relative aspect-[4/4.2] w-full overflow-hidden rounded-[22px] bg-[var(--color-section-alt)]">
+      <div className="h-full w-full bg-[#141413]">
+        {work.imageSrc ? (
+          <img
+            src={work.imageSrc}
+            {...getResponsiveCoverProps(work.imageSrc, "(max-width: 767px) 92vw, 720px")}
+            alt={getProjectCoverAlt(work)}
+            loading={pos < 2 ? "eager" : "lazy"}
+            decoding="async"
+            style={getCoverImageStyle(work.coverPosition)}
+            className="h-full w-full object-cover transition-transform duration-700 ease-out group-active:scale-[1.01]"
+          />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center bg-[#242421] text-sm text-neutral-400">
+            No cover image
+          </div>
+        )}
+      </div>
+    </div>
+  );
+
+  const cardTitle = (
+    <div className="flex items-baseline gap-3">
+      <span className="font-label text-xs text-muted-foreground">{num}</span>
+      <h3 className="truncate font-heading text-[1.45rem] font-semibold leading-tight tracking-[-0.02em] text-foreground">
+        {work.title || "Untitled Project"}
+      </h3>
+    </div>
+  );
 
   return (
     <div ref={cardRef} style={{ perspective: "820px" }} className="relative z-10">
@@ -429,74 +292,48 @@ const MobileMotionWorkCard = memo(function MobileMotionWorkCard({
         }
         className="group"
       >
-        <Link
-          to="/work/$projectSlug"
-          params={{ projectSlug: work.id }}
-          onClick={() => saveListingScrollOrigin("/")}
-          aria-label={`Open project: ${work.title}`}
-          className="block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
-        >
-          {/* Opaque backing without drop shadow ensures the vertical rope stays strictly behind the card */}
-          <div className="relative aspect-[4/4.2] w-full overflow-hidden rounded-[22px] bg-[var(--color-section-alt)]">
-            <div className="h-full w-full bg-[#141413]">
-              {work.imageSrc ? (
-                <img
-                  src={work.imageSrc}
-                  {...getResponsiveCoverProps(work.imageSrc, "(max-width: 767px) 92vw, 720px")}
-                  alt={getProjectCoverAlt(work)}
-                  loading={pos < 2 ? "eager" : "lazy"}
-                  decoding="async"
-                  style={getCoverImageStyle(work.coverPosition)}
-                  className="h-full w-full object-cover transition-transform duration-700 ease-out group-active:scale-[1.01]"
-                />
-              ) : (
-                <div className="flex h-full w-full items-center justify-center bg-[#242421] text-sm text-neutral-400">
-                  No cover image
-                </div>
-              )}
-            </div>
-          </div>
-        </Link>
+        {behanceHref ? (
+          <a
+            href={behanceHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`View ${work.title} on Behance`}
+            className="block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+          >
+            {cardMedia}
+          </a>
+        ) : (
+          <div className="block">{cardMedia}</div>
+        )}
 
         {/* Editorial metadata underneath card (transparent so rope & travelling glow stay visible in the gap) */}
         <div className="mt-3.5 px-1">
           <div className="flex items-start justify-between gap-3">
-            <Link
-              to="/work/$projectSlug"
-              params={{ projectSlug: work.id }}
-              onClick={() => saveListingScrollOrigin("/")}
-              className="min-w-0 flex-1 focus-visible:outline-2 focus-visible:outline-primary"
-            >
-              <div className="flex items-baseline gap-3">
-                <span className="font-label text-xs text-muted-foreground">{num}</span>
-                <h3 className="truncate font-heading text-[1.45rem] font-semibold leading-tight tracking-[-0.02em] text-foreground">
-                  {work.title || "Untitled Project"}
-                </h3>
-              </div>
-            </Link>
+            {behanceHref ? (
+              <a
+                href={behanceHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-w-0 flex-1 focus-visible:outline-2 focus-visible:outline-primary"
+              >
+                {cardTitle}
+              </a>
+            ) : (
+              <div className="min-w-0 flex-1">{cardTitle}</div>
+            )}
 
-            <button
-              type="button"
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={handleLikeClick}
-              disabled={pendingLike}
-              aria-pressed={liked}
-              aria-busy={pendingLike}
-              aria-label={liked ? `Unlike ${work.title}` : `Like ${work.title}`}
-              className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition-all duration-200 active:scale-95 ${
-                liked
-                  ? "border-foreground/30 bg-foreground text-background"
-                  : "border-rule bg-surface text-foreground/85 hover:border-foreground/35 hover:text-foreground"
-              }`}
-            >
-              <ThumbsUp
-                className={`h-3.5 w-3.5 transition-transform duration-200 ${
-                  animatePop ? "scale-125 -rotate-6" : liked ? "scale-110 fill-current" : "scale-100"
-                }`}
-                aria-hidden="true"
-              />
-              <span className="tabular-nums">{displayCount}</span>
-            </button>
+            {behanceHref && (
+              <a
+                href={behanceHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`View ${work.title} on Behance`}
+                className="inline-flex shrink-0 items-center gap-1 rounded-full border border-rule bg-surface px-2.5 py-1 text-xs font-medium text-foreground/85 transition-colors hover:border-foreground/35 hover:text-foreground"
+              >
+                <span>Behance</span>
+                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </a>
+            )}
           </div>
 
           <p className="mt-1 pl-[calc(1.5rem+0.75rem)] font-label text-[10px] tracking-[0.09em] text-muted-foreground">
@@ -511,15 +348,11 @@ const MobileMotionWorkCard = memo(function MobileMotionWorkCard({
 interface MobileWorksFeedProps {
   works: Work[];
   prefersReducedMotion: boolean;
-  likedSlugs: Set<string>;
-  onLikeSynced: (slug: string, liked: boolean, likesCount: number) => void;
 }
 
 function MobileWorksFeed({
   works,
   prefersReducedMotion,
-  likedSlugs,
-  onLikeSynced,
 }: MobileWorksFeedProps) {
   const feedRef = useRef<HTMLDivElement | null>(null);
   const { scrollYProgress } = useScroll({
@@ -575,8 +408,6 @@ function MobileWorksFeed({
             work={work}
             pos={pos}
             prefersReducedMotion={prefersReducedMotion}
-            initialLiked={likedSlugs.has(work.id)}
-            onLikeSynced={onLikeSynced}
           />
         ))}
       </div>
@@ -587,15 +418,11 @@ function MobileWorksFeed({
 interface DesktopSelectedWorkStageProps {
   works: Work[];
   prefersReducedMotion: boolean;
-  likedSlugs: Set<string>;
-  onLikeSynced: (slug: string, liked: boolean, likesCount: number) => void;
 }
 
 function DesktopSelectedWorkStage({
   works,
   prefersReducedMotion,
-  likedSlugs,
-  onLikeSynced,
 }: DesktopSelectedWorkStageProps) {
   const stageRef = useRef<HTMLDivElement | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -621,8 +448,6 @@ function DesktopSelectedWorkStage({
               key={work.id}
               work={work}
               eager={pos < 2}
-              initialLiked={likedSlugs.has(work.id)}
-              onLikeSynced={onLikeSynced}
             />
           ))}
         </div>
@@ -649,8 +474,6 @@ function DesktopSelectedWorkStage({
                 pos={pos}
                 total={works.length}
                 scrollYProgress={scrollYProgress}
-                initialLiked={likedSlugs.has(work.id)}
-                onLikeSynced={onLikeSynced}
               />
             ))}
           </div>
@@ -663,82 +486,6 @@ function DesktopSelectedWorkStage({
 export function SelectedWork({ works, archiveCount }: SelectedWorkProps) {
   const prefersReducedMotion = Boolean(useReducedMotion());
   const isDesktop = useIsDesktop();
-  const queryClient = useQueryClient();
-  const [likedSlugs, setLikedSlugs] = useState<Set<string>>(() => readLikedSet());
-
-  // Hydrate this visitor's liked projects from Supabase on mount
-  useEffect(() => {
-    let active = true;
-    void fetchVisitorLikedProjects().then((slugs) => {
-      if (!active || !slugs) return;
-      const next = new Set(slugs);
-      setLikedSlugs(next);
-      writeLikedSet(next);
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  // Subscribe to real-time like count updates across all visitors/browsers + resync on focus
-  useEffect(() => {
-    const syncCounts = () => {
-      void fetchProjectLikeCounts().then((counts) => {
-        if (!counts) return;
-        const patch = (list?: Work[]) =>
-          list?.map((item) =>
-            typeof counts[item.id] === "number"
-              ? { ...item, likesCount: counts[item.id] }
-              : item,
-          );
-        queryClient.setQueryData<Work[]>(["works", "homepage"], patch);
-        queryClient.setQueryData<Work[]>(["works"], patch);
-      });
-    };
-
-    syncCounts();
-
-    const onFocusOrVisible = () => {
-      if (document.visibilityState === "visible") {
-        syncCounts();
-      }
-    };
-
-    window.addEventListener("focus", syncCounts);
-    document.addEventListener("visibilitychange", onFocusOrVisible);
-
-    const unsubscribe = subscribeToProjectLikes(({ slug, likesCount }) => {
-      const patch = (list?: Work[]) =>
-        list?.map((item) => (item.id === slug ? { ...item, likesCount } : item));
-      queryClient.setQueryData<Work[]>(["works", "homepage"], patch);
-      queryClient.setQueryData<Work[]>(["works"], patch);
-    });
-
-    return () => {
-      window.removeEventListener("focus", syncCounts);
-      document.removeEventListener("visibilitychange", onFocusOrVisible);
-      unsubscribe();
-    };
-  }, [queryClient]);
-
-  const handleLikeSynced = useCallback(
-    (slug: string, liked: boolean, likesCount: number) => {
-      setLikedSlugs((prev) => {
-        const next = new Set(prev);
-        if (liked) {
-          next.add(slug);
-        } else {
-          next.delete(slug);
-        }
-        return next;
-      });
-      const patch = (list?: Work[]) =>
-        list?.map((item) => (item.id === slug ? { ...item, likesCount } : item));
-      queryClient.setQueryData<Work[]>(["works", "homepage"], patch);
-      queryClient.setQueryData<Work[]>(["works"], patch);
-    },
-    [queryClient],
-  );
 
   return (
     <section
@@ -793,16 +540,12 @@ export function SelectedWork({ works, archiveCount }: SelectedWorkProps) {
         <MobileWorksFeed
           works={works}
           prefersReducedMotion={prefersReducedMotion}
-          likedSlugs={likedSlugs}
-          onLikeSynced={handleLikeSynced}
         />
       ) : (
         /* Desktop & Tablet Sticky 3D Stage (unchanged >= 768px) */
         <DesktopSelectedWorkStage
           works={works}
           prefersReducedMotion={prefersReducedMotion}
-          likedSlugs={likedSlugs}
-          onLikeSynced={handleLikeSynced}
         />
       )}
 

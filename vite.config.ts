@@ -354,10 +354,41 @@ function attachCmsMiddlewares(middlewares: Connect.Server, rootDir: string) {
   });
 }
 
+const VERCEL_DEV_API_MAP: Record<string, string> = {
+  "/api/cms-projects": "api/cms-projects.ts",
+  "/api/cms-categories": "api/cms-categories.ts",
+  "/api/cms-settings": "api/cms-settings.ts",
+  "/api/imagekit-auth": "api/imagekit-auth.ts",
+  "/api/imagekit-delete": "api/imagekit-delete.ts",
+  "/api/sitemap": "api/sitemap.ts",
+  "/sitemap.xml": "api/sitemap.ts",
+};
+
 function portfolioCmsPlugin(): Plugin {
   return {
     name: "portfolio-local-cms",
     configureServer(server) {
+      server.middlewares.use(async (req, res, next) => {
+        const pathname = (req.url || "/").split("?")[0];
+        const relFile = VERCEL_DEV_API_MAP[pathname];
+        if (!relFile) {
+          next();
+          return;
+        }
+        try {
+          const mod = await server.ssrLoadModule(path.resolve(__dirname, relFile));
+          if (typeof mod.default === "function") {
+            await mod.default(req, res);
+            return;
+          }
+        } catch (err) {
+          sendJson(res, 500, {
+            error: err instanceof Error ? err.message : "Dev API handler error",
+          });
+          return;
+        }
+        next();
+      });
       attachCmsMiddlewares(server.middlewares, __dirname);
     },
     configurePreviewServer(server) {
