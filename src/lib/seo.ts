@@ -4,7 +4,7 @@ import { extractGalleryFromBlocks, type Work } from "@/lib/works";
 
 export const SITE_URL = "https://shanpcdesigner.com";
 export const SITE_NAME = "Shan Mohammed PC";
-export const DEFAULT_OG_IMAGE = `${SITE_URL}/og-about.jpg`;
+export const DEFAULT_OG_IMAGE = `${SITE_URL}/og-preview.jpg`;
 
 export function getProjectCoverAlt(work: Pick<Work, "title" | "subtitle" | "category" | "client" | "coverAlt">): string {
   if (work.coverAlt?.trim()) return work.coverAlt.trim();
