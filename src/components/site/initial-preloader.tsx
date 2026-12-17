@@ -1,12 +1,18 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type { AnyRouter } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import { preloadAndDecodeImage, preloadImages } from "@/lib/preload";
+import {
+  homepageWorksQueryOptions,
+  siteSettingsQueryOptions,
+  worksQueryOptions,
+  type Work,
+} from "@/lib/works";
 
 type PreloaderPhase = "loading" | "holding" | "fading" | "done";
 
-const HOLD_DURATION_MS = 280;
+const HOLD_DURATION_MS = 320;
 const FADE_DURATION_MS = 420;
-const MAX_STUCK_SAFETY_MS = 4500;
 
 interface InitialPreloaderProps {
   queryClient: QueryClient;
@@ -14,8 +20,9 @@ interface InitialPreloaderProps {
 }
 
 /**
- * Full-screen initial preloader that tracks real application readiness
- * and reveals the SHAN graffiti logo bottom-to-top in lockstep with a live percentage.
+ * Full-screen initial preloader that waits for Firebase data, fonts,
+ * and browser decoding of all required homepage/project cover images
+ * before revealing the completed portfolio.
  */
 export function InitialPreloader({ queryClient, router }: InitialPreloaderProps) {
   const [phase, setPhase] = useState<PreloaderPhase>("loading");
@@ -27,33 +34,26 @@ export function InitialPreloader({ queryClient, router }: InitialPreloaderProps)
   const phaseRef = useRef<PreloaderPhase>("loading");
 
   useEffect(() => {
+    let cancelled = false;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     setPrefersReducedMotion(reducedMotion);
 
-    const checks = {
-      logo: false,
-      dom: false,
-      fonts: false,
-      data: false,
-      windowLoad: false,
-    };
-
-    const weights = {
-      logo: 20,
-      dom: 15,
-      fonts: 15,
-      data: 35,
-      windowLoad: 15,
+    const milestones = {
+      logoAndDom: 0, // up to 10
+      fonts: 0, // up to 15
+      firebaseData: 0, // up to 20
+      images: 0, // up to 50
+      layoutAndLoad: 0, // up to 5
     };
 
     const recomputeTarget = () => {
-      let total = 0;
-      if (checks.logo) total += weights.logo;
-      if (checks.dom) total += weights.dom;
-      if (checks.fonts) total += weights.fonts;
-      if (checks.data) total += weights.data;
-      if (checks.windowLoad) total += weights.windowLoad;
-      targetProgressRef.current = Math.min(100, total);
+      const sum =
+        milestones.logoAndDom +
+        milestones.fonts +
+        milestones.firebaseData +
+        milestones.images +
+        milestones.layoutAndLoad;
+      targetProgressRef.current = Math.min(100, Math.round(sum * 100) / 100);
     };
 
     const timers: number[] = [];
@@ -64,111 +64,137 @@ export function InitialPreloader({ queryClient, router }: InitialPreloaderProps)
     };
 
     const startFadeOut = () => {
-      if (phaseRef.current === "fading" || phaseRef.current === "done") return;
+      if (cancelled || phaseRef.current === "fading" || phaseRef.current === "done") return;
       phaseRef.current = "fading";
       setPhase("fading");
       schedule(() => {
+        if (cancelled) return;
         phaseRef.current = "done";
         setPhase("done");
       }, reducedMotion ? 160 : FADE_DURATION_MS + 40);
     };
 
     const startHoldThenFade = () => {
-      if (phaseRef.current !== "loading") return;
+      if (cancelled || phaseRef.current !== "loading") return;
       phaseRef.current = "holding";
       setPhase("holding");
       schedule(startFadeOut, reducedMotion ? 160 : HOLD_DURATION_MS);
     };
 
-    // 1. Logo asset readiness
-    const preloadImg = new Image();
-    preloadImg.src = "/shan-logo.png";
-    const markLogoReady = () => {
-      if (checks.logo) return;
-      checks.logo = true;
-      recomputeTarget();
-    };
-    if (preloadImg.complete) {
-      markLogoReady();
-    } else {
-      preloadImg.onload = () => {
-        if (typeof preloadImg.decode === "function") {
-          preloadImg.decode().catch(() => {}).finally(markLogoReady);
-        } else {
-          markLogoReady();
-        }
-      };
-      preloadImg.onerror = markLogoReady;
-    }
+    // Run real readiness pipeline
+    (async () => {
+      // 1. Logo asset + DOM readiness (10%)
+      const domReadyPromise =
+        document.readyState !== "loading"
+          ? Promise.resolve()
+          : new Promise<void>((res) =>
+              document.addEventListener("DOMContentLoaded", () => res(), { once: true }),
+            );
 
-    // 2. DOM readiness
-    const markDomReady = () => {
-      if (checks.dom) return;
-      checks.dom = true;
+      await Promise.all([
+        preloadAndDecodeImage("/shan-logo.png", { retries: 2, timeoutMs: 8000 }),
+        domReadyPromise,
+      ]);
+      if (cancelled) return;
+      milestones.logoAndDom = 10;
       recomputeTarget();
-    };
-    if (document.readyState !== "loading") {
-      markDomReady();
-    } else {
-      document.addEventListener("DOMContentLoaded", markDomReady, { once: true });
-    }
 
-    // 3. Web fonts readiness
-    const markFontsReady = () => {
-      if (checks.fonts) return;
-      checks.fonts = true;
-      recomputeTarget();
-    };
-    if (document.fonts?.ready) {
-      document.fonts.ready.then(markFontsReady).catch(markFontsReady);
-    } else {
-      markFontsReady();
-    }
-
-    // 4. Router & critical portfolio query readiness
-    const checkDataReady = () => {
-      if (checks.data) return;
-      const routerIdle = router.state.status === "idle" && !router.state.isLoading;
-      const noActiveFetches = queryClient.isFetching() === 0;
-      const hasAnyQuerySettled = queryClient.getQueryCache().getAll().some(
-        (q) => q.state.status === "success" || q.state.status === "error",
-      );
-      if (routerIdle && noActiveFetches && hasAnyQuerySettled) {
-        checks.data = true;
+      // 2. Fonts readiness (15%) — runs alongside Firebase fetch
+      const fontsPromise = (
+        document.fonts?.ready
+          ? document.fonts.ready.catch(() => undefined)
+          : Promise.resolve()
+      ).then(() => {
+        if (cancelled) return;
+        milestones.fonts = 15;
         recomputeTarget();
+      });
+
+      // 3. Firebase data readiness via deduplicated TanStack Query cache (20%)
+      const [worksResult, , settingsResult] = await Promise.allSettled([
+        queryClient.ensureQueryData(worksQueryOptions()),
+        queryClient.ensureQueryData(homepageWorksQueryOptions()),
+        queryClient.ensureQueryData(siteSettingsQueryOptions()),
+      ]);
+      if (cancelled) return;
+      milestones.firebaseData = 20;
+      recomputeTarget();
+
+      const works: Work[] = worksResult.status === "fulfilled" ? worksResult.value : [];
+      const settings =
+        settingsResult.status === "fulfilled" ? settingsResult.value : null;
+
+      // 4. Collect all critical initial homepage & section images (50%)
+      const requiredUrls: string[] = [];
+
+      // Hero portrait cutouts (mounted on >= 768px)
+      if (window.innerWidth >= 768) {
+        requiredUrls.push("/shan-portrait.png", "/shan-portraitblack.png");
       }
-    };
-    checkDataReady();
-    const unsubQuery = queryClient.getQueryCache().subscribe(checkDataReady);
-    const unsubRouter = router.subscribe("onResolved", checkDataReady);
 
-    // 5. Window load readiness
-    const markWindowLoad = () => {
-      if (checks.windowLoad) return;
-      checks.windowLoad = true;
-      recomputeTarget();
-    };
-    if (document.readyState === "complete") {
-      markWindowLoad();
-    } else {
-      window.addEventListener("load", markWindowLoad, { once: true });
-    }
+      // All published project cover images (currently 13)
+      for (const work of works) {
+        if (work.imageSrc) requiredUrls.push(work.imageSrc);
+      }
 
-    // Hard safety guard so initialization/network errors can never trap the user
-    schedule(() => {
-      checks.logo = true;
-      checks.dom = true;
-      checks.fonts = true;
-      checks.data = true;
-      checks.windowLoad = true;
+      // About section gallery background images
+      for (const src of settings?.aboutGalleryImages ?? []) {
+        if (src) requiredUrls.push(src);
+      }
+
+      await preloadImages(
+        requiredUrls,
+        (completed, total) => {
+          if (cancelled) return;
+          milestones.images = total === 0 ? 50 : (completed / total) * 50;
+          recomputeTarget();
+        },
+        { retries: 2, retryDelayMs: 400, timeoutMs: 15000 },
+      );
+
+      await fontsPromise;
+      if (cancelled) return;
+
+      // 5. Window load + router settle + initial layout paint (5%)
+      const windowLoadPromise =
+        document.readyState === "complete"
+          ? Promise.resolve()
+          : new Promise<void>((res) => {
+              const onDone = () => res();
+              window.addEventListener("load", onDone, { once: true });
+              schedule(onDone, 5000);
+            });
+
+      const routerSettlePromise =
+        router.state.status === "idle" && !router.state.isLoading
+          ? Promise.resolve()
+          : new Promise<void>((res) => {
+              const unsub = router.subscribe("onResolved", () => {
+                unsub();
+                res();
+              });
+              schedule(() => {
+                unsub();
+                res();
+              }, 2000);
+            });
+
+      await Promise.all([windowLoadPromise, routerSettlePromise]);
+      if (cancelled) return;
+
+      await new Promise<void>((res) => window.requestAnimationFrame(() => res()));
+      if (cancelled) return;
+
+      milestones.layoutAndLoad = 5;
       recomputeTarget();
-    }, MAX_STUCK_SAFETY_MS);
+    })();
 
     // Smoothly interpolate displayed percentage & clip-path toward actual readiness target
     let rafId = 0;
     let lastTs = performance.now();
 
     const tick = (now: number) => {
+      if (cancelled) return;
       const dt = Math.min(48, Math.max(8, now - lastTs));
       lastTs = now;
 
@@ -183,7 +209,7 @@ export function InitialPreloader({ queryClient, router }: InitialPreloaderProps)
           return;
         }
       } else if (current < target) {
-        const step = Math.max((target - current) * (dt / 120), dt * 0.045);
+        const step = Math.max((target - current) * (dt / 110), dt * 0.045);
         const next = Math.min(target, current + step);
         displayProgressRef.current = next;
         setDisplayProgress(next);
@@ -205,11 +231,8 @@ export function InitialPreloader({ queryClient, router }: InitialPreloaderProps)
     rafId = window.requestAnimationFrame(tick);
 
     return () => {
+      cancelled = true;
       window.cancelAnimationFrame(rafId);
-      document.removeEventListener("DOMContentLoaded", markDomReady);
-      window.removeEventListener("load", markWindowLoad);
-      unsubQuery();
-      unsubRouter();
       timers.forEach((id) => window.clearTimeout(id));
       phaseRef.current = "loading";
       displayProgressRef.current = 0;
@@ -229,7 +252,7 @@ export function InitialPreloader({ queryClient, router }: InitialPreloaderProps)
     <div
       role="status"
       aria-label={`Loading portfolio ${pct}%`}
-      className={`fixed inset-0 z-[100] flex items-center justify-center bg-black px-6 select-none transition-opacity ease-out ${
+      className={`fixed inset-0 z-[100] flex flex-col items-center justify-center gap-6 bg-black px-6 select-none transition-opacity ease-out ${
         isFading ? "pointer-events-none opacity-0" : "opacity-100"
       }`}
       style={{
@@ -252,7 +275,7 @@ export function InitialPreloader({ queryClient, router }: InitialPreloaderProps)
           }}
         />
 
-        {/* Vivid pink reveal layer synchronized 1:1 with live readiness percentage */}
+        {/* Vivid pink reveal layer synchronized 1:1 with actual readiness percentage */}
         <img
           src="/shan-logo.png"
           alt=""
@@ -268,6 +291,19 @@ export function InitialPreloader({ queryClient, router }: InitialPreloaderProps)
             transform: "translateZ(0)",
           }}
         />
+      </div>
+
+      {/* Live numerical percentage styled to match the SHAN graffiti logo */}
+      <div
+        aria-live="polite"
+        className="font-hero text-4xl font-extrabold tracking-tight tabular-nums sm:text-5xl md:text-6xl"
+        style={{
+          color: "#ef4b6c",
+          textShadow:
+            "2px 2px 0 #7b1121, 4px 4px 0 #000000, -1px -1px 0 #000000, 1px -1px 0 #000000, -1px 1px 0 #000000, 0 0 14px rgba(232, 230, 77, 0.22)",
+        }}
+      >
+        {pct}%
       </div>
     </div>
   );

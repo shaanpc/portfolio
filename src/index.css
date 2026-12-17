@@ -473,7 +473,8 @@
   }
 
   .about-marquee-left,
-  .about-marquee-right {
+  .about-marquee-right,
+  .works-float-card {
     animation: none !important;
   }
 }
@@ -519,4 +520,51 @@
   background-image:
     linear-gradient(to right, rgba(255, 255, 255, 0.028) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+}
+
+@keyframes works-float-a {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(2px, -8px, 0);
+  }
+}
+
+@keyframes works-float-b {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(-3px, -6px, 0);
+  }
+}
+
+@keyframes works-float-c {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(2px, 7px, 0);
+  }
+}
+
+@media (min-width: 1024px) {
+  .works-float-card[data-float="a"] {
+    animation: works-float-a var(--float-duration, 7.6s) ease-in-out var(--float-delay, 0s) infinite;
+    will-change: transform;
+  }
+
+  .works-float-card[data-float="b"] {
+    animation: works-float-b var(--float-duration, 8.8s) ease-in-out var(--float-delay, -2.4s) infinite;
+    will-change: transform;
+  }
+
+  .works-float-card[data-float="c"] {
+    animation: works-float-c var(--float-duration, 9.4s) ease-in-out var(--float-delay, -4.1s) infinite;
+    will-change: transform;
+  }
 }
