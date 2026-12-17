@@ -460,7 +460,7 @@ function MobileWorksFeed({ works, prefersReducedMotion }: MobileWorksFeedProps) 
   const glowOpacity = useTransform(scrollYProgress, [0, 0.06, 0.94, 1], [0, 1, 1, 0]);
 
   return (
-    <div ref={feedRef} className="relative mx-auto max-w-[540px] px-4 pb-8 pt-2 md:hidden">
+    <div ref={feedRef} className="relative mx-auto max-w-[540px] px-4 pb-8 pt-2 lg:hidden">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-y-4 left-1/2 z-0 w-px -translate-x-1/2 bg-gradient-to-b from-transparent via-foreground/15 to-transparent"
@@ -576,16 +576,16 @@ export function SelectedWork({ works, archiveCount }: SelectedWorkProps) {
           </p>
         ) : (
           <>
-            {/* Desktop & Mobile-Desktop-Site (>= 768px): 3-column staggered web view */}
-            <div className="hidden md:grid md:grid-cols-3 md:items-start md:gap-6 lg:gap-8 xl:gap-10">
+            {/* Desktop Web View (>= 1024px): 3-column staggered gallery */}
+            <div className="hidden lg:grid lg:grid-cols-3 lg:items-start lg:gap-8 xl:gap-10">
               {desktopColumns.map((colItems, colIdx) => (
                 <div
                   key={colIdx}
-                  className={`flex flex-col gap-7 lg:gap-8 xl:gap-10 ${
+                  className={`flex flex-col gap-8 xl:gap-10 ${
                     colIdx === 1
-                      ? "md:pt-24 lg:pt-36 xl:pt-40"
+                      ? "pt-36 xl:pt-40"
                       : colIdx === 2
-                        ? "md:pt-10 lg:pt-16 xl:pt-20"
+                        ? "pt-16 xl:pt-20"
                         : "pt-0"
                   }`}
                 >

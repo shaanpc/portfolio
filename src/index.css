@@ -552,7 +552,7 @@
   }
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .works-float-card[data-float="a"] {
     animation: works-float-a var(--float-duration, 7.6s) ease-in-out var(--float-delay, 0s) infinite;
     will-change: transform;

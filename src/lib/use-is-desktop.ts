@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 
-const DESKTOP_QUERY = "(min-width: 768px)";
+const DESKTOP_QUERY = "(min-width: 1024px)";
 
-/** Returns true when viewport width is >= 768px, initialized synchronously on client. */
+/** Returns true when viewport width is >= 1024px, initialized synchronously on client. */
 export function useIsDesktop(): boolean {
   const [isDesktop, setIsDesktop] = useState<boolean>(() => {
     if (typeof window === "undefined") return true;

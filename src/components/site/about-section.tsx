@@ -100,7 +100,7 @@ export function AboutSection({ works }: AboutSectionProps) {
       {bgAnimation.enabled && !isDesktop && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-0 flex flex-col justify-center gap-3 overflow-hidden opacity-[0.4] select-none md:hidden dark:opacity-[0.44]"
+          className="pointer-events-none absolute inset-0 z-0 flex flex-col justify-center gap-3 overflow-hidden opacity-[0.4] select-none lg:hidden dark:opacity-[0.44]"
         >
           {MOBILE_MARQUEE_ROWS.map((row, rowIdx) => (
             <div key={rowIdx} className="w-full overflow-hidden">
@@ -135,27 +135,27 @@ export function AboutSection({ works }: AboutSectionProps) {
 
       {/* Desktop & Tablet (>= 768px): Preserved 3D Curved Panoramic Gallery (never mounted on mobile) */}
       {bgAnimation.enabled && isDesktop && (
-        <div className="hidden md:block">
+        <div className="hidden lg:block">
           <Suspense fallback={null}>
             <CurvedPanoramicGallery images={poolImages} styleMode={bgAnimation.style} />
           </Suspense>
         </div>
       )}
 
-      {/* Mobile vertical top/bottom opacity fade (< 768px) */}
+      {/* Mobile vertical top/bottom opacity fade (< 1024px) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-b from-[var(--color-section-alt)] via-transparent to-[var(--color-section-alt)] md:hidden"
+        className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-b from-[var(--color-section-alt)] via-transparent to-[var(--color-section-alt)] lg:hidden"
       />
 
-      {/* Desktop subtle top/bottom edge blend (>= 768px, unchanged) */}
+      {/* Desktop subtle top/bottom edge blend (>= 1024px) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 z-[1] hidden h-10 bg-gradient-to-b from-[var(--color-section-alt)] to-transparent md:block"
+        className="pointer-events-none absolute inset-x-0 top-0 z-[1] hidden h-10 bg-gradient-to-b from-[var(--color-section-alt)] to-transparent lg:block"
       />
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] hidden h-10 bg-gradient-to-t from-[var(--color-section-alt)] to-transparent md:block"
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] hidden h-10 bg-gradient-to-t from-[var(--color-section-alt)] to-transparent lg:block"
       />
 
       <div className="relative z-10 mx-auto max-w-[1360px] px-4 sm:px-6 md:px-12 lg:px-16">

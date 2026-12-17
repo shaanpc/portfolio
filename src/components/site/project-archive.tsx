@@ -84,7 +84,7 @@ export function ProjectArchive({ works, initialCategory = "All" }: ProjectArchiv
       ) : (
         <div
           key={activeCategory}
-          className="work-grid mt-8 grid grid-cols-2 gap-x-3.5 gap-y-7 sm:mt-12 sm:grid-cols-2 sm:gap-8 md:mt-16 md:grid-cols-3 md:gap-10"
+          className="work-grid mt-8 grid grid-cols-2 gap-x-3.5 gap-y-7 sm:mt-12 sm:grid-cols-2 sm:gap-8 md:mt-16 md:gap-10 lg:grid-cols-3"
         >
           {visibleWorks.map((work, pos) => (
             <ProjectCard
