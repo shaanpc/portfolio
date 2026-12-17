@@ -322,6 +322,191 @@ const ReferenceGalleryCard = memo(function ReferenceGalleryCard({
   );
 });
 
+interface MobileMotionWorkCardProps {
+  work: Work;
+  pos: number;
+  prefersReducedMotion: boolean;
+}
+
+const MobileMotionWorkCard = memo(function MobileMotionWorkCard({
+  work,
+  pos,
+  prefersReducedMotion,
+}: MobileMotionWorkCardProps) {
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const behanceHref = getValidBehanceProjectUrl(work.behanceUrl);
+
+  const { scrollYProgress } = useScroll({
+    target: cardRef,
+    offset: ["start end", "end start"],
+  });
+
+  const rotateX = useTransform(scrollYProgress, [0, 0.4, 0.6, 1], [16, 0, 0, -12]);
+  const rotateZ = useTransform(scrollYProgress, [0, 0.4, 0.6, 1], [-6, 0, 0, 5]);
+  const scale = useTransform(scrollYProgress, [0, 0.4, 0.6, 1], [0.92, 1, 1, 0.94]);
+
+  const num = work.projectNumber || String(pos + 1).padStart(2, "0");
+
+  const cardMedia = (
+    <div className="relative aspect-[4/4.2] w-full overflow-hidden rounded-[22px] bg-[var(--color-section-alt)]">
+      <div className="h-full w-full bg-[#141413]">
+        {work.imageSrc ? (
+          <img
+            src={work.imageSrc}
+            {...getResponsiveCoverProps(work.imageSrc, "(max-width: 767px) 92vw, 720px")}
+            alt={getProjectCoverAlt(work)}
+            loading="eager"
+            decoding="async"
+            style={getCoverImageStyle(work.coverPosition)}
+            className="h-full w-full object-cover transition-transform duration-700 ease-out group-active:scale-[1.01]"
+          />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center bg-[#242421] text-sm text-neutral-400">
+            No cover image
+          </div>
+        )}
+      </div>
+    </div>
+  );
+
+  const cardTitle = (
+    <div className="flex items-baseline gap-3">
+      <span className="font-label text-xs text-muted-foreground">{num}</span>
+      <h3 className="truncate font-heading text-[1.45rem] font-semibold leading-tight tracking-[-0.02em] text-foreground">
+        {work.title || "Untitled Project"}
+      </h3>
+    </div>
+  );
+
+  return (
+    <div ref={cardRef} style={{ perspective: "820px" }} className="relative z-10">
+      <motion.article
+        style={
+          prefersReducedMotion
+            ? undefined
+            : {
+                rotateX,
+                rotateZ,
+                scale,
+                transformOrigin: "center center",
+              }
+        }
+        className="group"
+      >
+        {behanceHref ? (
+          <a
+            href={behanceHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`View ${work.title} on Behance`}
+            className="block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+          >
+            {cardMedia}
+          </a>
+        ) : (
+          <div className="block">{cardMedia}</div>
+        )}
+
+        <div className="mt-3.5 px-1">
+          <div className="flex items-start justify-between gap-3">
+            {behanceHref ? (
+              <a
+                href={behanceHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-w-0 flex-1 focus-visible:outline-2 focus-visible:outline-primary"
+              >
+                {cardTitle}
+              </a>
+            ) : (
+              <div className="min-w-0 flex-1">{cardTitle}</div>
+            )}
+
+            {behanceHref && (
+              <a
+                href={behanceHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`View ${work.title} on Behance`}
+                className="inline-flex shrink-0 items-center gap-1 rounded-full border border-rule bg-surface px-2.5 py-1 text-xs font-medium text-foreground/85 transition-colors hover:border-foreground/35 hover:text-foreground"
+              >
+                <span>Behance</span>
+                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </a>
+            )}
+          </div>
+
+          <p className="mt-1 pl-[calc(1.5rem+0.75rem)] font-label text-[10px] tracking-[0.09em] text-muted-foreground">
+            {work.subtitle || work.category}
+          </p>
+        </div>
+      </motion.article>
+    </div>
+  );
+});
+
+interface MobileWorksFeedProps {
+  works: Work[];
+  prefersReducedMotion: boolean;
+}
+
+function MobileWorksFeed({ works, prefersReducedMotion }: MobileWorksFeedProps) {
+  const feedRef = useRef<HTMLDivElement | null>(null);
+  const { scrollYProgress } = useScroll({
+    target: feedRef,
+    offset: ["start 0.72", "end 0.28"],
+  });
+  const glowY = useTransform(scrollYProgress, [0, 1], ["-6%", "94%"]);
+  const glowOpacity = useTransform(scrollYProgress, [0, 0.06, 0.94, 1], [0, 1, 1, 0]);
+
+  return (
+    <div ref={feedRef} className="relative mx-auto max-w-[540px] px-4 pb-8 pt-2 md:hidden">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-y-4 left-1/2 z-0 w-px -translate-x-1/2 bg-gradient-to-b from-transparent via-foreground/15 to-transparent"
+      />
+      {!prefersReducedMotion && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-4 left-1/2 z-0 w-5 -translate-x-1/2 overflow-hidden"
+        >
+          <motion.div
+            style={{ y: glowY, opacity: glowOpacity, willChange: "transform, opacity" }}
+            className="absolute inset-0"
+          >
+            <div className="relative mx-auto h-48 w-4">
+              <span
+                style={{
+                  background:
+                    "radial-gradient(ellipse 65% 50% at 50% 50%, rgba(255, 106, 0, 0.36) 0%, rgba(255, 106, 0, 0.14) 52%, transparent 100%)",
+                }}
+                className="absolute inset-y-0 left-1/2 w-3 -translate-x-1/2"
+              />
+              <span
+                style={{
+                  background:
+                    "linear-gradient(to bottom, transparent 0%, rgba(224, 90, 57, 0.45) 25%, rgba(255, 120, 40, 0.95) 50%, rgba(224, 90, 57, 0.45) 75%, transparent 100%)",
+                }}
+                className="absolute inset-y-0 left-1/2 w-px -translate-x-1/2"
+              />
+            </div>
+          </motion.div>
+        </div>
+      )}
+      <div className="space-y-14">
+        {works.map((work, pos) => (
+          <MobileMotionWorkCard
+            key={work.id}
+            work={work}
+            pos={pos}
+            prefersReducedMotion={prefersReducedMotion}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function SelectedWork({ works, archiveCount }: SelectedWorkProps) {
   const prefersReducedMotion = Boolean(useReducedMotion());
   const isDesktop = useIsDesktop();
@@ -414,8 +599,14 @@ export function SelectedWork({ works, archiveCount }: SelectedWorkProps) {
               ))}
             </div>
 
-            {/* Mobile & Tablet (< 1024px): clean 1-col mobile / 2-col tablet */}
-            <div className="grid grid-cols-1 gap-10 md:grid-cols-2 md:gap-8 lg:hidden">
+            {/* Mobile (< 768px): Preserved Vertical Scroll-Tilt Feed with Traveling Rope Glow */}
+            <MobileWorksFeed
+              works={works}
+              prefersReducedMotion={prefersReducedMotion}
+            />
+
+            {/* Tablet (768px–1023px): clean 2-column grid */}
+            <div className="hidden md:grid md:grid-cols-2 md:gap-8 lg:hidden">
               {works.map((work, index) => (
                 <ReferenceGalleryCard
                   key={work.id}
