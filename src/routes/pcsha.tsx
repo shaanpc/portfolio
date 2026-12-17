@@ -29,12 +29,13 @@ import { CoverImageEditor } from "@/components/cms/cover-image-editor";
 import { MultiImageManager } from "@/components/cms/multi-image-manager";
 import { ProjectContentBuilder } from "@/components/cms/project-content-builder";
 import { parseToolsValue, ToolsMultiSelect } from "@/components/cms/tools-multi-select";
-import { ProjectDetail } from "@/components/site/project-detail";
+import { ProjectCard } from "@/components/site/project-card";
 import {
   deleteProjectAdmin,
   deleteResumePdf,
   fetchAllProjectsAdmin,
   fetchCmsMeta,
+  getActiveCmsAuthMode,
   getCmsSession,
   loginCms,
   logoutCms,
@@ -48,7 +49,7 @@ import {
   type CmsSession,
   type MigrationReport,
 } from "@/lib/cms";
-import { isSupabaseConfigured } from "@/lib/supabase";
+import { configuredAdminEmail } from "@/lib/supabase";
 import {
   createWorkSlug,
   DEFAULT_COVER_POSITION,
@@ -106,10 +107,13 @@ function createBlankProject(
 function PcshaCmsPage() {
   const queryClient = useQueryClient();
 
+  const authMode = getActiveCmsAuthMode();
   const [session, setSession] = useState<CmsSession | null>(null);
   const [authChecking, setAuthChecking] = useState(true);
 
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(() =>
+    authMode === "firebase" ? configuredAdminEmail || "shanpc8303@gmail.com" : "",
+  );
   const [password, setPassword] = useState("");
   const [loginError, setLoginError] = useState<string | null>(null);
   const [loggingIn, setLoggingIn] = useState(false);
@@ -229,6 +233,13 @@ function PcshaCmsPage() {
           void loadCmsData();
         }
       })
+      .catch((err) => {
+        if (!active) return;
+        setLoginError(
+          err instanceof Error ? err.message : "CMS authentication configuration error.",
+        );
+        setSession({ authenticated: false, mode: authMode });
+      })
       .finally(() => {
         if (active) setAuthChecking(false);
       });
@@ -239,7 +250,7 @@ function PcshaCmsPage() {
         if (prev?.authenticated) {
           setLoginError("Your session expired. Please sign in again.");
         }
-        return { authenticated: false, mode: isSupabaseConfigured ? "supabase" : "local" };
+        return { authenticated: false, mode: authMode };
       });
       setProjects([]);
     });
@@ -268,7 +279,7 @@ function PcshaCmsPage() {
 
   async function handleLogout() {
     await logoutCms();
-    setSession({ authenticated: false, mode: isSupabaseConfigured ? "supabase" : "local" });
+    setSession({ authenticated: false, mode: authMode });
     setProjects([]);
   }
 
@@ -906,7 +917,7 @@ function PcshaCmsPage() {
           </div>
 
           <form onSubmit={handleLogin} className="mt-7 space-y-4">
-            {isSupabaseConfigured && (
+            {(authMode === "firebase" || authMode === "supabase") && (
               <label className="block">
                 <span className="text-xs font-medium text-neutral-700">Admin Email</span>
                 <input
@@ -914,7 +925,7 @@ function PcshaCmsPage() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="shan@example.com"
+                  placeholder="shanpc8303@gmail.com"
                   className="mt-1.5 w-full rounded-lg border border-neutral-200 bg-white px-3.5 py-2.5 text-sm text-neutral-950 outline-none transition focus:border-neutral-950"
                 />
               </label>
@@ -948,9 +959,11 @@ function PcshaCmsPage() {
           </form>
 
           <p className="mt-5 text-[11px] text-neutral-400">
-            {isSupabaseConfigured
-              ? "Protected by Supabase Authentication & Row Level Security."
-              : "Local CMS mode active (set VITE_SUPABASE_URL & VITE_SUPABASE_ANON_KEY for Vercel production)."}
+            {authMode === "firebase"
+              ? "Protected by Firebase Authentication & Firestore Admin Allowlist."
+              : authMode === "supabase"
+                ? "Protected by Supabase Authentication & Row Level Security."
+                : "Local CMS mode active (set VITE_SUPABASE_URL & VITE_SUPABASE_ANON_KEY for Vercel production)."}
           </p>
         </div>
       </div>
@@ -1023,7 +1036,11 @@ function PcshaCmsPage() {
             <div>
               <p className="font-heading text-base font-semibold leading-tight">Shan pc CMS</p>
               <p className="text-xs text-neutral-500">
-                {session.mode === "supabase" ? "Supabase Live" : "Local Studio"}
+                {session.mode === "firebase"
+                  ? "Firebase Live"
+                  : session.mode === "supabase"
+                    ? "Supabase Live"
+                    : "Local Studio"}
               </p>
             </div>
           </div>
@@ -1708,34 +1725,38 @@ function PcshaCmsPage() {
                   onSubtitleChange={(subtitle) => setDraft((d) => ({ ...d, subtitle }))}
                 />
 
-                {/* B. Project Preview Images */}
-                <MultiImageManager
-                  title="B. Project Preview Thumbnails"
-                  subtitle="Upload 3 preview thumbnails shown on the right panel of the Home Works card. Drag to reorder."
-                  images={draft.previewImages ?? []}
-                  folder="projects/previews"
-                  onChange={(next) => setDraft((d) => ({ ...d, previewImages: next }))}
-                  aspectClass="aspect-[16/10]"
-                />
+                {session.mode !== "firebase" && (
+                  <>
+                    {/* B. Project Preview Images */}
+                    <MultiImageManager
+                      title="B. Project Preview Thumbnails"
+                      subtitle="Upload 3 preview thumbnails shown on the right panel of the Home Works card. Drag to reorder."
+                      images={draft.previewImages ?? []}
+                      folder="projects/previews"
+                      onChange={(next) => setDraft((d) => ({ ...d, previewImages: next }))}
+                      aspectClass="aspect-[16/10]"
+                    />
 
-                {/* C. Behance-style Project Content Builder */}
-                <ProjectContentBuilder
-                  blocks={draft.contentBlocks ?? []}
-                  onChange={(nextBlocks) =>
-                    setDraft((d) => ({
-                      ...d,
-                      contentBlocks: nextBlocks,
-                      gallery: extractGalleryFromBlocks(nextBlocks),
-                    }))
-                  }
-                  styles={draft.contentStyles ?? DEFAULT_PROJECT_STYLES}
-                  onStylesChange={(nextStyles) =>
-                    setDraft((d) => ({ ...d, contentStyles: nextStyles }))
-                  }
-                  featured={Boolean(draft.featured)}
-                  onFeaturedChange={(f) => setDraft((d) => ({ ...d, featured: f }))}
-                  status={draft.status}
-                />
+                    {/* C. Behance-style Project Content Builder */}
+                    <ProjectContentBuilder
+                      blocks={draft.contentBlocks ?? []}
+                      onChange={(nextBlocks) =>
+                        setDraft((d) => ({
+                          ...d,
+                          contentBlocks: nextBlocks,
+                          gallery: extractGalleryFromBlocks(nextBlocks),
+                        }))
+                      }
+                      styles={draft.contentStyles ?? DEFAULT_PROJECT_STYLES}
+                      onStylesChange={(nextStyles) =>
+                        setDraft((d) => ({ ...d, contentStyles: nextStyles }))
+                      }
+                      featured={Boolean(draft.featured)}
+                      onFeaturedChange={(f) => setDraft((d) => ({ ...d, featured: f }))}
+                      status={draft.status}
+                    />
+                  </>
+                )}
 
                 {/* Live Preview */}
                 <CmsLivePreview work={draft} projectNumber={editorProjectNum} />
@@ -2322,7 +2343,11 @@ function PcshaCmsPage() {
 
                   <div className="flex items-center justify-between border-t border-neutral-200 pt-4">
                     <p className="text-xs text-neutral-500">
-                      Signed in ({session.mode === "supabase" ? session.email : "Local Studio"})
+                      Signed in (
+                      {session.mode === "firebase" || session.mode === "supabase"
+                        ? session.email
+                        : "Local Studio"}
+                      )
                     </p>
                     <button
                       type="submit"
@@ -2476,12 +2501,10 @@ function PcshaCmsPage() {
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="max-h-[82vh] overflow-y-auto bg-background">
-              <ProjectDetail
-                works={[previewModalWork]}
-                projectSlug={previewModalWork.id || "preview"}
-                previewMode
-              />
+            <div className="max-h-[82vh] overflow-y-auto bg-background p-6">
+              <div className="mx-auto max-w-lg">
+                <ProjectCard work={previewModalWork} index={0} />
+              </div>
             </div>
           </div>
         </div>

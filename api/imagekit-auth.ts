@@ -1,5 +1,18 @@
 import crypto from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { isFirebaseAdminConfigured, verifyFirebaseAdminRequest } from "./_firebase-admin.js";
+
+function shouldUseFirebaseAdminAuth(): boolean {
+  const provider = (process.env.CMS_AUTH_PROVIDER || "").trim().toLowerCase();
+  if (provider === "firebase") return true;
+  if (process.env.FIREBASE_AUTH_EMULATOR_HOST || process.env.FIRESTORE_EMULATOR_HOST) {
+    return true;
+  }
+  const hasSupabase = Boolean(
+    (process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || "").trim(),
+  );
+  return isFirebaseAdminConfigured() && !hasSupabase;
+}
 
 function sendJson(res: ServerResponse, status: number, payload: unknown) {
   res.statusCode = status;
@@ -149,16 +162,24 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     return;
   }
 
-  const accessToken = getBearerToken(req);
-  if (!accessToken) {
-    sendJson(res, 401, { error: "Missing Authorization Bearer token." });
-    return;
-  }
+  if (shouldUseFirebaseAdminAuth()) {
+    const authResult = await verifyFirebaseAdminRequest(req);
+    if (!authResult.ok) {
+      sendJson(res, authResult.status, { error: authResult.error });
+      return;
+    }
+  } else {
+    const accessToken = getBearerToken(req);
+    if (!accessToken) {
+      sendJson(res, 401, { error: "Missing Authorization Bearer token." });
+      return;
+    }
 
-  const adminCheck = await verifySupabaseAdminSession(accessToken);
-  if (!adminCheck.ok) {
-    sendJson(res, adminCheck.status, { error: adminCheck.reason });
-    return;
+    const adminCheck = await verifySupabaseAdminSession(accessToken);
+    if (!adminCheck.ok) {
+      sendJson(res, adminCheck.status, { error: adminCheck.reason });
+      return;
+    }
   }
 
   const token = crypto.randomUUID();

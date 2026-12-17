@@ -19,6 +19,7 @@ import {
   createWorkSlug,
   ensureWorksData,
   getSeedWorks,
+  getValidBehanceProjectUrl,
   saveWorks,
   uploadArtworkFile,
   worksQueryOptions,
@@ -790,14 +791,20 @@ function StudioPage() {
                         >
                           <Star className="h-3.5 w-3.5" />
                         </button>
-                        <Link
-                          to="/work/$projectSlug"
-                          params={{ projectSlug: work.id }}
-                          title="Open case study"
-                          className="border border-rule p-2 text-muted-foreground transition-colors hover:border-foreground hover:text-foreground"
-                        >
-                          <ExternalLink className="h-3.5 w-3.5" />
-                        </Link>
+                        {(() => {
+                          const behanceHref = getValidBehanceProjectUrl(work.behanceUrl);
+                          return behanceHref ? (
+                            <a
+                              href={behanceHref}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              title="View on Behance"
+                              className="border border-rule p-2 text-muted-foreground transition-colors hover:border-foreground hover:text-foreground"
+                            >
+                              <ExternalLink className="h-3.5 w-3.5" />
+                            </a>
+                          ) : null;
+                        })()}
                         <button
                           type="button"
                           onClick={() => {

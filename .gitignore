@@ -9,8 +9,21 @@ dist/
 # Environment & local secrets
 .env
 .env.*
+*firebase-adminsdk*.json
+*firebase-admin*.json
+shan-portfolio-admin.json
+
+# Temporary Supabase data exports (never commit raw DB exports)
+exports/
 
 # Logs & OS files
 *.log
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
 .DS_Store
 Thumbs.db
+
+# Local CLI caches
+.vercel
+.firebase/

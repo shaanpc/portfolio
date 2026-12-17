@@ -22,8 +22,25 @@ import {
 
 export interface CmsSession {
   authenticated: boolean;
-  mode: "supabase" | "local";
+  mode: "supabase" | "firebase" | "local";
   email?: string;
+}
+
+function isFirebaseCmsAuthSelected(): boolean {
+  const raw = (import.meta.env?.VITE_CMS_AUTH_PROVIDER as string | undefined)
+    ?.trim()
+    .toLowerCase();
+  return Boolean(raw && raw !== "supabase");
+}
+
+export function getActiveCmsAuthMode(): "firebase" | "supabase" | "local" {
+  if (isFirebaseCmsAuthSelected()) return "firebase";
+  if (isSupabaseConfigured) return "supabase";
+  return "local";
+}
+
+async function loadFirebaseAuthModule() {
+  return import("./firebase-auth");
 }
 
 export interface CmsMeta {
@@ -216,6 +233,10 @@ async function syncProjectImages(projectUuid: string, work: Work) {
   }
 }
 
+async function loadFirebaseCmsModule() {
+  return import("./firebase-cms");
+}
+
 export function extractStoragePathFromUrl(url: string): string | null {
   if (!url) return null;
   const marker = `/storage/v1/object/public/${STORAGE_BUCKET}/`;
@@ -224,9 +245,11 @@ export function extractStoragePathFromUrl(url: string): string | null {
   return decodeURIComponent(url.slice(idx + marker.length).split("?")[0]);
 }
 
-export async function deleteCmsStorageFile(_url: string): Promise<void> {
-  // Phase 3A: preserve all existing Supabase Storage files (do not delete or modify them).
-  return;
+export async function deleteCmsStorageFile(url: string): Promise<void> {
+  if (isFirebaseCmsAuthSelected()) {
+    const fbCms = await loadFirebaseCmsModule();
+    await fbCms.deleteFirebaseImageKitFile(url);
+  }
 }
 
 let suppressAuthExpired = false;
@@ -305,6 +328,21 @@ async function verifySupabaseAdmin(
 }
 
 export function subscribeCmsAuthChange(onExpired: () => void): () => void {
+  if (isFirebaseCmsAuthSelected()) {
+    let unsub: (() => void) | undefined;
+    let disposed = false;
+    void loadFirebaseAuthModule()
+      .then((fbAuth) => {
+        if (disposed) return;
+        unsub = fbAuth.subscribeFirebaseCmsAuthChange(onExpired, () => suppressAuthExpired);
+      })
+      .catch(() => {});
+    return () => {
+      disposed = true;
+      unsub?.();
+    };
+  }
+
   if (!isSupabaseConfigured) return () => {};
   const sb = getSupabaseClient();
   if (!sb) return () => {};
@@ -318,6 +356,18 @@ export function subscribeCmsAuthChange(onExpired: () => void): () => void {
 }
 
 export async function getCmsSession(): Promise<CmsSession> {
+  if (isFirebaseCmsAuthSelected()) {
+    const fbAuth = await loadFirebaseAuthModule();
+    if (fbAuth.getCmsAuthProvider() === "firebase") {
+      suppressAuthExpired = true;
+      try {
+        return await fbAuth.getFirebaseCmsSession(() => suppressAuthExpired);
+      } finally {
+        suppressAuthExpired = false;
+      }
+    }
+  }
+
   if (isSupabaseConfigured) {
     const sb = getSupabaseClient();
     if (sb) {
@@ -349,6 +399,18 @@ export async function getCmsSession(): Promise<CmsSession> {
 }
 
 export async function loginCms(params: { email?: string; password: string }): Promise<CmsSession> {
+  if (isFirebaseCmsAuthSelected()) {
+    const fbAuth = await loadFirebaseAuthModule();
+    if (fbAuth.getCmsAuthProvider() === "firebase") {
+      suppressAuthExpired = true;
+      try {
+        return await fbAuth.loginFirebaseCms(params);
+      } finally {
+        suppressAuthExpired = false;
+      }
+    }
+  }
+
   if (isSupabaseConfigured) {
     const sb = getSupabaseClient();
     if (!sb) throw new Error("Supabase client unavailable");
@@ -402,6 +464,19 @@ export async function loginCms(params: { email?: string; password: string }): Pr
 }
 
 export async function logoutCms(): Promise<void> {
+  if (isFirebaseCmsAuthSelected()) {
+    const fbAuth = await loadFirebaseAuthModule();
+    if (fbAuth.getCmsAuthProvider() === "firebase") {
+      suppressAuthExpired = true;
+      try {
+        await fbAuth.logoutFirebaseCms();
+      } finally {
+        suppressAuthExpired = false;
+      }
+      return;
+    }
+  }
+
   if (isSupabaseConfigured) {
     const sb = getSupabaseClient();
     if (sb) {
@@ -627,6 +702,11 @@ export async function migrateSeedWorksToSupabase(): Promise<MigrationReport> {
 }
 
 export async function fetchAllProjectsAdmin(): Promise<Work[]> {
+  if (isFirebaseCmsAuthSelected()) {
+    const fbCms = await loadFirebaseCmsModule();
+    return fbCms.fetchFirebaseProjectsAdmin();
+  }
+
   if (isSupabaseConfigured) {
     const sb = getSupabaseClient();
     if (!sb) throw new Error("Supabase not configured");
@@ -663,6 +743,11 @@ export async function fetchAllProjectsAdmin(): Promise<Work[]> {
 }
 
 export async function saveAllProjectsAdmin(projects: Work[]): Promise<Work[]> {
+  if (isFirebaseCmsAuthSelected()) {
+    const fbCms = await loadFirebaseCmsModule();
+    return fbCms.saveAllFirebaseProjectsAdmin(projects);
+  }
+
   const normalized = projects.map((w, i) =>
     normalizeWork(
       {
@@ -704,6 +789,11 @@ export async function saveAllProjectsAdmin(projects: Work[]): Promise<Work[]> {
 }
 
 export async function upsertProjectAdmin(project: Work, currentList: Work[]): Promise<Work[]> {
+  if (isFirebaseCmsAuthSelected()) {
+    const fbCms = await loadFirebaseCmsModule();
+    return fbCms.upsertFirebaseProjectAdmin(project, currentList);
+  }
+
   const existingIdx = currentList.findIndex((p) => p.id === project.id);
   const now = new Date().toISOString();
   const updatedItem = normalizeWork(
@@ -754,6 +844,11 @@ export async function upsertProjectAdmin(project: Work, currentList: Work[]): Pr
 }
 
 export async function deleteProjectAdmin(projectId: string, currentList: Work[]): Promise<Work[]> {
+  if (isFirebaseCmsAuthSelected()) {
+    const fbCms = await loadFirebaseCmsModule();
+    return fbCms.deleteFirebaseProjectAdmin(projectId, currentList);
+  }
+
   const target = currentList.find((p) => p.id === projectId);
   const nextList = currentList.filter((p) => p.id !== projectId);
 
@@ -779,6 +874,11 @@ export async function deleteProjectAdmin(projectId: string, currentList: Work[])
 }
 
 export async function fetchCmsMeta(): Promise<CmsMeta> {
+  if (isFirebaseCmsAuthSelected()) {
+    const fbCms = await loadFirebaseCmsModule();
+    return fbCms.fetchFirebaseCmsMeta();
+  }
+
   if (isSupabaseConfigured) {
     const sb = getSupabaseClient();
     if (sb) {
@@ -852,6 +952,11 @@ function formatSiteSettingsError(
 }
 
 export async function saveCmsMeta(meta: CmsMeta): Promise<CmsMeta> {
+  if (isFirebaseCmsAuthSelected()) {
+    const fbCms = await loadFirebaseCmsModule();
+    return fbCms.saveFirebaseCmsMeta(meta);
+  }
+
   if (isSupabaseConfigured) {
     const sb = getSupabaseClient();
     if (!sb) throw new Error("Supabase not configured");
@@ -1055,18 +1160,29 @@ export async function uploadCmsImage(
 
   onProgress?.(10);
 
-  if (isSupabaseConfigured) {
+  if (isFirebaseCmsAuthSelected() || isSupabaseConfigured) {
     if (file.size > IMAGEKIT_PLAN_MAX_BYTES) {
       throw new Error(
         `File is ${(file.size / 1024 / 1024).toFixed(1)} MB, which exceeds ImageKit's 25 MB upload limit.`,
       );
     }
-    const sb = getSupabaseClient();
-    if (!sb) throw new Error("Supabase client unavailable");
 
-    const { data: sessionData, error: sessionErr } = await sb.auth.getSession();
-    const accessToken = sessionData.session?.access_token;
-    if (sessionErr || !accessToken) {
+    let accessToken: string | null = null;
+    if (isFirebaseCmsAuthSelected()) {
+      const fbAuth = await loadFirebaseAuthModule();
+      if (fbAuth.getCmsAuthProvider() === "firebase") {
+        accessToken = await fbAuth.getFirebaseCmsBearerToken();
+      }
+    } else {
+      const sb = getSupabaseClient();
+      if (!sb) throw new Error("Supabase client unavailable");
+      const { data: sessionData, error: sessionErr } = await sb.auth.getSession();
+      if (!sessionErr) {
+        accessToken = sessionData.session?.access_token ?? null;
+      }
+    }
+
+    if (!accessToken) {
       throw new Error("CMS admin session expired. Please sign in again to upload images.");
     }
 
@@ -1142,17 +1258,27 @@ export async function uploadCmsVideo(
       `Video is ${(file.size / 1024 / 1024).toFixed(1)} MB, which exceeds ImageKit's 25 MB upload limit.`,
     );
   }
-  if (!isSupabaseConfigured) {
-    throw new Error("Video upload to ImageKit requires Supabase admin authentication.");
+  if (!isFirebaseCmsAuthSelected() && !isSupabaseConfigured) {
+    throw new Error("Video upload to ImageKit requires CMS admin authentication.");
   }
 
   onProgress?.(10);
-  const sb = getSupabaseClient();
-  if (!sb) throw new Error("Supabase client unavailable");
+  let accessToken: string | null = null;
+  if (isFirebaseCmsAuthSelected()) {
+    const fbAuth = await loadFirebaseAuthModule();
+    if (fbAuth.getCmsAuthProvider() === "firebase") {
+      accessToken = await fbAuth.getFirebaseCmsBearerToken();
+    }
+  } else {
+    const sb = getSupabaseClient();
+    if (!sb) throw new Error("Supabase client unavailable");
+    const { data: sessionData, error: sessionErr } = await sb.auth.getSession();
+    if (!sessionErr) {
+      accessToken = sessionData.session?.access_token ?? null;
+    }
+  }
 
-  const { data: sessionData, error: sessionErr } = await sb.auth.getSession();
-  const accessToken = sessionData.session?.access_token;
-  if (sessionErr || !accessToken) {
+  if (!accessToken) {
     throw new Error("CMS admin session expired. Please sign in again to upload videos.");
   }
 
@@ -1207,6 +1333,11 @@ export async function uploadResumePdf(
   onProgress?.(15);
   const updatedAt = new Date().toISOString();
 
+  if (isFirebaseCmsAuthSelected()) {
+    const fbCms = await loadFirebaseCmsModule();
+    return fbCms.uploadFirebaseResumePdf(file, onProgress);
+  }
+
   if (isSupabaseConfigured) {
     const sb = getSupabaseClient();
     if (!sb) throw new Error("Supabase client unavailable");
@@ -1245,6 +1376,12 @@ export async function uploadResumePdf(
 }
 
 export async function deleteResumePdf(url: string): Promise<void> {
+  if (isFirebaseCmsAuthSelected()) {
+    const fbCms = await loadFirebaseCmsModule();
+    await fbCms.deleteFirebaseImageKitFile(url);
+    return;
+  }
+
   if (!isSupabaseConfigured || !url) return;
   const sb = getSupabaseClient();
   if (!sb) return;

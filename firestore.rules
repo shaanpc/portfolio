@@ -1,0 +1,75 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email != null;
+    }
+
+    function normalizedEmail() {
+      return request.auth.token.email.lower();
+    }
+
+    function isCmsAdmin() {
+      return isSignedIn()
+        && request.auth.token.admin == true
+        && exists(/databases/$(database)/documents/cms_admins/$(normalizedEmail()));
+    }
+
+    function validProject(data) {
+      return data.title is string && data.title.size() > 0 && data.title.size() <= 200
+        && data.slug is string && data.slug.matches('^[a-z0-9-]+$')
+        && data.status in ['published', 'draft']
+        && data.cover_image_url is string
+        && data.display_order is int
+        && data.likes_count is int && data.likes_count >= 0
+        && data.is_featured is bool;
+    }
+
+    function validProjectImage(data) {
+      return data.project_id is string && data.project_id.size() > 0
+        && data.project_status in ['published', 'draft']
+        && data.image_type in ['preview', 'gallery']
+        && data.image_url is string && data.image_url.size() > 0
+        && data.display_order is int;
+    }
+
+    // Public reads published projects only; admins have full validated write access
+    match /projects/{projectId} {
+      allow read: if resource.data.status == 'published' || isCmsAdmin();
+      allow create, update: if isCmsAdmin() && validProject(request.resource.data);
+      allow delete: if isCmsAdmin();
+    }
+
+    // Public reads images of published projects only; admins have full validated write access
+    match /project_images/{imageId} {
+      allow read: if resource.data.project_status == 'published' || isCmsAdmin();
+      allow create, update: if isCmsAdmin() && validProjectImage(request.resource.data);
+      allow delete: if isCmsAdmin();
+    }
+
+    match /categories/{categoryId} {
+      allow read: if true;
+      allow create, update: if isCmsAdmin()
+        && request.resource.data.name is string && request.resource.data.name.size() > 0
+        && request.resource.data.slug is string && request.resource.data.slug.size() > 0;
+      allow delete: if isCmsAdmin();
+    }
+
+    match /site_settings/{docId} {
+      allow read: if docId == 'default';
+      allow create, update: if isCmsAdmin() && docId == 'default';
+      allow delete: if false;
+    }
+
+    // Private admin allowlist: admin can read own record only; no client writes
+    match /cms_admins/{email} {
+      allow read: if isSignedIn() && normalizedEmail() == email;
+      allow write: if false;
+    }
+
+    // Private visitor likes: completely blocked from client SDKs (managed via Vercel Admin SDK)
+    match /project_likes/{likeId} {
+      allow read, write: if false;
+    }
+  }
+}
