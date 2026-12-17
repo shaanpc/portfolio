@@ -41,8 +41,8 @@ export function WorksCoverCard({
 }: WorksCoverCardProps) {
   const behanceHref = previewOnly ? null : getValidBehanceProjectUrl(work.behanceUrl);
 
-  const innerContent = (
-    <>
+  const imageFrame = (
+    <div className="relative aspect-[16/11] w-full overflow-hidden rounded-[18px] bg-[#141413] shadow-[0_18px_45px_-22px_rgba(0,0,0,0.22)]">
       {work.imageSrc ? (
         <img
           src={work.imageSrc}
@@ -56,44 +56,42 @@ export function WorksCoverCard({
           Upload a cover image to preview card
         </div>
       )}
+    </div>
+  );
 
-      {/* Bottom footer shadow gradient */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-[48%] bg-gradient-to-t from-black/85 via-black/40 to-transparent"
-      />
-
-      {/* Bottom overlay: Title + Subtitle (left) & Behance indicator (right) */}
-      <div className="absolute inset-x-0 bottom-0 z-10 flex items-end justify-between gap-3 px-4 pb-3.5 pt-8 sm:gap-4 sm:px-8 sm:pb-7 sm:pt-10">
-        <div className="min-w-0">
-          <h3 className="truncate font-heading text-lg font-semibold leading-tight tracking-[-0.02em] text-white sm:text-2xl md:text-[1.85rem]">
+  const metaBar = (
+    <div className="mt-3.5 flex items-center justify-between gap-3 px-0.5">
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-2.5">
+          <span className="inline-flex shrink-0 items-center justify-center rounded-full border border-neutral-300 bg-neutral-100 px-2.5 py-0.5 font-label text-[10px] font-medium tracking-[0.08em] text-neutral-700">
+            01
+          </span>
+          <h3 className="truncate font-heading text-lg font-medium tracking-[-0.02em] text-neutral-900">
             {work.title || "Untitled Project"}
           </h3>
-          <p className="mt-0.5 truncate text-[11px] text-white/80 sm:mt-1 sm:text-sm">
-            {work.subtitle || work.category}
-          </p>
         </div>
-
-        {behanceHref && (
-          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium text-white/85 sm:px-3 sm:py-1.5 sm:text-sm">
-            <span className="hidden sm:inline">Behance</span>
-            <ArrowUpRight className="h-4 w-4 sm:h-[18px] sm:w-[18px]" aria-hidden="true" />
-          </span>
-        )}
+        <p className="mt-1 truncate pl-[42px] text-[13px] text-neutral-500">
+          {work.subtitle || work.category}
+        </p>
       </div>
-    </>
+
+      {behanceHref && (
+        <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-neutral-300 bg-neutral-100 text-neutral-800">
+          <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+        </span>
+      )}
+    </div>
   );
 
   return (
-    <article className="group relative mx-auto w-full max-w-[1040px] overflow-hidden rounded-[16px] bg-[#141413] shadow-[0_28px_70px_-24px_rgba(0,0,0,0.45),0_8px_24px_-6px_rgba(0,0,0,0.2)] sm:rounded-[24px]">
+    <article className="group relative mx-auto w-full max-w-[540px]">
       {previewOnly ? (
         <div
           onClick={onImageClick}
-          className={`relative block aspect-[16/10] w-full overflow-hidden sm:aspect-[19/10] ${
-            onImageClick ? "cursor-pointer" : ""
-          }`}
+          className={onImageClick ? "cursor-pointer" : undefined}
         >
-          {innerContent}
+          {imageFrame}
+          {metaBar}
         </div>
       ) : behanceHref ? (
         <a
@@ -101,13 +99,15 @@ export function WorksCoverCard({
           target="_blank"
           rel="noopener noreferrer"
           aria-label={`View ${work.title} on Behance`}
-          className="relative block aspect-[16/10] w-full overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c4492b] sm:aspect-[19/10]"
+          className="block focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c4492b]"
         >
-          {innerContent}
+          {imageFrame}
+          {metaBar}
         </a>
       ) : (
-        <div className="relative block aspect-[16/10] w-full overflow-hidden sm:aspect-[19/10]">
-          {innerContent}
+        <div>
+          {imageFrame}
+          {metaBar}
         </div>
       )}
     </article>
@@ -221,7 +221,7 @@ const ReferenceGalleryCard = memo(function ReferenceGalleryCard({
     >
       {/* Clean rounded artwork frame (no text overlaid on image) */}
       <div
-        className={`relative w-full overflow-hidden rounded-[18px] border border-white/10 bg-[#121211] shadow-[0_24px_60px_-24px_rgba(0,0,0,0.85)] transition-[border-color,box-shadow] duration-500 group-hover:border-white/25 group-hover:shadow-[0_32px_70px_-22px_rgba(0,0,0,0.95)] ${presentation.aspectClass}`}
+        className={`relative w-full overflow-hidden rounded-[18px] bg-surface shadow-[0_18px_45px_-22px_rgba(0,0,0,0.16)] transition-shadow duration-500 group-hover:shadow-[0_28px_60px_-22px_rgba(0,0,0,0.24)] dark:bg-[#121211] dark:shadow-[0_24px_60px_-24px_rgba(0,0,0,0.85)] dark:group-hover:shadow-[0_32px_70px_-22px_rgba(0,0,0,0.95)] ${presentation.aspectClass}`}
       >
         {work.imageSrc ? (
           <img
@@ -237,7 +237,7 @@ const ReferenceGalleryCard = memo(function ReferenceGalleryCard({
             className="block h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center bg-[#161615] text-xs text-white/40">
+          <div className="flex h-full w-full items-center justify-center bg-surface text-xs text-muted-foreground">
             No cover image
           </div>
         )}
@@ -247,20 +247,20 @@ const ReferenceGalleryCard = memo(function ReferenceGalleryCard({
       <div className="mt-4 flex items-center justify-between gap-3 px-0.5">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2.5">
-            <span className="inline-flex shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/[0.08] px-2.5 py-0.5 font-label text-[10px] font-medium tracking-[0.08em] text-white transition-colors duration-300 group-hover:border-white group-hover:bg-white group-hover:text-black">
+            <span className="inline-flex shrink-0 items-center justify-center rounded-full border border-foreground/20 bg-foreground/[0.06] px-2.5 py-0.5 font-label text-[10px] font-medium tracking-[0.08em] text-foreground transition-colors duration-300 group-hover:border-foreground group-hover:bg-foreground group-hover:text-background">
               {num}
             </span>
-            <h3 className="truncate font-heading text-lg font-medium tracking-[-0.02em] text-white transition-colors duration-300 group-hover:text-white sm:text-[1.2rem]">
+            <h3 className="truncate font-heading text-lg font-medium tracking-[-0.02em] text-foreground transition-colors duration-300 sm:text-[1.2rem]">
               {work.title || "Untitled Project"}
             </h3>
           </div>
-          <p className="mt-1 truncate pl-[42px] text-[13px] text-white/55">
+          <p className="mt-1 truncate pl-[42px] text-[13px] text-muted-foreground">
             {work.subtitle || work.category}
           </p>
         </div>
 
         {behanceHref && (
-          <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/[0.07] text-white transition-all duration-300 group-hover:scale-105 group-hover:border-white group-hover:bg-white group-hover:text-black">
+          <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-foreground/20 bg-foreground/[0.05] text-foreground transition-all duration-300 group-hover:scale-105 group-hover:border-foreground group-hover:bg-foreground group-hover:text-background">
             <ArrowUpRight
               className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
               aria-hidden="true"
@@ -340,25 +340,25 @@ export function SelectedWork({ works, archiveCount }: SelectedWorkProps) {
     <section
       id="work"
       aria-labelledby="selected-works-heading"
-      className="relative scroll-mt-20 border-t border-white/10 bg-[#0b0b0b] text-[#f1efe9]"
+      className="relative scroll-mt-20 border-t border-rule bg-[var(--color-section-alt)] text-foreground"
     >
       {/* Section Header */}
       <div className="w-full px-5 pb-10 pt-20 sm:px-8 md:px-10 md:pb-14 md:pt-28 lg:px-12 xl:px-16">
         <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <div className="max-w-2xl">
             <Reveal variant="fade">
-              <p className="font-label normal-case text-[#e05a39]">Selected Works</p>
+              <p className="font-label normal-case text-primary">Selected Works</p>
             </Reveal>
             <Reveal variant="up" delay={70}>
               <h2
                 id="selected-works-heading"
-                className="mt-3 font-heading text-3xl font-medium tracking-[-0.025em] text-white sm:text-4xl md:text-5xl"
+                className="mt-3 font-heading text-3xl font-medium tracking-[-0.025em] text-foreground sm:text-4xl md:text-5xl"
               >
                 Things I&apos;ve Created.
               </h2>
             </Reveal>
             <Reveal variant="fade" delay={130}>
-              <p className="mt-4 max-w-xl text-[15px] leading-[1.65] text-white/65">
+              <p className="mt-4 max-w-xl text-[15px] leading-[1.65] text-muted-foreground">
                 Selected identity systems, packaging concepts, editorial illustrations, and visual
                 campaigns crafted across independent commissions and studio explorations.
               </p>
@@ -368,7 +368,7 @@ export function SelectedWork({ works, archiveCount }: SelectedWorkProps) {
           <Reveal variant="fade" delay={160}>
             <Link
               to="/work"
-              className="group inline-flex items-center gap-2.5 rounded-full border border-white/25 bg-transparent px-7 py-2.5 text-[15px] font-medium tracking-[-0.01em] text-white transition-all duration-300 ease-out hover:border-white/60 hover:bg-white/10"
+              className="group inline-flex items-center gap-2.5 rounded-full border border-foreground/25 bg-transparent px-7 py-2.5 text-[15px] font-medium tracking-[-0.01em] text-foreground transition-all duration-300 ease-out hover:border-foreground/60 hover:bg-surface"
             >
               <span>Complete Archive ({String(archiveCount ?? works.length).padStart(2, "0")})</span>
               <ArrowRight
@@ -386,7 +386,7 @@ export function SelectedWork({ works, archiveCount }: SelectedWorkProps) {
         className="w-full px-5 pb-8 sm:px-8 md:px-10 lg:px-12 xl:px-16"
       >
         {works.length === 0 ? (
-          <p className="py-20 text-center text-lg text-white/55">
+          <p className="py-20 text-center text-lg text-muted-foreground">
             No featured projects selected for homepage yet.
           </p>
         ) : (
@@ -435,7 +435,7 @@ export function SelectedWork({ works, archiveCount }: SelectedWorkProps) {
       <div className="flex w-full justify-center px-5 pb-24 pt-12 sm:px-8 md:px-10 md:pb-32 md:pt-20 lg:px-12 xl:px-16">
         <Link
           to="/work"
-          className="group inline-flex items-center gap-2.5 rounded-full border border-white/25 bg-black px-7 py-2.5 text-[15px] font-medium tracking-[-0.01em] text-white transition-all duration-300 ease-out hover:border-white/60 hover:bg-white/10"
+          className="group inline-flex items-center gap-2.5 rounded-full border border-foreground/25 bg-background px-7 py-2.5 text-[15px] font-medium tracking-[-0.01em] text-foreground transition-all duration-300 ease-out hover:border-foreground/60 hover:bg-surface"
         >
           <span>Explore All Projects</span>
           <ArrowRight

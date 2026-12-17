@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { AboutSection } from "@/components/site/about-section";
@@ -64,31 +64,58 @@ function Index() {
   const { data: featuredWorks } = useSuspenseQuery(homepageWorksQueryOptions());
   const { data: allWorks } = useSuspenseQuery(worksQueryOptions());
   const isDesktop = useIsDesktop();
+  const [loopTransitioning, setLoopTransitioning] = useState(false);
 
   useEffect(() => {
-    const BOTTOM_TOLERANCE_PX = 4;
+    const BOTTOM_TOLERANCE_PX = 24;
     const REQUIRED_SCROLLS = 3;
-    const WHEEL_GESTURE_GAP_MS = 160;
-    const TOUCH_THRESHOLD = 45;
-    const SETTLE_MS = 400;
-    const RESET_IDLE_MS = 2500;
+    const WHEEL_GESTURE_GAP_MS = 65;
+    const WHEEL_DELTA_FALLBACK = 260;
+    const TOUCH_THRESHOLD = 40;
+    const SETTLE_MS = 280;
+    const RESET_IDLE_MS = 3000;
     const COOLDOWN_MS = 1000;
 
     let wasAtBottom = false;
     let reachedBottomAt = 0;
     let scrollAttempts = 0;
+    let wheelDeltaAccum = 0;
     let lastAttemptAt = 0;
     let lastWheelEventAt = 0;
     let lastWrapAt = 0;
     let touchStartY: number | null = null;
     let touchStartedAtBottom = false;
+    const timers: number[] = [];
 
-    const isAtBottom = () =>
-      document.documentElement.scrollHeight - (window.scrollY + window.innerHeight) <= BOTTOM_TOLERANCE_PX;
+    const isAtBottom = () => {
+      const docHeight = Math.max(
+        document.documentElement.scrollHeight,
+        document.body.scrollHeight,
+      );
+      return docHeight - (window.scrollY + window.innerHeight) <= BOTTOM_TOLERANCE_PX;
+    };
 
     const resetAttempts = () => {
       scrollAttempts = 0;
+      wheelDeltaAccum = 0;
       lastAttemptAt = 0;
+    };
+
+    const jumpToTopInstant = () => {
+      const htmlEl = document.documentElement;
+      const bodyEl = document.body;
+      const prevBehavior = htmlEl.style.scrollBehavior;
+      htmlEl.style.scrollBehavior = "auto";
+      bodyEl.style.scrollBehavior = "auto";
+      // Force style flush so CSS `html { scroll-behavior: smooth }` cannot animate backward
+      void htmlEl.offsetHeight;
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" as ScrollBehavior });
+      htmlEl.scrollTop = 0;
+      bodyEl.scrollTop = 0;
+      window.setTimeout(() => {
+        htmlEl.style.scrollBehavior = prevBehavior;
+        bodyEl.style.scrollBehavior = "";
+      }, 120);
     };
 
     const wrapToHome = () => {
@@ -96,8 +123,23 @@ function Index() {
       if (now - lastWrapAt < COOLDOWN_MS) return;
       lastWrapAt = now;
       resetAttempts();
+
       const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      window.scrollTo({ top: 0, behavior: prefersReduced ? "auto" : "smooth" });
+      if (prefersReduced) {
+        jumpToTopInstant();
+        return;
+      }
+
+      // Direct forward loop transition: dissolve briefly, jump directly to top (no backward scroll), then reveal Home
+      setLoopTransitioning(true);
+      const t1 = window.setTimeout(() => {
+        jumpToTopInstant();
+        const t2 = window.setTimeout(() => {
+          setLoopTransitioning(false);
+        }, 60);
+        timers.push(t2);
+      }, 160);
+      timers.push(t1);
     };
 
     const recordAttempt = () => {
@@ -131,10 +173,16 @@ function Index() {
       }
       const now = Date.now();
       if (now - reachedBottomAt < SETTLE_MS) return;
-      // Group continuous trackpad inertia into one gesture; count each new scroll gesture
+
+      wheelDeltaAccum += e.deltaY;
       const isNewGesture = now - lastWheelEventAt > WHEEL_GESTURE_GAP_MS;
       lastWheelEventAt = now;
-      if (isNewGesture && e.deltaY >= 12) {
+
+      if (wheelDeltaAccum >= WHEEL_DELTA_FALLBACK) {
+        wrapToHome();
+        return;
+      }
+      if (isNewGesture && e.deltaY >= 4) {
         recordAttempt();
       }
     };
@@ -169,6 +217,7 @@ function Index() {
     window.addEventListener("touchend", onTouchEnd, { passive: true });
 
     return () => {
+      timers.forEach((id) => window.clearTimeout(id));
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("wheel", onWheel);
       window.removeEventListener("touchstart", onTouchStart);
@@ -179,6 +228,12 @@ function Index() {
 
   return (
     <main>
+      <div
+        aria-hidden="true"
+        className={`pointer-events-none fixed inset-0 z-50 bg-background transition-opacity duration-200 ease-out ${
+          loopTransitioning ? "opacity-100" : "opacity-0"
+        }`}
+      />
       <JsonLd data={buildHomeJsonLd()} />
       {/* Hero — Minimalist Monochrome Studio Composition matching Reference */}
       <section

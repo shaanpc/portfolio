@@ -252,7 +252,7 @@ export function InitialPreloader({ queryClient, router }: InitialPreloaderProps)
     <div
       role="status"
       aria-label={`Loading portfolio ${pct}%`}
-      className={`fixed inset-0 z-[100] flex flex-col items-center justify-center gap-6 bg-black px-6 select-none transition-opacity ease-out ${
+      className={`fixed inset-0 z-[100] flex items-center justify-center bg-[#141414] px-6 select-none transition-opacity ease-out ${
         isFading ? "pointer-events-none opacity-0" : "opacity-100"
       }`}
       style={{
@@ -291,19 +291,6 @@ export function InitialPreloader({ queryClient, router }: InitialPreloaderProps)
             transform: "translateZ(0)",
           }}
         />
-      </div>
-
-      {/* Live numerical percentage styled to match the SHAN graffiti logo */}
-      <div
-        aria-live="polite"
-        className="font-hero text-4xl font-extrabold tracking-tight tabular-nums sm:text-5xl md:text-6xl"
-        style={{
-          color: "#ef4b6c",
-          textShadow:
-            "2px 2px 0 #7b1121, 4px 4px 0 #000000, -1px -1px 0 #000000, 1px -1px 0 #000000, -1px 1px 0 #000000, 0 0 14px rgba(232, 230, 77, 0.22)",
-        }}
-      >
-        {pct}%
       </div>
     </div>
   );

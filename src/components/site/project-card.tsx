@@ -27,7 +27,7 @@ export const ProjectCard = memo(function ProjectCard({
 
   const cardBody = (
     <article className="work-figure group flex h-full flex-col transition-transform duration-500 ease-out group-hover:-translate-y-1">
-      <div className="work-figure-media block aspect-[4/3] w-full overflow-hidden rounded-xl border border-rule bg-surface transition-colors duration-300 group-hover:border-foreground/25">
+      <div className="work-figure-media block aspect-[4/3] w-full overflow-hidden rounded-xl bg-surface">
         <img
           src={work.imageSrc}
           {...getResponsiveCoverProps(work.imageSrc, "(max-width: 639px) 46vw, (max-width: 1023px) 45vw, 30vw")}
